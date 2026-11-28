@@ -114,7 +114,7 @@
       </footer>
     </form>
   </dialog>
-  <p class="map-filter-hint">Los filtros se combinan entre sí. Actividad y próximo paso son etiquetas derivadas del texto de cada ficha. El recuento mide la presencia de siete campos; no verifica exactitud, autenticidad, vigencia ni disponibilidad.</p>
+  <p class="map-filter-hint">Los filtros se combinan entre sí. Actividad usa actividad y tipo declarados; próximo paso, la acción registrada. Evidencia, observaciones y tesis siguen disponibles en la búsqueda libre. Los avisos no confirmados o pendientes generan Revalidar publicación. El recuento mide la presencia de siete campos; no verifica exactitud, autenticidad, vigencia ni disponibilidad.</p>
   <div class="map-toolbar-actions">
     <button class="map-reset" id="reset-map" type="button">Restablecer filtros</button>
     <button class="map-export map-share-view" id="share-map-view" type="button">Compartir vista ↗</button>
@@ -153,29 +153,7 @@
   <div id="duplicate-review-list"></div>
 
 </section><div id="published-list"></div>
-<section id="map-review-disclosure" class="map-review-disclosure">
-<header class="map-section-heading"><h2>Bitácora local</h2><p>Registro interno · se guarda en este navegador</p></header>
-<p class="map-review-privacy"><strong>Privacidad:</strong> la bitácora se guarda en el almacenamiento local del navegador sin cifrado. Cualquier persona con acceso a este perfil de navegador o código ejecutado en este mismo sitio podría leerla. No registres nombres, teléfonos, correos, DNI, escrituras, datos bancarios ni detalles confidenciales de una negociación. El JSON exportado también es texto sin cifrar; borrar la bitácora no elimina las copias descargadas.</p>
-  <p class="map-review-import-note">Para reducir consultas repetidas, las coordenadas públicas obtenidas de Georef se guardan en una caché local de este navegador por un máximo de 30 días. Esa caché no contiene teléfonos, correos ni datos de negociaciones; es independiente de la bitácora y no se elimina al borrar sus registros.</p>
-  <div class="map-review-toolbar">
-    <div class="map-review-toolbar-copy">
-      <p id="review-status" role="status" aria-live="polite">La bitácora registra tareas internas, no certificaciones. Las marcas se guardan en este navegador y no se envían al servidor.</p>
-      <p class="map-review-import-note">Podés mover el registro entre dispositivos importando un JSON v2. Los datos entrantes se comparan con los locales; ante diferencias, no se sobrescriben automáticamente.</p>
-    </div>
-    <div class="map-review-toolbar-actions">
-      <button class="map-export" id="export-review" type="button" hidden>Exportar bitácora JSON ↓</button>
-      <button class="map-export" id="import-review" type="button" hidden>Importar bitácora JSON ↑</button>
-      <button class="map-export map-review-clear" id="clear-review" type="button">Borrar bitácora local</button>
-      <input id="import-review-file" type="file" accept=".json,application/json" aria-label="Seleccionar archivo JSON de bitácora" hidden>
-    </div>
-  </div>
-
-</section>
-</aside><div id="map" class="map-canvas" role="application" aria-label="Mapa interactivo del Partido de Moreno"><p class="map-loading">Cargando cartografía…</p></div><div id="map-touch-controls" class="map-touch-controls" role="group" aria-label="Controles de navegación del mapa">
-  <button id="map-zoom-in" type="button" aria-label="Acercar el mapa" title="Acercar">+</button>
-  <button id="map-zoom-out" type="button" aria-label="Alejar el mapa" title="Alejar">−</button>
-  <button id="map-fit-all" class="map-fit-all" type="button" aria-label="Reencuadrar al límite municipal" title="Volver a la vista general">Ver todo</button>
-</div></div><p class="map-note">El índice cuenta fichas del inventario, no inmuebles disponibles. Solo se dibujan puntos con fuente cartográfica y fecha de verificación: localidades desde nodos de OpenStreetMap, el Ecoparque desde el pin enlazado por su operador y avisos con coincidencia inequívoca en Georef. Los contextos sin coordenada trazable permanecen en el índice, sin marcador. La capa de propiedades y desarrollos recoge publicaciones de terceros verificadas como accesibles en la fecha de revisión, pero no confirma stock, precio final ni vigencia comercial. Las descargas CSV y GeoJSON incluyen únicamente las referencias que quedan visibles tras aplicar la búsqueda y los filtros, junto con la fuente y fecha de cada coordenada disponible. El GeoJSON permite continuar el análisis en QGIS u otros sistemas GIS; sus puntos tampoco representan geometrías parcelarias. El CSV neutraliza textos que podrían interpretarse como fórmulas y conserva como geometry:null las referencias sin coordenadas trazables. El límite municipal se obtiene de Georef y la cartografía base atribuye OpenStreetMap. Antes de avanzar se debe verificar nomenclatura catastral, dominio, normativa vigente, FOS/FOT, usos, restricciones ambientales e hidráulicas, servicios y accesos.</p>
+<p class="map-note">El índice cuenta fichas del inventario, no inmuebles disponibles. Solo se dibujan puntos con fuente cartográfica y fecha de verificación: localidades desde nodos de OpenStreetMap, el Ecoparque desde el pin enlazado por su operador y avisos con coincidencia inequívoca en Georef. Los contextos sin coordenada trazable permanecen en el índice, sin marcador. La capa de propiedades y desarrollos recoge publicaciones de terceros verificadas como accesibles en la fecha de revisión, pero no confirma stock, precio final ni vigencia comercial. Las descargas CSV y GeoJSON incluyen únicamente las referencias que quedan visibles tras aplicar la búsqueda y los filtros, junto con la fuente y fecha de cada coordenada disponible. El GeoJSON permite continuar el análisis en QGIS u otros sistemas GIS; sus puntos tampoco representan geometrías parcelarias. El CSV neutraliza textos que podrían interpretarse como fórmulas y conserva como geometry:null las referencias sin coordenadas trazables. El límite municipal se obtiene de Georef y la cartografía base atribuye OpenStreetMap. Antes de avanzar se debe verificar nomenclatura catastral, dominio, normativa vigente, FOS/FOT, usos, restricciones ambientales e hidráulicas, servicios y accesos.</p>
 <section id="map-verification-disclosure" class="map-verification-disclosure">
 <header class="map-section-heading"><h2>Fuentes oficiales y diligencia</h2><p>IDE Moreno · GeoARBA · Catastro · Obras Particulares</p></header>
 <section class="map-verification" aria-labelledby="map-verification-title">
@@ -252,7 +230,31 @@
   <p class="verification-footnote">Estas fuentes son puntos de consulta, no una certificación automática. MORENO no descarga ni interpreta todavía parcelas individuales desde esos portales. Cada dato debe registrarse con su procedencia y fecha; las conclusiones requieren revisión técnica, dominial y urbanística.</p>
 </section>
 
-</section></section></main><footer class="site-footer"><span>© Erica M. Acosta · Moreno, Buenos Aires</span><span>Mapa IA · Versión exploratoria</span><a href="../">Volver al inicio ↗</a></footer>
+</section>
+<section id="map-review-disclosure" class="map-review-disclosure">
+<header class="map-section-heading"><h2>Bitácora local</h2><p>Registro interno · se guarda en este navegador</p></header>
+<p class="map-review-privacy"><strong>Privacidad:</strong> la bitácora se guarda en el almacenamiento local del navegador sin cifrado. Cualquier persona con acceso a este perfil de navegador o código ejecutado en este mismo sitio podría leerla. No registres nombres, teléfonos, correos, DNI, escrituras, datos bancarios ni detalles confidenciales de una negociación. El JSON exportado también es texto sin cifrar; borrar la bitácora no elimina las copias descargadas.</p>
+  <p class="map-review-import-note">Para reducir consultas repetidas, las coordenadas públicas obtenidas de Georef se guardan en una caché local de este navegador por un máximo de 30 días. Esa caché no contiene teléfonos, correos ni datos de negociaciones; es independiente de la bitácora y no se elimina al borrar sus registros.</p>
+  <div class="map-review-toolbar">
+    <div class="map-review-toolbar-copy">
+      <p id="review-status" role="status" aria-live="polite">La bitácora registra tareas internas, no certificaciones. Las marcas se guardan en este navegador y no se envían al servidor.</p>
+      <p class="map-review-import-note">Podés mover el registro entre dispositivos importando un JSON v2. Los datos entrantes se comparan con los locales; ante diferencias, no se sobrescriben automáticamente.</p>
+    </div>
+    <div class="map-review-toolbar-actions">
+      <button class="map-export" id="export-review" type="button" hidden>Exportar bitácora JSON ↓</button>
+      <button class="map-export" id="import-review" type="button" hidden>Importar bitácora JSON ↑</button>
+      <button class="map-export map-review-clear" id="clear-review" type="button">Borrar bitácora local</button>
+      <input id="import-review-file" type="file" accept=".json,application/json" aria-label="Seleccionar archivo JSON de bitácora" hidden>
+    </div>
+  </div>
+
+</section>
+</aside><div id="map" class="map-canvas" role="application" aria-label="Mapa interactivo del Partido de Moreno"><p class="map-loading">Cargando cartografía…</p></div><div id="map-touch-controls" class="map-touch-controls" role="group" aria-label="Controles de navegación del mapa">
+  <button id="map-zoom-in" type="button" aria-label="Acercar el mapa" title="Acercar">+</button>
+  <button id="map-zoom-out" type="button" aria-label="Alejar el mapa" title="Alejar">−</button>
+  <button id="map-fit-all" class="map-fit-all" type="button" aria-label="Reencuadrar al límite municipal" title="Volver a la vista general">Ver todo</button>
+</div></div>
+</section></main><footer class="site-footer"><span>© Erica M. Acosta · Moreno, Buenos Aires</span><span>Mapa IA · Versión exploratoria</span><a href="../">Volver al inicio ↗</a></footer>
 <noscript><div class="map-fallback"><h3>Consulta del territorio sin mapa interactivo</h3><p>La cartografía requiere JavaScript. Esta lista conserva las referencias y sus fuentes principales.</p><h4>Localidades</h4><ul><li>Moreno Centro</li><li>Paso del Rey</li><li>La Reja</li><li>Francisco Álvarez</li><li>Trujui</li><li>Cuartel V</li></ul><h4>Referencias territoriales</h4><ul><li>RP25 · Darwin Passaponti · Av. San Fernando — Ordenanza 7443/25: <a href="https://sibom.slyt.gba.gob.ar/bulletins/14607/contents/2361465">fuente municipal</a></li><li>Nodo RP24/RP25 · Ecoparque Industrial — <a href="https://ecoparque.com.ar/">información publicada por el operador</a></li><li>Paso del Rey · Camino de la Ribera — <a href="https://www.gba.gob.ar/node/51424">información provincial</a></li><li>Distrito Ecológico Roggero — <a href="https://iduar.moreno.gob.ar/2025/08/12/distrito-ecologico-roggero-un-espacio-natural-para-descubrir/">información de IDUAR</a></li><li>Cuartel V · Trujui · La Reja — <a href="https://www.zonaprop.com.ar/terrenos-venta-moreno-mas-9000-m2.html">pista de prospección inmobiliaria</a>, no disponibilidad verificada</li><li>Base Aérea Moreno Norte · Cuartel V — <a href="https://iduar.moreno.gob.ar/2025/08/12/urbanizacion-participacion-y-desarrollo-en-la-base-aerea-moreno-norte/">planificación territorial de IDUAR</a>; no se identifica suelo disponible</li><li>PRO.ME.BA IV · Haras Trujui y Santa Brígida — <a href="https://iduar.moreno.gob.ar/promeba-en-trujui/">obras informadas por IDUAR</a></li><li>PRO.ME.BA · Cuartel V — <a href="https://iduar.moreno.gob.ar/promeba-en-cuartel-v/">ficha de IDUAR con ocho barrios y módulos de obra</a></li><li>MUI-MO · Monitoreo Urbano Inmobiliario — <a href="https://iduar.moreno.gob.ar/2025/08/12/mui-mo-monitoreo-urbano-inmobiliario-de-moreno/">sistema municipal de control de oferta y loteos</a>; no es un inventario de disponibilidad</li><li>Utopía Bonaerense · Parque urbano e infraestructura — <a href="https://www.minfra.gba.gob.ar/licitacionesV2/bidding/show/1130/">licitación y acta de apertura provincial</a>; no equivale a adjudicación
 </li><li>Ordenanza 7497/26 · Permisos provisorios para títulos imperfectos (sancionada 11/06/2026; promulgada 18/06/2026; publicada en Boletín SIBOM 331 el 09/10/2026) — <a href="https://sibom.slyt.gba.gob.ar/bulletins/15901/contents/2456561">ordenanza en SIBOM</a>; admite actuaciones con posesión legítima acreditada, pero el permiso no confiere dominio ni reemplaza la zonificación.</li>
 <li>Ordenanza 7542/26 · Habilitaciones industriales y logísticas (sancionada 27/08/2026; comunicada 01/09/2026; publicada en Boletín SIBOM 334 el 22/10/2026) — <a href="https://sibom.slyt.gba.gob.ar/bulletins/16019/contents/2463040">ordenanza en SIBOM</a>; regula, entre otros rubros, depósitos mayores a 300 m² e hipermercados con más de 1.000 m² cubiertos; no implica habilitación automática ni cambio de zonificación.</li>
