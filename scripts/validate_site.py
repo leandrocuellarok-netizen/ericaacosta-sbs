@@ -1025,13 +1025,13 @@ def main() -> None:
             'id="map-preview-title"',
             'id="map-preview-description"',
             'class="hero-actions hero-commercial-actions"',
-            "Conecto propietarios, inversores y desarrolladores en Moreno.",
+            "Conecto propietarios, inversores y desarrolladores en Buenos Aires.",
             "INFO PYME MORENO",
             "SOY MORENO",
         ):
             if required_markup not in home_html:
                 errors.append(f"index.html: falta navegación o presentación vigente: {required_markup}")
-        if "no reemplazan la revisión técnica, dominial ni urbanística" not in home_html:
+        if "no reemplaza la revisión técnica, dominial ni urbanística" not in home_html:
             errors.append("index.html: falta aclarar el alcance exploratorio de la inteligencia territorial")
         if "Explorar el Mapa IA" not in home_html:
             errors.append("index.html: falta el acceso directo al Mapa IA")
