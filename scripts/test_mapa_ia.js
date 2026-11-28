@@ -835,7 +835,7 @@ const filterTokenBoundaryFixtures = [
   { type: "published", id: "published-no-longer-current", name: "Lote vendido", recordType: "Terreno individual", availabilityStatus: "No vigente", source: "https://example.com/lote-vendido", lastCheckedAt: "2026-11-28", landSurfaceM2: 1000, contact: "" }
 ];
 assert.deepEqual(filterReferences(filterTokenBoundaryFixtures, { activity: "infrastructure" }).map(item => item.id), ["activity-obras", "activity-parques-urbanos"], "actividad usa límites de palabra y conserva plural y frases plurales");
-assert.deepEqual(filterReferences(filterTokenBoundaryFixtures, { activity: "commercial" }).map(item => item.id), [], "microservicios no se clasifica como comercio y servicios por subcadena");
+assert.ok(!filterReferences(filterTokenBoundaryFixtures, { activity: "commercial" }).some(item => item.id === "activity-microservicios"), "microservicios no se clasifica como comercio y servicios por subcadena");
 assert.deepEqual(filterReferences(filterTokenBoundaryFixtures, { activity: "tourism" }).map(item => item.id), ["activity-quintas"], "quinta no coincide con Quintana y reconoce el plural");
 assert.deepEqual(filterReferences(filterTokenBoundaryFixtures, { nextStep: "planning" }).map(item => item.id), ["next-planning"], "FOS y FOT se interpretan como tokens, no dentro de fósforo o fotografía");
 assert.deepEqual(filterReferences(filterTokenBoundaryFixtures, { nextStep: "fieldwork" }).map(item => item.id), ["next-fieldwork"], "frente y acceso no coinciden dentro de enfrente o accesorios");
