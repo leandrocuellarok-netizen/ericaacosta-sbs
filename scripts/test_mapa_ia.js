@@ -33,6 +33,9 @@ assert.ok(mapPage.includes('id="kind-filter" type="hidden"'), "el atlas conserva
 assert.ok(mapPage.includes('id="locality-filter"'), "el atlas permite filtrar por localidad");
 assert.ok(mapPage.includes('id="activity-filter"'), "el atlas permite filtrar por actividad");
 assert.ok(mapPage.includes('id="next-step-filter"'), "el atlas permite filtrar por próximo paso");
+assert.ok(mapPage.includes("El rótulo genérico «Moreno» no se presume Moreno Centro"), "la interfaz explica que Moreno sin precisión no se asigna al centro");
+assert.ok(mapPage.includes("evidencia, observaciones y tesis de negocio se consultan en el buscador"), "la interfaz distingue actividad estructurada de evidencia y contexto");
+assert.ok(mapPage.includes("los avisos no confirmados o pendientes aparecen en Revalidar publicación"), "la interfaz explica la acción derivada para publicaciones no confirmadas");
 assert.ok(mapPage.includes('id="scope-filter"'), "el atlas combina tipo de referencia y evidencia en un único control principal");
 assert.ok(mapPage.includes('id="category" type="hidden"') && mapPage.includes('id="evidence-filter" type="hidden"'), "la vista conserva los filtros heredados para enlaces compartidos");
 assert.ok(mapPage.includes('<dialog id="map-advanced-filters"') && mapPage.includes('id="availability-filter"') && mapPage.includes('id="diligence-filter"'), "los criterios de publicación permanecen disponibles en un diálogo accesible");
@@ -792,6 +795,7 @@ const localityBoundaryFixtures = [
   { type: "opportunity", id: "cuartel-v-exact", name: "Referencia Cuartel V", locality: "Cuartel V", stage: "documented" },
   { type: "opportunity", id: "cuartel-vial", name: "Referencia Cuartel Vial", locality: "Cuartel Vial", stage: "documented" },
   { type: "opportunity", id: "moreno-centro-exact", name: "Referencia Moreno Centro", locality: "Moreno Centro", stage: "documented" },
+  { type: "opportunity", id: "moreno-generic-district", name: "Referencia Moreno", locality: "Moreno", stage: "documented" },
   { type: "opportunity", id: "morenito-only", name: "Referencia Morenito", locality: "Morenito", stage: "documented" }
 ];
 assert.deepEqual(
@@ -802,8 +806,15 @@ assert.deepEqual(
 assert.deepEqual(
   filterReferences(localityBoundaryFixtures, { locality: "moreno" }).map(item => item.id),
   ["moreno-centro-exact"],
-  "Moreno Centro requiere su frase completa y no absorbe Morenito"
+  "Moreno Centro requiere su frase completa y no absorbe referencias genéricas"
 );
+assert.ok(filterReferences(localityBoundaryFixtures, { locality: "unassigned" }).some(item => item.id === "moreno-generic-district"), "el rótulo genérico Moreno permanece sin localidad precisa");
+const genericMorenoListing = publishedProperties.find(item => item.id === "sumio-lote-338");
+assert.equal(genericMorenoListing.locality, "Moreno", "la ficha real conserva el rótulo territorial genérico de su fuente");
+assert.ok(!filterReferences(all, { locality: "moreno", category: "published" }).some(item => item.id === "sumio-lote-338"), "una publicación que solo dice Moreno no se presume ubicada en Moreno Centro");
+assert.ok(filterReferences(all, { locality: "unassigned", category: "published" }).some(item => item.id === "sumio-lote-338"), "la publicación genérica sigue accesible en Sin localidad precisa");
+const preciseMorenoListing = publishedProperties.find(item => item.locality === "Moreno Centro");
+assert.ok(preciseMorenoListing && filterReferences(all, { locality: "moreno", category: "published" }).some(item => item.id === preciseMorenoListing.id), "una publicación que identifica Moreno Centro conserva el filtro específico");
 assert.ok(filterReferences(all, { activity: "infrastructure", category: "opportunity" }).some(item => item.id === "promeba-trujui"), "la actividad se filtra de forma independiente del sector");
 const filterTokenBoundaryFixtures = [
   { type: "opportunity", id: "activity-obras", name: "Ficha A", kind: "", activity: "Obras viales" },
@@ -816,15 +827,26 @@ const filterTokenBoundaryFixtures = [
   { type: "opportunity", id: "next-enfrente", name: "Ficha H", kind: "", next: "Ubicada enfrente de accesorios" },
   { type: "opportunity", id: "next-fieldwork", name: "Ficha I", kind: "", next: "Relevar frente y medir el ancho" },
   { type: "opportunity", id: "next-feasibility", name: "Ficha J", kind: "", next: "Verificar impacto ambiental y riesgo hidráulico" },
-  { type: "opportunity", id: "activity-parques-urbanos", name: "Ficha K", kind: "", activity: "Parques urbanos" }
+  { type: "opportunity", id: "activity-parques-urbanos", name: "Ficha K", kind: "", activity: "Parques urbanos" },
+  { type: "opportunity", id: "activity-evidence-only-industrial", name: "Ficha L", kind: "commercial", activity: "Comercio y servicios", business: "Servicios comerciales", evidence: "El antecedente menciona un parque industrial", observations: "Contexto logístico industrial" },
+  { type: "opportunity", id: "next-contact-status-planning", name: "Ficha M", kind: "", next: "Contactar al anunciante", status: "FOS y zonificación pendientes", observations: "Solicitar certificado urbanístico", verificationStatus: "Falta documentación catastral" },
+  { type: "opportunity", id: "next-planning-status-contact", name: "Ficha N", kind: "", next: "Verificar certificado urbanístico y FOS", status: "Contactar al anunciante", observations: "Contacto pendiente", verificationStatus: "Comunicar al propietario" },
+  { type: "published", id: "published-unconfirmed", name: "Lote publicado", recordType: "Terreno individual", availabilityStatus: "No confirmada", source: "https://example.com/lote", lastCheckedAt: "2026-11-28", landSurfaceM2: 1000, contact: "" },
+  { type: "published", id: "published-no-longer-current", name: "Lote vendido", recordType: "Terreno individual", availabilityStatus: "No vigente", source: "https://example.com/lote-vendido", lastCheckedAt: "2026-11-28", landSurfaceM2: 1000, contact: "" }
 ];
 assert.deepEqual(filterReferences(filterTokenBoundaryFixtures, { activity: "infrastructure" }).map(item => item.id), ["activity-obras", "activity-parques-urbanos"], "actividad usa límites de palabra y conserva plural y frases plurales");
-assert.deepEqual(filterReferences(filterTokenBoundaryFixtures, { activity: "commercial" }).map(item => item.id), [], "microservicios no se clasifica como comercio y servicios por subcadena");
+assert.ok(!filterReferences(filterTokenBoundaryFixtures, { activity: "commercial" }).some(item => item.id === "activity-microservicios"), "microservicios no se clasifica como comercio y servicios por subcadena");
 assert.deepEqual(filterReferences(filterTokenBoundaryFixtures, { activity: "tourism" }).map(item => item.id), ["activity-quintas"], "quinta no coincide con Quintana y reconoce el plural");
-assert.deepEqual(filterReferences(filterTokenBoundaryFixtures, { nextStep: "planning" }).map(item => item.id), ["next-planning"], "FOS y FOT se interpretan como tokens, no dentro de fósforo o fotografía");
+assert.deepEqual(filterReferences(filterTokenBoundaryFixtures, { nextStep: "planning" }).map(item => item.id), ["next-planning", "next-planning-status-contact"], "FOS y FOT se interpretan como tokens del próximo paso, no dentro de fósforo o fotografía ni en notas de estado");
 assert.deepEqual(filterReferences(filterTokenBoundaryFixtures, { nextStep: "fieldwork" }).map(item => item.id), ["next-fieldwork"], "frente y acceso no coinciden dentro de enfrente o accesorios");
 assert.deepEqual(filterReferences(filterTokenBoundaryFixtures, { nextStep: "feasibility" }).map(item => item.id), ["next-feasibility"], "los prefijos explícitos ambiental e hidráulico siguen reconociendo sus formas completas");
+assert.deepEqual(filterReferences(filterTokenBoundaryFixtures, { activity: "industrial" }).map(item => item.id), [], "el filtro de actividad no clasifica una ficha comercial por menciones industriales en evidencia u observaciones");
+assert.deepEqual(filterReferences(filterTokenBoundaryFixtures, { activity: "commercial" }).map(item => item.id), ["activity-evidence-only-industrial"], "la actividad estructurada conserva su clasificación comercial");
+assert.deepEqual(filterReferences(filterTokenBoundaryFixtures, { nextStep: "contact" }).map(item => item.id), ["next-planning", "next-contact-status-planning"], "el filtro de contacto incluye solicitudes explícitas y excluye menciones incidentales en estado");
+assert.deepEqual(filterReferences(filterTokenBoundaryFixtures, { nextStep: "publication" }).map(item => item.id), ["published-unconfirmed"], "solo avisos no confirmados reciben la acción derivada de revalidar publicación");
+assert.ok(filterReferences(filterTokenBoundaryFixtures, { query: "parque industrial" }).some(item => item.id === "activity-evidence-only-industrial"), "la búsqueda general conserva evidencia y observaciones aunque el filtro de actividad no las clasifique");
 assert.ok(filterReferences(all, { nextStep: "publication", category: "published" }).length > 0, "el próximo paso permite priorizar revalidaciones de publicaciones");
+assert.ok(filterReferences(all, { category: "opportunity", locality: "unassigned", activity: "industrial", nextStep: "planning" }).some(item => item.id === "rp25"), "los filtros de localidad, actividad y próximo paso se intersectan sobre una referencia real");
 assert.deepEqual(filterReferences(all, { kind: "industrial", category: "locality" }), [], "un sector de oportunidad no incorpora localidades");
 assert.deepEqual(filterReferences(all, { query: "productivo", kind: "industrial" }).map(item => item.id), ["rp25", "ecoparque", "base-aerea-moreno-norte", "ordenanza-7542-26-habilitaciones-industriales-logistica"], "la búsqueda reconoce la etiqueta visible del sector, no solo su código interno");
 assert.ok(filterReferences(all, { query: "logistca", category: "opportunity" }).some(item => item.id === "base-aerea-moreno-norte"), "el buscador tolera una errata simple en términos largos");
