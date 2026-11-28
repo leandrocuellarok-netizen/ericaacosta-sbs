@@ -518,7 +518,7 @@
       ["Superficie aproximada", "superficie"],
       ["Documentación disponible (declarada)", "documentacion"],
       ["Consultas realizadas (declaradas)", "verificaciones"],
-      ["Referencia del Mapa IA", "referencia_mapa"],
+      ["Referencia del VILANOVA AI MAP", "referencia_mapa"],
       ["Contexto", "detalle"]
     ];
     const lines = ["Hola Erica, quiero iniciar una conversación sobre una oportunidad en MORENO.", ""];
