@@ -35,21 +35,21 @@ El inventario territorial reúne trece referencias: doce contextos documentados 
 **Estado:** el inventario reúne antecedentes y líneas de investigación; no presenta veinte parcelas verificadas ni un ROI demostrado. Las ordenanzas y convenios documentan marcos y obligaciones, no disponibilidad ni factibilidad. Cada operación requiere comprobación dominial, catastral, urbanística, ambiental, hidráulica, de servicios y financiera.
 
 
-## Mapa IA de originación
+## VILANOVA AI MAP de originación
 
-- [Abrir Mapa IA de Moreno (versión vigente)](mapa-ia/index.html)
+- [Abrir VILANOVA AI MAP de Moreno (versión vigente)](mapa-ia/index.html)
 - La ruta histórica `web/mapa-moreno/index.html` se conserva como acceso de compatibilidad y redirige a `/mapa-ia/`; no es una segunda herramienta cartográfica.
 - Incluye localidades y trece referencias territoriales (doce contextos documentados y una hipótesis), con búsqueda por contenido y filtros combinables por tipo, localidad, actividad, próximo paso, evidencia, vigencia y diligencia; las fichas, la leyenda y las fuentes públicas conservan su alcance documental.
 - Distingue el contexto respaldado por una fuente pública de las hipótesis de prospección; esa distinción no equivale a verificar parcelas ni disponibilidad.
 - Superpone el límite administrativo municipal mediante GeoJSON de Georef / IGN (WGS84), con ajuste automático del encuadre.
-- Si MapLibre no carga o fallan de forma persistente las teselas de OpenStreetMap, el Mapa IA conserva una lámina esquemática local: mantiene la relación espacial aproximada, los filtros y la selección de fichas sin depender de la cartografía externa.
+- Si MapLibre no carga o fallan de forma persistente las teselas de OpenStreetMap, el VILANOVA AI MAP conserva una lámina esquemática local: mantiene la relación espacial aproximada, los filtros y la selección de fichas sin depender de la cartografía externa.
 - El esquema alternativo usa las coordenadas del inventario para ordenar referencias; no representa calles, límites administrativos ni parcelas, y no tiene escala.
 - El único marcador de contexto territorial, Ecoparque, usa el pin enlazado por su operador y no identifica una parcela individual. Las demás referencias permanecen en el índice hasta contar con una coordenada pública verificable.
-- La capa independiente **Propiedades y desarrollos publicados** reúne avisos y proyectos de terceros. La cantidad exacta se calcula desde el inventario vigente del Mapa IA y se muestra en su índice, para evitar cifras duplicadas que queden desactualizadas en esta documentación. Última revisión pública registrada: 27/11/2026. Los avisos no implican disponibilidad confirmada; antecedentes y publicaciones retiradas permanecen en el historial con su estado señalado.
+- La capa independiente **Propiedades y desarrollos publicados** reúne avisos y proyectos de terceros. La cantidad exacta se calcula desde el inventario vigente del VILANOVA AI MAP y se muestra en su índice, para evitar cifras duplicadas que queden desactualizadas en esta documentación. Última revisión pública registrada: 27/11/2026. Los avisos no implican disponibilidad confirmada; antecedentes y publicaciones retiradas permanecen en el historial con su estado señalado.
 - El filtro de integridad de ficha cuenta la presencia de siete datos de prospección (fuente, fecha de revisión, referencia de precio, superficie, anunciante, referencia de contacto y ubicación textual). El recuento no verifica exactitud, autenticidad, vigencia ni disponibilidad.
-- La bandeja de coincidencias reúne relaciones `potentialDuplicateOf` declaradas y URLs primarias/complementarias compartidas entre fichas. Es una cola de revisión humana, no una deduplicación automática: no infiere duplicados solo por dirección, superficie o precio y nunca fusiona ni elimina registros. El formulario de oportunidades valida sus referencias contra el inventario completo del Mapa IA para evitar enlaces a fichas que no estén en el catálogo canónico.
+- La bandeja de coincidencias reúne relaciones `potentialDuplicateOf` declaradas y URLs primarias/complementarias compartidas entre fichas. Es una cola de revisión humana, no una deduplicación automática: no infiere duplicados solo por dirección, superficie o precio y nunca fusiona ni elimina registros. El formulario de oportunidades valida sus referencias contra el inventario completo del VILANOVA AI MAP para evitar enlaces a fichas que no estén en el catálogo canónico.
 - La georreferenciación de avisos se intenta por dirección mediante Georef. Si no existe una coincidencia inequívoca o falta una altura pública, se conserva la ubicación textual y no se asigna un marcador parcelario.
-- Las coordenadas inequívocas de Georef se guardan en una caché local del navegador por un máximo de 30 días para evitar consultas repetidas al abrir el Mapa IA. Solo se cachean coincidencias positivas con coordenadas dentro de rango; los errores de red, respuestas fallidas y coincidencias ambiguas se vuelven a consultar.
+- Las coordenadas inequívocas de Georef se guardan en una caché local del navegador por un máximo de 30 días para evitar consultas repetidas al abrir el VILANOVA AI MAP. Solo se cachean coincidencias positivas con coordenadas dentro de rango; los errores de red, respuestas fallidas y coincidencias ambiguas se vuelven a consultar.
 
 
 ## Sitio de marca personal — Erica M. Acosta
@@ -57,8 +57,8 @@ El inventario territorial reúne trece referencias: doce contextos documentados 
 Sitio personal de Erica M. Acosta en evolución, con cuatro destinos principales:
 
 - / — Inicio: presentación del proyecto, desarrollo inmobiliario, inteligencia territorial e IA aplicada.
-- /mapa-ia/ — Mapa IA: mapa interactivo del Partido de Moreno, seis localidades y trece referencias territoriales (doce contextos documentados y una hipótesis).
-- El índice editorial del Mapa IA cuenta dinámicamente las localidades, los contextos con fuente pública, las hipótesis y el total visible tras cada filtro. Es un recuento de fichas, no de inmuebles disponibles.
+- /mapa-ia/ — VILANOVA AI MAP: mapa interactivo del Partido de Moreno, seis localidades y trece referencias territoriales (doce contextos documentados y una hipótesis).
+- El índice editorial del VILANOVA AI MAP cuenta dinámicamente las localidades, los contextos con fuente pública, las hipótesis y el total visible tras cada filtro. Es un recuento de fichas, no de inmuebles disponibles.
 - La cartografía usa símbolos monocromáticos por forma (círculo, cuadrado y rombo) para distinguir clases sin depender del color; las coordenadas siguen siendo referencias territoriales aproximadas.
 - /erica-acosta/ — Sobre Erica: perfil personal y enfoque de trabajo, con énfasis en residencia local, iniciativa emprendedora y alianzas.
 - /oportunidades/ — Captación inicial con recorridos diferenciados para propietarios, inversores y desarrolladores; el formulario conserva zona, datos opcionales y referencias declaradas.
@@ -78,7 +78,7 @@ Sitio personal de Erica M. Acosta en evolución, con cuatro destinos principales
 ### Indexación y enlaces canónicos
 
 - `robots.txt` permite el rastreo público y declara el sitemap.
-- `sitemap.xml` enumera únicamente las cuatro páginas públicas: Inicio, Mapa IA, Sobre Erica y Oportunidades.
+- `sitemap.xml` enumera únicamente las cuatro páginas públicas: Inicio, VILANOVA AI MAP, Sobre Erica y Oportunidades.
 - Las cuatro páginas incluyen canonical y metadatos Open Graph/Twitter en español argentino.
 - La URL base actual es la de GitHub Pages (`https://leandrocuellarok-netizen.github.io/morenodesarrollos/`). Si se configura un dominio propio o cambia el nombre del repositorio, actualizar `PUBLIC_BASE` en `scripts/validate_site.py`, los canonical, `robots.txt` y `sitemap.xml` en el mismo cambio.
 - El workflow valida que canonical, metadatos sociales, robots y sitemap coincidan antes de publicar.
@@ -104,7 +104,7 @@ Sitio personal de Erica M. Acosta en evolución, con cuatro destinos principales
 - El servidor estándar de teselas de OpenStreetMap tiene una política de uso propia y no debe tratarse como infraestructura ilimitada. Antes de aumentar tráfico o incorporar funciones intensivas, evaluar un proveedor de teselas OSM o alojamiento propio, respetando sus condiciones.
 - Si MapLibre, las teselas o Georef no responden, las fichas, filtros y fuentes del inventario permanecen disponibles.
 
-### Resiliencia y accesibilidad del Mapa IA
+### Resiliencia y accesibilidad del VILANOVA AI MAP
 
 - Las fichas de localidades y referencias territoriales se renderizan aunque MapLibre GL JS o la cartografía base no estén disponibles.
 - Los filtros de texto, tipo, sector/línea de desarrollo y nivel de evidencia funcionan también en modo de consulta sin mapa.
@@ -114,7 +114,7 @@ Sitio personal de Erica M. Acosta en evolución, con cuatro destinos principales
 - Si falla el proveedor de teselas, se conserva el inventario de referencias y se informa el estado sin ocultar la investigación.
 
 
-### Bitácora local de verificación del Mapa IA
+### Bitácora local de verificación del VILANOVA AI MAP
 
 - Cada una de las cinco tareas por referencia conserva una fuente, documento o folio (hasta 240 caracteres), fecha de consulta y observación breve opcional (hasta 500 caracteres).
 - Una tarea solo cuenta como **revisión documentada** cuando se completa una fuente/documento de al menos cuatro caracteres y una fecha ISO válida. La casilla permanece deshabilitada mientras falte alguno de esos dos datos.
@@ -124,7 +124,7 @@ Sitio personal de Erica M. Acosta en evolución, con cuatro destinos principales
 - La importación de bitácoras descarta lecturas anteriores cuando se selecciona otro archivo y las invalida al borrar la bitácora; el estado de lectura se anuncia mediante ARIA para tecnologías de asistencia.
 - Si el navegador bloquea el almacenamiento local, la bitácora sigue disponible durante la sesión y la exportación permite conservar el estado antes de cerrar.
 
-### Enlaces directos a referencias del Mapa IA
+### Enlaces directos a referencias del VILANOVA AI MAP
 
 - Cada ficha y ventana emergente ofrece un enlace directo con el identificador de la referencia en el parámetro `?ref=`.
 - Al abrir ese enlace, el mapa selecciona la ficha, centra el marcador y abre su información; la selección también actualiza la URL sin recargar la página.
@@ -132,12 +132,12 @@ Sitio personal de Erica M. Acosta en evolución, con cuatro destinos principales
 
 ## Integridad de referencias en consultas comerciales
 
-- Los enlaces desde el Mapa IA transfieren únicamente el identificador estable de la referencia (map_ref).
+- Los enlaces desde el VILANOVA AI MAP transfieren únicamente el identificador estable de la referencia (map_ref).
 - El formulario resuelve el nombre desde un catálogo canónico local; ignora cualquier etiqueta map_name agregada o modificada en la URL.
 - Los identificadores desconocidos se descartan. Esto evita que un enlace alterado presente una referencia inventada como si perteneciera al inventario público.
 - La referencia sigue siendo territorial y aproximada: no acredita parcela, titularidad, disponibilidad, zonificación ni factibilidad.
 
-## Exportación del Mapa IA
+## Exportación del VILANOVA AI MAP
 
 - El botón **Descargar CSV visible** exporta las referencias que quedan luego de aplicar los filtros y la búsqueda, para revisión en hojas de cálculo.
 - El botón **Descargar GeoJSON visible** exporta exactamente el mismo subconjunto filtrado como una colección GeoJSON de puntos, compatible con QGIS y otros sistemas GIS.
@@ -153,7 +153,7 @@ Sitio personal de Erica M. Acosta en evolución, con cuatro destinos principales
 - GitHub Actions ejecuta `scripts/validate_site.py` en cada pull request hacia `main` y antes de publicar; el despliegue de Pages queda reservado a `main` y a la ejecución manual.
 - El control comprueba que existan las cuatro páginas públicas, que tengan idioma, título y descripción, y que no haya IDs duplicados ni imágenes sin texto alternativo.
 - Comprueba referencias internas, archivos locales, fragmentos de navegación y JSON-LD.
-- Si Node.js está disponible en el runner, valida la sintaxis de los módulos JavaScript y de los bloques inline, y ejecuta `scripts/test_opportunity_tools.js`, `scripts/test_site_navigation.js` y `scripts/test_mapa_ia.js`. Las pruebas del Mapa IA cubren datos, filtros, evidencias, CSV y GeoJSON (orden longitud/latitud y advertencias de no parcelario).
+- Si Node.js está disponible en el runner, valida la sintaxis de los módulos JavaScript y de los bloques inline, y ejecuta `scripts/test_opportunity_tools.js`, `scripts/test_site_navigation.js` y `scripts/test_mapa_ia.js`. Las pruebas del VILANOVA AI MAP cubren datos, filtros, evidencias, CSV y GeoJSON (orden longitud/latitud y advertencias de no parcelario).
 - Si una comprobación falla, el despliegue se detiene para evitar publicar una versión rota.
 
 
@@ -202,14 +202,14 @@ Las cuatro páginas públicas comparten un menú móvil desplegable, controlable
 - Si JavaScript no está disponible, los enlaces permanecen visibles como navegación vertical.
 - `scripts/test_site_navigation.js` comprueba los estados, el cierre por teclado, la selección de enlaces y el cambio a escritorio.
 
-## Conversión comercial desde el Mapa IA
+## Conversión comercial desde el VILANOVA AI MAP
 
 Cada localidad o referencia territorial puede abrir el formulario de oportunidades con su identificador y nombre como contexto de origen. El formulario muestra esa referencia, incorpora una nota explícita sobre su alcance aproximado y la incluye en el borrador de WhatsApp para que la persona lo revise. La referencia no se transforma en identificación parcelaria ni acredita titularidad, disponibilidad, zonificación o factibilidad. El sitio no envía ni almacena el contacto automáticamente.
 
 
 ## Mesa de verificación parcelaria y urbanística
 
-El Mapa IA incorpora un directorio operativo de fuentes oficiales para pasar de una referencia aproximada a una parcela individualizada:
+El VILANOVA AI MAP incorpora un directorio operativo de fuentes oficiales para pasar de una referencia aproximada a una parcela individualizada:
 
 - **IDE Moreno**: visor cartográfico municipal. La fecha, escala y alcance deben revisarse capa por capa: https://mapas.moreno.gob.ar/
 - **GeoARBA**: catálogo provincial de metadatos y geoservicios. El WMS permite visualizar capas; el WFS, consultar objetos y atributos. También publica descargas vectoriales por partido. Revisar metadatos, fecha de actualización y condiciones de uso: https://arba.gov.ar/geoarba/inicio.asp · [WMS GetCapabilities](https://geo.arba.gov.ar/geoserver/idera/wms?request=GetCapabilities&service=WMS) · [WFS GetCapabilities](https://geo.arba.gov.ar/geoserver/idera/wfs?request=GetCapabilities&service=WFS)
@@ -225,7 +225,7 @@ La secuencia de control exige nomenclatura catastral y plano de mensura, certifi
 
 ### Importación y combinación segura de bitácoras MORENO
 
-- El Mapa IA permite importar una exportación JSON de bitácora con `schema_version: 2`; se rechazan archivos mal formados, versiones no compatibles y archivos mayores a 1 MB.
+- El VILANOVA AI MAP permite importar una exportación JSON de bitácora con `schema_version: 2`; se rechazan archivos mal formados, versiones no compatibles y archivos mayores a 1 MB.
 - La importación se procesa íntegramente en el navegador. No sube el archivo ni transmite los registros a un servidor.
 - Solo se admiten identificadores de las trece referencias territoriales y de las cinco tareas conocidas. Las referencias o tareas desconocidas se omiten y se informan.
 - Los registros importados completan datos locales faltantes cuando no hay contradicciones.
@@ -330,12 +330,12 @@ La portada prioriza dos entradas para iniciar una conversación:
 - **Inversores:** `/oportunidades/?perfil=inversor&interes=inversion`, con perfil e intención preseleccionados.
 - **Desarrolladores:** `/oportunidades/?perfil=desarrollador&interes=desarrollo`, con perfil e intención preseleccionados.
 
-El acceso al Mapa IA queda como recorrido de investigación complementario. El primer contacto es exploratorio: no constituye tasación, oferta, confirmación de disponibilidad ni compromiso de inversión. El contenido no afirma operaciones cerradas ni resultados comerciales que no estén documentados.
+El acceso al VILANOVA AI MAP queda como recorrido de investigación complementario. El primer contacto es exploratorio: no constituye tasación, oferta, confirmación de disponibilidad ni compromiso de inversión. El contenido no afirma operaciones cerradas ni resultados comerciales que no estén documentados.
 
 
 ### Ficha editorial de prospección territorial
 
-Cada referencia territorial del inventario del Mapa IA incorpora la descarga local de una ficha HTML autónoma, preparada para revisión interna o para imprimir/guardar como PDF antes de una conversación con desarrolladores.
+Cada referencia territorial del inventario del VILANOVA AI MAP incorpora la descarga local de una ficha HTML autónoma, preparada para revisión interna o para imprimir/guardar como PDF antes de una conversación con desarrolladores.
 
 - La ficha distingue **contexto con fuente pública** de **hipótesis de prospección** y conserva la línea a investigar, la evidencia registrada, el estado, el próximo paso, la coordenada solo cuando existe una fuente cartográfica verificable y el enlace de origen.
 - Incluye una bitácora imprimible de diligencia y una lista de datos que deben reunirse antes de evaluar un inmueble concreto: nomenclatura, mensura, normativa vigente, dominio, restricciones, servicios, condiciones ambientales, disponibilidad y condiciones económicas.
@@ -347,9 +347,9 @@ Cada referencia territorial del inventario del Mapa IA incorpora la descarga loc
 - scripts/test_mapa_ia.js prueba el esquema, la clasificación, la advertencia parcelaria, el enlace HTTPS, la salida imprimible y el escape de contenido potencialmente malicioso.
 
 
-### Vistas compartibles del Mapa IA
+### Vistas compartibles del VILANOVA AI MAP
 
-La barra del Mapa IA permite compartir una vista del inventario con su búsqueda, tipo de referencia, sector, nivel de evidencia y referencia seleccionada. El enlace restaura esos filtros al abrirse y conserva parámetros de campaña ajenos al mapa.
+La barra del VILANOVA AI MAP permite compartir una vista del inventario con su búsqueda, tipo de referencia, sector, nivel de evidencia y referencia seleccionada. El enlace restaura esos filtros al abrirse y conserva parámetros de campaña ajenos al mapa.
 
 - Los parámetros públicos son `q`, `tipo`, `sector`, `evidencia`, `vigencia` y `ref`; sus valores se validan contra listas permitidas y la búsqueda se limita a 100 caracteres.
 - El filtro de publicaciones separa los estados registrados **No confirmada**, **Pendiente de revalidación** y **No vigente**. No ofrece una categoría “Disponible” sin confirmación directa. Cada ficha muestra la fecha de revisión de su fuente, diferenciada de la fecha original del aviso.
@@ -381,14 +381,14 @@ La Mesa Operativa no tiene autenticación, contraseña, cifrado ni control de ac
 
 ### Dossier editorial de la vista filtrada
 
-El Mapa IA permite descargar un dossier HTML autónomo a partir de las referencias que permanecen visibles después de aplicar la búsqueda y los filtros. El archivo puede abrirse localmente e imprimirse o guardarse como PDF desde el navegador.
+El VILANOVA AI MAP permite descargar un dossier HTML autónomo a partir de las referencias que permanecen visibles después de aplicar la búsqueda y los filtros. El archivo puede abrirse localmente e imprimirse o guardarse como PDF desde el navegador.
 
 - Incluye portada, criterios de selección, recuentos por clase de referencia, esquema relativo de coordenadas e índice numerado.
 - Cada ficha resume clasificación, línea a investigar, evidencia registrada, estado de verificación, próximo paso, coordenada orientativa y fuente HTTPS cuando existe.
 - El esquema se construye únicamente con las coordenadas aproximadas de las referencias visibles. No es cartografía oficial, no tiene escala y no dibuja límites ni parcelas.
 - Las localidades se presentan como referencias territoriales; no se convierten en oportunidades inmobiliarias.
 - El documento no incorpora la bitácora local, datos del navegador ni expedientes internos. Se genera íntegramente en el navegador y no transmite información al servidor.
-- La exportación se deshabilita cuando no hay referencias visibles. Las pruebas del Mapa IA comprueban filtros sectoriales, recuentos, fuentes, coordenadas, salida imprimible y escape de contenido.
+- La exportación se deshabilita cuando no hay referencias visibles. Las pruebas del VILANOVA AI MAP comprueban filtros sectoriales, recuentos, fuentes, coordenadas, salida imprimible y escape de contenido.
 
 
 ## Accesibilidad y auditoría visual automatizada
