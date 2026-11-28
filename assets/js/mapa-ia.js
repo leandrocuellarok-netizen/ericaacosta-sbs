@@ -9858,8 +9858,9 @@ function referenceMatchesLocality(item,key){
   const locality=normalizeSearchText(item&&item.locality||"");
   const name=normalizeSearchText(item&&item.name||"");
   const address=normalizeSearchText(item&&item.address||"");
-  const searchable=[locality,address,(item&&item.type==="locality")?name:"",(item&&item.type==="opportunity")?name:""].filter(Boolean).join(" ");
-  if(key==="moreno")return locality==="moreno"||containsNormalizedPhrase(locality,"moreno centro")||(item&&item.type==="locality"&&containsNormalizedPhrase(name,"moreno centro"));
+  // A generic source label such as "Moreno" is not precise enough to assert Moreno Centro.
+  const searchable=[locality,address,name].filter(Boolean).join(" ");
+  if(key==="moreno")return containsNormalizedPhrase(searchable,"moreno centro");
   if(key==="unassigned")return !Object.values(LOCALITY_FILTER_TERMS).some(a=>a.some(x=>containsNormalizedPhrase(searchable,x)));
   return (LOCALITY_FILTER_TERMS[key]||[]).some(x=>containsNormalizedPhrase(searchable,x));
 }
@@ -9881,8 +9882,26 @@ function containsNormalizedFilterTerm(value,term){
   }
   return false;
 }
-function referenceMatchesActivity(item,key){if(key==="all")return true;const t=normalizeSearchText([item&&item.activity,item&&item.kind,item&&kindLabel[item.kind],item&&item.name,item&&item.business,item&&item.recordType,item&&item.observations,item&&item.evidence].filter(Boolean).join(" "));return Boolean(item&&item.kind===key)||(ACTIVITY_FILTER_TERMS[key]||[]).some(x=>containsNormalizedFilterTerm(t,x));}
-function referenceMatchesNextStep(item,key){if(key==="all")return true;const pub=item&&item.type==="published"?"confirmar vigencia precio stock documentacion contacto":"";const t=normalizeSearchText([item&&item.next,item&&item.status,item&&item.observations,item&&item.verificationStatus,pub].filter(Boolean).join(" "));return (NEXT_STEP_FILTER_TERMS[key]||[]).some(x=>containsNormalizedFilterTerm(t,x));}
+function referenceMatchesActivity(item,key){
+  if(key==="all")return true;
+  // Classification filters use structured activity/type fields, not evidence or field notes.
+  // Published listings use their declared record type and title; full-text search still indexes all source text.
+  const values=[item&&item.activity,item&&item.kind,kindLabel[item&&item.kind],item&&item.recordType];
+  if(item&&item.type==="published")values.push(item.name);
+  const t=normalizeSearchText(values.filter(Boolean).join(" "));
+  return Boolean(item&&item.kind===key)||(ACTIVITY_FILTER_TERMS[key]||[]).some(x=>containsNormalizedFilterTerm(t,x));
+}
+function referenceMatchesNextStep(item,key){
+  if(key==="all")return true;
+  const values=[item&&item.next];
+  // Only unconfirmed or explicitly pending listings receive the derived "revalidate publication" action.
+  // Status notes and incidental mentions of contact, zoning or fieldwork do not become next steps.
+  if(item&&item.type==="published"&&["no-confirmada","pendiente-revalidacion"].includes(availabilityFilterKey(item.availabilityStatus))){
+    values.push("revalidar publicacion vigencia precio stock");
+  }
+  const t=normalizeSearchText(values.filter(Boolean).join(" "));
+  return (NEXT_STEP_FILTER_TERMS[key]||[]).some(x=>containsNormalizedFilterTerm(t,x));
+}
 function evidenceMetadata(item){
   if(!item)return {classification:"Sin clasificar",evidenceType:"No clasificada",confidence:"No asignada",sourceDate:"",consultedAt:""};
   if(item.type==="published")return {classification:"Publicación de tercero; el contenido comercial no acredita disponibilidad ni precio final.",evidenceType:"Aviso inmobiliario de tercero",confidence:"Baja para disponibilidad, dominio y precio final; el registro solo conserva el contenido publicado en la fecha de revisión.",sourceDate:item.publicationDate||"No informada",consultedAt:item.lastCheckedAt||"No informada"};
