@@ -9786,7 +9786,11 @@ function searchTokenMatchStrength(token,word){
   if(token===word)return 3;
   // Short tokens, numbers, decimals and alphanumeric cadastral identifiers must match exactly.
   if(token.length<=2||/\d/.test(token)||/\d/.test(word))return 0;
-  if(word.startsWith(token))return 2;
+  // Keep compact autocomplete fragments, but do not treat a complete proper name as a stem.
+  if(token.length<=4&&word.startsWith(token))return 2;
+  // Normalize common Spanish singular/plural forms without opening arbitrary substring matches.
+  if(word===token+"s"||word===token+"es"||token===word+"s"||token===word+"es")return 2;
+  if((token.endsWith("z")&&word===token.slice(0,-1)+"ces")||(word.endsWith("z")&&token===word.slice(0,-1)+"ces"))return 2;
   if(token.length>=5&&word.length>=5&&editDistanceAtMostOne(token,word))return 1;
   return 0;
 }
