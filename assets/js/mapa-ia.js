@@ -9719,7 +9719,7 @@ function buildReferenceUrl(baseUrl, referenceId) {
 function buildOpportunityContactUrl(baseUrl, item) {
   const referenceName = String(item && item.name || "una referencia territorial").slice(0, 180);
   const referenceId = String(item && item.id || "").slice(0, 80);
-  const message = "Hola, quiero consultar con MORENO sobre esta referencia del Mapa IA: " +
+  const message = "Hola, quiero consultar con MORENO sobre esta referencia del VILANOVA AI MAP: " +
     referenceName + " (ID " + referenceId + "). ¿Podemos revisar la fuente y el próximo paso?";
   const url = new URL("https://wa.me/5491141671674");
   url.searchParams.set("text", message);
@@ -10312,7 +10312,7 @@ function buildGeoJson(items) {
   });
   return {
     type: "FeatureCollection",
-    name: "Mapa IA de Moreno — referencias territoriales y publicaciones inmobiliarias",
+    name: "VILANOVA AI MAP de Moreno — referencias territoriales y publicaciones inmobiliarias",
     description: "Exportación de las referencias visibles del inventario exploratorio de MORENO.",
     disclaimer: "Solo se exportan puntos con fuente cartográfica y fecha de verificación registradas. Las referencias sin coordenada trazable y las publicaciones sin coincidencia inequívoca conservan geometry:null y siguen en el índice. Ninguna coordenada identifica una parcela ni acredita titularidad, disponibilidad, zonificación, factibilidad o rentabilidad.",
     features
@@ -10601,7 +10601,7 @@ function buildTerritorialDossier(items, filters, generatedAt) {
     counts,
     references,
     disclaimers: [
-      "Este dossier organiza referencias territoriales visibles en el Mapa IA; no identifica ni ofrece inmuebles.",
+      "Este dossier organiza referencias territoriales visibles en el VILANOVA AI MAP; no identifica ni ofrece inmuebles.",
       "Las coordenadas son aproximadas y no representan parcelas, límites administrativos ni geometrías catastrales.",
       "Una fuente pública o una publicación de un operador no equivale a verificación independiente, vigencia normativa ni disponibilidad.",
       "No constituye tasación, oferta, estudio de factibilidad, certificación urbanística ni recomendación de inversión.",
@@ -10730,7 +10730,7 @@ function buildTerritorialDossierHtml(dossier) {
     '</style></head><body><button class="print-control" type="button" onclick="window.print()">Imprimir / guardar como PDF</button>' +
     '<main><section class="sheet cover"><div><div class="topline"><strong>MORENO · INTELIGENCIA TERRITORIAL</strong><span>Documento de trabajo · ' + dateLabel + '</span></div>' +
     '<p class="eyebrow" style="margin-top:26px">Lectura territorial · ' + total + ' referencias seleccionadas</p><h1>' + title + '</h1>' +
-    '<p class="cover-copy">Una síntesis de las referencias visibles en el Mapa IA para ordenar una conversación de prospección. La selección no constituye un inventario de inmuebles ni acredita disponibilidad.</p></div>' +
+    '<p class="cover-copy">Una síntesis de las referencias visibles en el VILANOVA AI MAP para ordenar una conversación de prospección. La selección no constituye un inventario de inmuebles ni acredita disponibilidad.</p></div>' +
     '<div><div class="cover-stats"><div class="cover-stat"><strong>' + String(Number(counts.localities) || 0).padStart(2, "0") + '</strong><span>Localidades</span></div>' +
     '<div class="cover-stat"><strong>' + String(Number(counts.documented) || 0).padStart(2, "0") + '</strong><span>Contextos con fuente</span></div>' +
     '<div class="cover-stat"><strong>' + String(Number(counts.hypotheses) || 0).padStart(2, "0") + '</strong><span>Hipótesis</span></div>' +
@@ -11307,7 +11307,7 @@ function initMapPage(doc) {
     const url = updateShareUrl();
     if (!view || !url) return;
     const shareData = {
-      title: "Mapa IA de Moreno · MORENO",
+      title: "VILANOVA AI MAP de Moreno · MORENO",
       text: "Vista territorial filtrada. Las referencias no acreditan disponibilidad inmobiliaria.",
       url
     };
