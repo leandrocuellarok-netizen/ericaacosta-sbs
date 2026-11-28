@@ -75,7 +75,7 @@ assert.ok(source.includes("searchResultsStatus.textContent") && source.includes(
 assert.ok(source.includes('kindInput.addEventListener("change", resetPublishedPaginationAndRender)'), "el cambio de sector reinicia la página visible y vuelve a renderizar el inventario");
 assert.ok(source.includes('kindInput.value = "all"'), "restablecer limpia también el filtro sectorial");
 assert.ok(source.includes('localityInput.value = "all"') && source.includes('activityInput.value = "all"') && source.includes('nextStepInput.value = "all"'), "restablecer limpia los filtros nuevos");
-assert.ok(mapPage.includes('id="map-verification-title"'), "el Mapa IA incluye la mesa de verificación documental");
+assert.ok(mapPage.includes('id="map-verification-title"'), "el VILANOVA AI MAP incluye la mesa de verificación documental");
 assert.ok(mapPage.includes("Solo se dibujan puntos con fuente cartográfica y fecha de verificación") && mapPage.includes("sin marcador"), "la página explica que no se dibujan coordenadas sin trazabilidad");
 for (const indexId of ["atlas-index-status", "atlas-localities-count", "atlas-documented-count", "atlas-hypotheses-count", "atlas-published-count", "atlas-total-count"]) {
   assert.ok(mapPage.includes('id="' + indexId + '"'), "el atlas muestra el indicador " + indexId);
@@ -227,9 +227,9 @@ assert.equal(GEOREF_CACHE_TTL_MS, 30 * 24 * 60 * 60 * 1000, "las coordenadas cac
 assert.ok(source.includes("function availabilityFilterKey(value)"), "el motor normaliza estados comerciales permitidos");
 assert.ok(source.includes('url.searchParams.set("vigencia",n.availability)'), "el enlace compartido conserva el estado de publicación");
 assert.ok(styles.includes(".map-pin-published") && styles.includes(".published-dot"), "la capa publicada tiene símbolo cartográfico propio");
-assert.ok(mapPage.includes('id="export-review"'), "el Mapa IA permite exportar la bitácora local");
-assert.ok(mapPage.includes('id="review-status"'), "el Mapa IA explica el estado y alcance del guardado local");
-assert.ok(mapPage.includes('id="clear-review"'), "el Mapa IA permite borrar la bitácora local desde la interfaz");
+assert.ok(mapPage.includes('id="export-review"'), "el VILANOVA AI MAP permite exportar la bitácora local");
+assert.ok(mapPage.includes('id="review-status"'), "el VILANOVA AI MAP explica el estado y alcance del guardado local");
+assert.ok(mapPage.includes('id="clear-review"'), "el VILANOVA AI MAP permite borrar la bitácora local desde la interfaz");
 assert.match(mapPage, /almacenamiento local del navegador sin cifrado/i, "la bitácora explica que el almacenamiento local no está cifrado");
 assert.ok(source.includes("function clearReviewState(storage)"), "el motor expone una operación controlada de borrado");
 assert.ok(source.includes('reviewClearButton.addEventListener("click"'), "el control de borrado está conectado a la interfaz");
@@ -1479,7 +1479,7 @@ assert.equal(publishedProperties.find(item => item.id === "terreno-9-de-julio-46
 assert.equal(publishedProperties.find(item => item.id === "terreno-bartolome-mitre-3200-1260").availabilityStatus, "Pendiente de revalidación");
 assert.equal(publishedProperties.find(item => item.id === "casa-concordia-2545-311").availabilityStatus, "Pendiente de revalidación");
 
-console.log("OK: pruebas del Mapa IA, exportaciones cartográficas y fichas editoriales imprimibles.");
+console.log("OK: pruebas del VILANOVA AI MAP, exportaciones cartográficas y fichas editoriales imprimibles.");
 
 async function testGeorefRequestQueue() {
   const items = [
