@@ -850,6 +850,17 @@ assert.ok(filterReferences(all, { category: "opportunity", locality: "unassigned
 assert.deepEqual(filterReferences(all, { kind: "industrial", category: "locality" }), [], "un sector de oportunidad no incorpora localidades");
 assert.deepEqual(filterReferences(all, { query: "productivo", kind: "industrial" }).map(item => item.id), ["rp25", "ecoparque", "base-aerea-moreno-norte", "ordenanza-7542-26-habilitaciones-industriales-logistica"], "la búsqueda reconoce la etiqueta visible del sector, no solo su código interno");
 assert.ok(filterReferences(all, { query: "logistca", category: "opportunity" }).some(item => item.id === "base-aerea-moreno-norte"), "el buscador tolera una errata simple en términos largos");
+const searchTokenBoundaryFixtures = [
+  { type: "opportunity", id: "moreno-exact", name: "Moreno Centro", locality: "Moreno Centro", stage: "documented" },
+  { type: "opportunity", id: "morenito-only", name: "Parques del Morenito", locality: "Tierras del Morenito", stage: "documented" },
+  { type: "opportunity", id: "parcela-singular", name: "Parcela industrial", activity: "Suelo industrial", stage: "documented" },
+  { type: "opportunity", id: "luz-singular", name: "Terreno con luz", stage: "documented" }
+];
+assert.deepEqual(filterReferences(searchTokenBoundaryFixtures, { query: "Moreno" }).map(item => item.id), ["moreno-exact"], "una búsqueda completa de Moreno no recupera el topónimo distinto Morenito por prefijo");
+assert.deepEqual(filterReferences(searchTokenBoundaryFixtures, { query: "Morenito" }).map(item => item.id), ["morenito-only"], "el nombre propio Morenito se recupera por coincidencia exacta");
+assert.deepEqual(filterReferences(searchTokenBoundaryFixtures, { query: "parcelas" }).map(item => item.id), ["parcela-singular"], "la búsqueda conserva equivalencias de plural español");
+assert.deepEqual(filterReferences(searchTokenBoundaryFixtures, { query: "luces" }).map(item => item.id), ["luz-singular"], "la búsqueda reconoce plurales españoles con alternancia z/ces");
+assert.deepEqual(filterReferences(searchTokenBoundaryFixtures, { query: "parc" }).map(item => item.id), ["parcela-singular"], "los fragmentos cortos siguen funcionando como prefijos de búsqueda");
 assert.ok(filterReferences(all, { query: "francisco alvarez", category: "locality" }).some(item => item.id === "alvarez"), "el buscador encuentra localidades aunque se omitan los acentos");
 assert.ok(filterReferences(all, { query: "FRANCISCO ÁLVAREZ", category: "locality" }).some(item => item.id === "alvarez"), "la búsqueda ignora diferencias de mayúsculas y acentos");
 assert.equal(filterReferences(all, { query: "cadena-sin-coincidencias-xyz" }).length, 0, "el estado vacío corresponde a cero coincidencias reales");
