@@ -820,9 +820,9 @@ async function auditLegacyMapRedirect(browser) {
     await page.waitForURL(url => new URL(url).pathname.endsWith("/mapa-ia/"), { timeout: 5000 }).catch(() => {});
     check(new URL(page.url()).pathname.endsWith("/mapa-ia/"), "mapa histórico: Chromium llega a la ruta canónica /mapa-ia/");
     check(await page.locator("main h1").count() === 1, "mapa histórico: el destino conserva un único encabezado principal");
-    check((await page.title()).includes("Mapa IA de Moreno"), "mapa histórico: el destino carga el título de la herramienta vigente");
+    check((await page.title()).includes("VILANOVA AI MAP de Moreno"), "mapa histórico: el destino carga el título de la herramienta vigente");
     check(pageErrors.length === 0, "mapa histórico: no produce errores JavaScript durante la redirección");
-    console.log("PASS: ruta cartográfica histórica — canonical, noindex y redirección a Mapa IA");
+    console.log("PASS: ruta cartográfica histórica — canonical, noindex y redirección a VILANOVA AI MAP");
   } catch (error) {
     check(false, "mapa histórico: auditoría interrumpida: " + error.message);
   } finally {
