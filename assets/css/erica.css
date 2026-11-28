@@ -83,7 +83,7 @@ body{background:var(--paper);color:var(--ink)}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
 
 
-/* Mapa IA: controles de evidencia, leyenda y estados accesibles */
+/* VILANOVA AI MAP: controles de evidencia, leyenda y estados accesibles */
 .map-toolbar{align-items:center;gap:9px}
 .map-toolbar input{min-width:250px;flex:1}
 .map-toolbar select{max-width:245px}
@@ -127,7 +127,7 @@ body{background:var(--paper);color:var(--ink)}
 @media(max-width:760px){.process-intro{grid-template-columns:1fr;gap:18px}.process-grid{grid-template-columns:1fr 1fr;gap:20px 14px}.process-card h3{font-size:19px}}
 @media(max-width:420px){.process-grid{grid-template-columns:1fr}}
 
-/* Accesibilidad y consulta alternativa del Mapa IA */
+/* Accesibilidad y consulta alternativa del VILANOVA AI MAP */
 .map-item:focus-visible{outline:2px solid var(--rust);outline-offset:3px;position:relative;z-index:1}
 .map-item a{display:inline-block;margin-top:8px;font:10px var(--sans);letter-spacing:.04em;color:#80533a;text-underline-offset:3px}
 .map-item a:focus-visible{outline:2px solid var(--rust);outline-offset:3px}
@@ -288,7 +288,7 @@ body{background:var(--paper);color:var(--ink)}
   .check-option{font-size:12px}
 }
 
-/* Inicio: esquema cartográfico editorial basado en las referencias del Mapa IA */
+/* Inicio: esquema cartográfico editorial basado en las referencias del VILANOVA AI MAP */
 .map-art{
   display:flex;
   flex-direction:column;
@@ -352,7 +352,7 @@ body{background:var(--paper);color:var(--ink)}
 @media(min-width:761px){.mobile-menu{display:none!important}}
 
 
-/* Mapa IA: fichas de evidencia legibles, fuentes directas y orden móvil mapa-primero */
+/* VILANOVA AI MAP: fichas de evidencia legibles, fuentes directas y orden móvil mapa-primero */
 .map-item{display:block;border-top:1px solid #c7c4b8;padding:14px 0}
 .map-item summary{display:flex;flex-direction:column;gap:5px;position:relative;padding:0 25px 0 0;cursor:pointer;list-style:none}
 .map-item summary::-webkit-details-marker{display:none}
@@ -375,7 +375,7 @@ body{background:var(--paper);color:var(--ink)}
 }
 
 
-/* Contexto transferido desde una referencia del Mapa IA al formulario comercial. */
+/* Contexto transferido desde una referencia del VILANOVA AI MAP al formulario comercial. */
 .map-reference-context {
   margin: 18px 0 22px;
   padding: 15px 17px;
@@ -938,7 +938,7 @@ main#main-content:focus {
 }
 
 
-/* Portada editorial: dibujo arquitectónico de línea y mapa de coordenadas coherente con Mapa IA. */
+/* Portada editorial: dibujo arquitectónico de línea y mapa de coordenadas coherente con VILANOVA AI MAP. */
 .site-header .nav a{font-size:10px}
 .site-header .brand small{font-size:9px}
 .mobile-menu{min-width:44px;min-height:44px;padding:8px 10px}
