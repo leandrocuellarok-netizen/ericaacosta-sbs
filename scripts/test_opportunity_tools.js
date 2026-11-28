@@ -78,7 +78,7 @@ for (const item of mapCatalogue.all) {
 assert.deepEqual(
   tools.listMapReferenceIds().sort(),
   mapCatalogue.all.map(item => item.id).sort(),
-  "el catálogo comercial no conserva referencias obsoletas ni omite referencias del Mapa IA"
+  "el catálogo comercial no conserva referencias obsoletas ni omite referencias del VILANOVA AI MAP"
 );
 
 const contactMessage = tools.buildContactMessage({
@@ -99,7 +99,7 @@ const contactMessage = tools.buildContactMessage({
   },
   calculationInput: { areaRaw: "1200", referenceRaw: "Dato aportado" }
 });
-assert.match(contactMessage, /Referencia del Mapa IA: RP25 · Darwin Passaponti \(rp25\)/);
+assert.match(contactMessage, /Referencia del VILANOVA AI MAP: RP25 · Darwin Passaponti \(rp25\)/);
 assert.match(contactMessage, /Email de contacto: inversor@example\.com/);
 assert.match(contactMessage, /Teléfono de contacto: \+54 9 11 5555-0101/);
 assert.match(contactMessage, /Ubicación o referencia: Cerca de la estación/);
