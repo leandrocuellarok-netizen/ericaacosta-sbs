@@ -204,7 +204,7 @@ def main() -> None:
                 locality_body = extract_array_body(map_data_source, "localities")
                 opportunity_body = extract_array_body(map_data_source, "opportunities")
                 if locality_body is None or opportunity_body is None:
-                    errors.append("Mapa IA: no se pudieron leer las listas de localidades y tesis desde assets/js/mapa-ia.js")
+                    errors.append("VILANOVA AI MAP: no se pudieron leer las listas de localidades y tesis desde assets/js/mapa-ia.js")
                 else:
                     localities = re.findall(r'\{\s*id:"([^"]+)",\s*name:"([^"]+)",\s*lat:', locality_body)
                     opportunities = re.findall(r'\{\s*id:"([^"]+)",\s*stage:"([^"]+)",\s*name:"([^"]+)",\s*lat:', opportunity_body)
@@ -221,11 +221,11 @@ def main() -> None:
                         expected_documented = sum(stage == "documented" for _, stage, _, _ in mapped_opportunities)
                         expected_hypothesis = sum(stage == "hypothesis" for _, stage, _, _ in mapped_opportunities)
                         if locality_marks != len(localities):
-                            errors.append(f"Inicio: el esquema muestra {locality_marks} localidades, pero Mapa IA contiene {len(localities)}")
+                            errors.append(f"Inicio: el esquema muestra {locality_marks} localidades, pero VILANOVA AI MAP contiene {len(localities)}")
                         if thesis_marks != len(mapped_opportunities):
-                            errors.append(f"Inicio: el esquema muestra {thesis_marks} puntos, pero Mapa IA tiene {len(mapped_opportunities)} referencias con coordenadas precisas y {len(opportunities)} tesis en total")
+                            errors.append(f"Inicio: el esquema muestra {thesis_marks} puntos, pero VILANOVA AI MAP tiene {len(mapped_opportunities)} referencias con coordenadas precisas y {len(opportunities)} tesis en total")
                         if documented_marks != expected_documented or hypothesis_marks != expected_hypothesis:
-                            errors.append("Inicio: la leyenda visual de evidencia no coincide con las etapas de las tesis del Mapa IA")
+                            errors.append("Inicio: la leyenda visual de evidencia no coincide con las etapas de las tesis del VILANOVA AI MAP")
                         for _, locality_name in localities:
                             if locality_name.upper() not in svg_source:
                                 errors.append(f"Inicio: falta la localidad {locality_name} en el esquema territorial")
@@ -305,7 +305,7 @@ def main() -> None:
                 errors.append("mapa-ia/index.html: falta explicar el uso y alcance de la exportación GeoJSON")
             map_module = ROOT / "assets/js/mapa-ia.js"
             if not map_module.is_file():
-                errors.append("Falta assets/js/mapa-ia.js para operar el Mapa IA")
+                errors.append("Falta assets/js/mapa-ia.js para operar el VILANOVA AI MAP")
             else:
                 map_source = map_module.read_text(encoding="utf-8")
                 for required_logic in ("function clearReviewState(storage)", 'getElementById("clear-review")', 'reviewClearButton.addEventListener("click"'):
@@ -375,7 +375,7 @@ def main() -> None:
 
             map_js_path = ROOT / "assets/js/mapa-ia.js"
             if not map_js_path.is_file():
-                errors.append("Falta assets/js/mapa-ia.js para el Mapa IA")
+                errors.append("Falta assets/js/mapa-ia.js para el VILANOVA AI MAP")
             else:
                 map_js = map_js_path.read_text(encoding="utf-8")
                 for required_logic in (
@@ -537,7 +537,7 @@ def main() -> None:
                     'availability_verified: false'
                 ):
                     if required_logic not in map_js:
-                        errors.append(f"assets/js/mapa-ia.js: falta comportamiento del Mapa IA: {required_logic}")
+                        errors.append(f"assets/js/mapa-ia.js: falta comportamiento del VILANOVA AI MAP: {required_logic}")
 
             map_css_path = ROOT / "assets/css/mapa-ia.css"
             if not map_css_path.is_file():
@@ -624,7 +624,7 @@ def main() -> None:
                 errors.append(f"{relative.as_posix()}: el destino del acceso directo debe poder recibir el foco")
             for required_id in ("map-reference-context", "map-reference-value"):
                 if required_id not in parser.ids:
-                    errors.append(f"{relative.as_posix()}: falta el contexto comercial del Mapa IA: {required_id}")
+                    errors.append(f"{relative.as_posix()}: falta el contexto comercial del VILANOVA AI MAP: {required_id}")
             if "https://wa.me/5491141671674?text=" not in page_source:
                 errors.append(f"{relative.as_posix()}: falta el destino de WhatsApp del formulario")
             if "El sitio no recibe ni almacena estos datos" not in page_source:
@@ -632,7 +632,7 @@ def main() -> None:
             for required_id in ("parcel-area", "parcel-fos", "parcel-fot", "parcel-reference", "feasibility-calculate", "feasibility-results", "feasibility-disclosure", "dossier-import-disclosure", "validate-dossier-import", "apply-dossier-replace", "contact-address", "contact-cadastral", "documentation-checklist", "verification-checklist", "evidence-disclosure", "context-disclosure", "property-data-disclosure", "contact-preview", "contact-message-preview", "copy-contact-message", "open-whatsapp", "download-opportunity-dossier"):
                 if required_id not in parser.ids:
                     errors.append(f"{relative.as_posix()}: falta control público o de cálculo {required_id}")
-            for required_logic in ("MorenoOpportunityTools.calculatePreliminary", "MorenoOpportunityTools.readMapReference", "MorenoOpportunityTools.buildContactMessage", "MorenoOpportunityTools.buildWhatsAppUrl", "MorenoOpportunityTools.buildOpportunityDossierExport", 'formData.getAll("documentacion")', 'formData.getAll("verificaciones")', "navigator.clipboard.writeText", "Consulta iniciada desde el Mapa IA", "includePublic:true", "includeInternal:false", "function hasImportedText(value)", "propertyDataDisclosure.open=propertyDataDisclosure.open||hasImportedPropertyDetails", "evidenceDisclosure.open=evidenceDisclosure.open||hasImportedEvidence", "contextDisclosure.open=contextDisclosure.open||hasImportedText(fields.detalle)", "feasibilityDisclosure.open=feasibilityDisclosure.open||hasImportedCalculation", "if(importDisclosure)importDisclosure.open=false"):
+            for required_logic in ("MorenoOpportunityTools.calculatePreliminary", "MorenoOpportunityTools.readMapReference", "MorenoOpportunityTools.buildContactMessage", "MorenoOpportunityTools.buildWhatsAppUrl", "MorenoOpportunityTools.buildOpportunityDossierExport", 'formData.getAll("documentacion")', 'formData.getAll("verificaciones")', "navigator.clipboard.writeText", "Consulta iniciada desde el VILANOVA AI MAP", "includePublic:true", "includeInternal:false", "function hasImportedText(value)", "propertyDataDisclosure.open=propertyDataDisclosure.open||hasImportedPropertyDetails", "evidenceDisclosure.open=evidenceDisclosure.open||hasImportedEvidence", "contextDisclosure.open=contextDisclosure.open||hasImportedText(fields.detalle)", "feasibilityDisclosure.open=feasibilityDisclosure.open||hasImportedCalculation", "if(importDisclosure)importDisclosure.open=false"):
                 if required_logic not in page_source:
                     errors.append(f"{relative.as_posix()}: falta integración de la lógica pública: {required_logic}")
             for forbidden_logic in ("MorenoOriginacionWorkbench", "originacion-workbench", "pipeline-csv-file", "pipeline-template-title"):
@@ -647,7 +647,7 @@ def main() -> None:
                 errors.append("Falta assets/js/opportunity-tools.js")
             else:
                 module_source = module_path.read_text(encoding="utf-8")
-                for required_logic in ("area.value * fos.value", "area.value * fot.value", "buildLeadNote", "readMapReference", "mapReferenceNames = Object.freeze({", "mapReferenceNames[id]", "Object.prototype.hasOwnProperty.call(mapReferenceNames, id)", "buildContactMessage", "buildWhatsAppUrl", "formatFieldValue", "Documentación disponible (declarada)", "Consultas realizadas (declaradas)", "no constituyen verificación independiente", "Ubicación o referencia", "Referencia del Mapa IA", "Partida o nomenclatura catastral", "No se realizó el cálculo", "Este resultado es matemático y orientativo", "buildOpportunityDossierExport", "schemaVersion", "preliminary-unverified"):
+                for required_logic in ("area.value * fos.value", "area.value * fot.value", "buildLeadNote", "readMapReference", "mapReferenceNames = Object.freeze({", "mapReferenceNames[id]", "Object.prototype.hasOwnProperty.call(mapReferenceNames, id)", "buildContactMessage", "buildWhatsAppUrl", "formatFieldValue", "Documentación disponible (declarada)", "Consultas realizadas (declaradas)", "no constituyen verificación independiente", "Ubicación o referencia", "Referencia del VILANOVA AI MAP", "Partida o nomenclatura catastral", "No se realizó el cálculo", "Este resultado es matemático y orientativo", "buildOpportunityDossierExport", "schemaVersion", "preliminary-unverified"):
                     if required_logic not in module_source:
                         errors.append(f"assets/js/opportunity-tools.js: falta lógica requerida: {required_logic}")
             if 'id="contact-message-preview"' in page_source and 'id="contact-message-preview" rows="12" readonly' not in page_source:
@@ -666,7 +666,7 @@ def main() -> None:
                 errors.append(f"{relative.as_posix()}: falta aclarar que las selecciones no son verificaciones independientes")
             opportunity_css = ROOT / "assets/css/erica.css"
             if not opportunity_css.is_file() or ".map-reference-context" not in opportunity_css.read_text(encoding="utf-8"):
-                errors.append("assets/css/erica.css: falta estilo del contexto comercial transferido desde el Mapa IA")
+                errors.append("assets/css/erica.css: falta estilo del contexto comercial transferido desde el VILANOVA AI MAP")
 
 
         for script_kind, source in parser.scripts:
@@ -804,7 +804,7 @@ def main() -> None:
             errors.append("La ruta histórica del mapa debe canonicalizar hacia /mapa-ia/")
         if '<meta http-equiv="refresh" content="0;url=../../mapa-ia/">' not in legacy_map_html:
             errors.append("La ruta histórica del mapa debe redirigir inmediatamente a /mapa-ia/")
-        if 'href="../../mapa-ia/"' not in legacy_map_html or "Ir al Mapa IA actualizado" not in legacy_map_html:
+        if 'href="../../mapa-ia/"' not in legacy_map_html or "Ir al VILANOVA AI MAP actualizado" not in legacy_map_html:
             errors.append("La ruta histórica del mapa debe conservar un enlace de acceso alternativo")
         if "leaflet" in legacy_map_html.lower() or "L.map(" in legacy_map_html:
             errors.append("La ruta histórica no debe mantener una segunda aplicación cartográfica obsoleta")
@@ -814,8 +814,8 @@ def main() -> None:
         errors.append("Falta README.md")
     else:
         readme_source = readme_path.read_text(encoding="utf-8")
-        if "[Abrir Mapa IA de Moreno (versión vigente)](mapa-ia/index.html)" not in readme_source:
-            errors.append("README.md debe dirigir al Mapa IA canónico")
+        if "[Abrir VILANOVA AI MAP de Moreno (versión vigente)](mapa-ia/index.html)" not in readme_source:
+            errors.append("README.md debe dirigir al VILANOVA AI MAP canónico")
         if "[Abrir mapa interactivo de Moreno](web/mapa-moreno/index.html)" in readme_source:
             errors.append("README.md todavía enlaza directamente a la herramienta cartográfica histórica")
 
@@ -1033,18 +1033,18 @@ def main() -> None:
                 errors.append(f"index.html: falta navegación o presentación vigente: {required_markup}")
         if "no reemplaza la revisión técnica, dominial ni urbanística" not in home_html:
             errors.append("index.html: falta aclarar el alcance exploratorio de la inteligencia territorial")
-        if "Explorar el Mapa IA" not in home_html:
-            errors.append("index.html: falta el acceso directo al Mapa IA")
+        if "Explorar el VILANOVA AI MAP" not in home_html:
+            errors.append("index.html: falta el acceso directo al VILANOVA AI MAP")
 
     readme_path = ROOT / "README.md"
     if not readme_path.is_file():
-        errors.append("Falta README.md para documentar el inventario del Mapa IA")
+        errors.append("Falta README.md para documentar el inventario del VILANOVA AI MAP")
     else:
         readme_source = readme_path.read_text(encoding="utf-8")
         if re.search(r"Propiedades y desarrollos publicados.*?registra\s+\d+\s+fichas", readme_source, re.IGNORECASE | re.DOTALL):
             errors.append("README.md: no fijar una cantidad de publicaciones que puede quedar desactualizada")
-        if "la cantidad exacta se calcula desde el inventario vigente del mapa ia" not in readme_source.lower():
-            errors.append("README.md: falta remitir al índice dinámico del Mapa IA para la cantidad vigente")
+        if "la cantidad exacta se calcula desde el inventario vigente del VILANOVA AI MAP" not in readme_source.lower():
+            errors.append("README.md: falta remitir al índice dinámico del VILANOVA AI MAP para la cantidad vigente")
 
     if errors:
         for error in errors:
@@ -1057,7 +1057,7 @@ def main() -> None:
         "robots.txt, sitemap.xml, H1, IDs, imágenes, JSON-LD, navegación móvil, MapLibre/OpenStreetMap, referencias DOM, separación público/interno y módulos JavaScript correctos."
     )
     if node:
-        print("OK: sintaxis JavaScript y pruebas unitarias de oportunidades, exportación interna, navegación móvil, Mapa IA y tablero comercial local validadas con Node.js.")
+        print("OK: sintaxis JavaScript y pruebas unitarias de oportunidades, exportación interna, navegación móvil, VILANOVA AI MAP y tablero comercial local validadas con Node.js.")
 
 
 if __name__ == "__main__":
