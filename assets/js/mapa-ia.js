@@ -10940,6 +10940,18 @@ function initMapPage(doc) {
       collapsed ? "Mostrar buscador, filtros e índice" : "Ocultar buscador, filtros e índice"
     );
     mapPanelToggle.textContent = collapsed ? "Mostrar panel" : "Ocultar panel";
+
+    // El ancho del lienzo cambia cuando el panel se contrae o se restaura.
+    // Redimensionar tras el siguiente layout evita que el canvas conserve el viewport anterior.
+    const view = doc.defaultView;
+    const resizeMap = () => {
+      if (map && typeof map.resize === "function") map.resize();
+    };
+    if (view && typeof view.requestAnimationFrame === "function") {
+      view.requestAnimationFrame(resizeMap);
+    } else {
+      resizeMap();
+    }
   }
 
   if (mapPanelToggle && mapSidebar) {
