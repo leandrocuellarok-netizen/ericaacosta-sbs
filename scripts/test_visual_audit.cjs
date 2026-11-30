@@ -622,7 +622,7 @@ await page.locator("#reset-map").click();
       if (!(await mobileOpportunityCard.evaluate(element => element.open))) await mobileOpportunityCard.locator("summary").click();
       const mobileOpportunityText = await mobileOpportunityCard.innerText();
       check(!/Pablo Aquino|inmobiliaria|anunciante|7001-7411|ventas@/i.test(mobileOpportunityText), "mapa-ia: la ficha móvil muestra la oportunidad sin datos del oferente");
-      check(!/https?:\\/\\/|revisión de fuente|última consulta registrada|fecha de georreferencia/i.test(mobileOpportunityText), "mapa-ia: la ficha móvil no muestra URL ni fecha de consulta");
+      check(!/https?:\/\/|revisión de fuente|última consulta registrada|fecha de georreferencia/i.test(mobileOpportunityText), "mapa-ia: la ficha móvil no muestra URL ni fecha de consulta");
       check(await mobileOpportunityCard.locator('a[href^="tel:"], a[href^="mailto:"], a[href*="pabloaquinoinmobiliaria.com.ar"]').count() === 0, "mapa-ia: la ficha móvil no crea enlaces de contacto ni al aviso original");
       check(await page.locator(".map-sidebar").isVisible(), "mapa-ia: el panel lateral permanece disponible en móvil");
       await page.locator("#map-panel-toggle").click();
