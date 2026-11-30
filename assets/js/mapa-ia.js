@@ -9514,27 +9514,7 @@ function publishedOfferText(item, value) {
       }
     });
   privateValues.forEach(value => {
-    const escaped = value.replace(/[.*+?^$()|[\]\\]/g, "\\const PUBLISHED_DILIGENCE_FIELDS = [
-  { label: "Fuente original", present: item => /^https:/i.test(String(item.source || "").trim()) },
-  { label: "Fecha de revisión", present: item => isValidReviewDate(String(item.lastCheckedAt || "")) },
-  { label: "Referencia de precio", present: item => hasDiligencePrice(item.price) },
-  { label: "Superficie", present: item => hasDiligenceSurface(item) },
-  { label: "Anunciante", present: item => hasDiligenceAdvertiser(item.agency) },
-  { label: "Referencia de contacto", present: item => hasDiligenceContact(item) },
-  { label: "Ubicación textual", present: item => hasDiligenceText(item.address) && hasDiligenceText(item.locality) }
-];
-
-function publishedDiligenceSummary(item) {
-  if (!item || typeof item !== "object") return null;
-  const missing = PUBLISHED_DILIGENCE_FIELDS.filter(field => !field.present(item)).map(field => field.label);
-  return {
-    reported: PUBLISHED_DILIGENCE_FIELDS.length - missing.length,
-    total: PUBLISHED_DILIGENCE_FIELDS.length,
-    missing,
-    complete: missing.length === 0
-  };
-}
-");
+    const escaped = value.replace(/[.*+?^$()|[\]\\]/g, character => "\\" + character);
     text = text.replace(new RegExp(escaped, "gi"), " ");
   });
   return text
