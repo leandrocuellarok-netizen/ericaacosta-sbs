@@ -9800,7 +9800,14 @@ function searchQueryMatches(query,searchable){
   const words=normalizeSearchText(searchable).split(" ").filter(Boolean);
   return q.split(" ").filter(Boolean).every(token=>words.some(word=>searchTokenMatchStrength(token,word)>0));
 }
+const referenceSearchIndexCache = new WeakMap();
+function invalidateReferenceSearchIndex(item){
+  if(item&&typeof item==="object")referenceSearchIndexCache.delete(item);
+}
 function referenceSearchFields(item){
+  if(!item||typeof item!=="object")return [];
+  const cached=referenceSearchIndexCache.get(item);
+  if(cached)return cached;
   const alternateSources=Array.isArray(item&&item.sourceAlternates)?item.sourceAlternates.flatMap(source=>[source&&source.label,source&&source.url]):[];
   const surfaceSearch=[];
   const addSurfaceSearch=(value,label)=>{
@@ -9813,28 +9820,31 @@ function referenceSearchFields(item){
   };
   addSurfaceSearch(item&&item.landSurfaceM2,"terreno");
   addSurfaceSearch(item&&item.coveredSurfaceM2,"cubierta");
-  return [
+  const fields = [
     {weight:100,values:[item&&item.id,item&&item.name,item&&item.address,item&&item.locality]},
-    {weight:82,values:[item&&item.activity,item&&item.kind,item&&kindLabel[item&&item.kind],item&&item.business,item&&item.recordType]},
+    {weight:82,values:[item&&item.activity,item&&item.kind,kindLabel[item&&item.kind],item&&item.business,item&&item.recordType]},
     {weight:78,values:[item&&item.next]},
     {weight:72,values:[item&&item.evidence,item&&item.evidenceType,item&&item.confidence,item&&item.status]},
     {weight:68,values:[item&&item.source,item&&item.sourceDate,item&&item.publicationDate,...alternateSources]},
     {weight:64,values:[item&&item.price,item&&item.currency,item&&item.landSurfaceM2,item&&item.coveredSurfaceM2,item&&item.surfaceNote,...surfaceSearch]},
     {weight:48,values:[item&&item.info,item&&item.agency,item&&item.contact,item&&item.verificationStatus,item&&item.availabilityStatus,item&&item.lastCheckedAt,item&&item.observations,item&&item.geolocationStatus]}
-  ].map(group=>({
-    weight:group.weight,
-    text:group.values.filter(value=>value!=null&&String(value).trim()!=="").join(" ")
-  })).filter(group=>group.text);
+  ].map(group=>{
+    const text=group.values.filter(value=>value!=null&&String(value).trim()!=="").join(" ");
+    const normalized=normalizeSearchText(text);
+    return {weight:group.weight,text,normalized,words:normalized.split(" ").filter(Boolean)};
+  }).filter(group=>group.text);
+  referenceSearchIndexCache.set(item,fields);
+  return fields;
 }
-function searchQueryScoreNormalized(normalizedQuery,item){
+function searchQueryScoreNormalized(normalizedQuery,item,queryTokens){
   if(!normalizedQuery)return 0;
-  const tokens=normalizedQuery.split(" ").filter(Boolean);
-  const fields=referenceSearchFields(item).map(field=>({...field,normalized:normalizeSearchText(field.text)}));
+  const tokens=Array.isArray(queryTokens)?queryTokens:normalizedQuery.split(" ").filter(Boolean);
+  const fields=referenceSearchFields(item);
   let score=0;
   for(const token of tokens){
     let best=0;
     for(const field of fields){
-      for(const word of field.normalized.split(" ")){
+      for(const word of field.words){
         const strength=searchTokenMatchStrength(token,word);
         if(!strength)continue;
         const qualityBonus=strength===3?30:strength===2?12:4;
@@ -9915,7 +9925,7 @@ function evidenceMetadata(item){
   return {classification:item.stage==="hypothesis"?"Hipótesis de prospección; no es un hecho comprobado.":"Contexto documentado; los hechos se atribuyen a la fuente citada.",evidenceType:item.evidenceType||"Fuente pública no clasificada",confidence:item.confidence||"No asignada; requiere revisión de la fuente y su alcance.",sourceDate:item.sourceDate||"No informada",consultedAt:item.lastCheckedAt||"No informada"};
 }
 function filterReferences(items,options){
- const s=options||{},q=String(s.query||"").trim(),normalizedQuery=normalizeSearchText(q),category=s.category||"all",kind=s.kind||"all";
+ const s=options||{},q=String(s.query||"").trim(),normalizedQuery=normalizeSearchText(q),queryTokens=normalizedQuery?normalizedQuery.split(" ").filter(Boolean):[],category=s.category||"all",kind=s.kind||"all";
  const locality=MAP_VIEW_LOCALITIES.includes(s.locality)?s.locality:"all",activity=MAP_VIEW_ACTIVITIES.includes(s.activity)?s.activity:"all",nextStep=MAP_VIEW_NEXT_STEPS.includes(s.nextStep)?s.nextStep:"all";
  const evidence=MAP_VIEW_EVIDENCE.includes(s.evidence)?s.evidence:"all",availability=MAP_VIEW_AVAILABILITY.includes(s.availability)?s.availability:"all",diligence=MAP_VIEW_DILIGENCE.includes(s.diligence)?s.diligence:"all";
  const filtered=[];
@@ -9943,7 +9953,7 @@ function filterReferences(items,options){
     filtered.push(item);
     return;
   }
-  const score=searchQueryScoreNormalized(normalizedQuery,item);
+  const score=searchQueryScoreNormalized(normalizedQuery,item,queryTokens);
   if(score!==null)scored.push({item,index,score});
  });
  if(!normalizedQuery)return filtered;
@@ -11345,6 +11355,7 @@ function initMapPage(doc) {
             ? "Pendiente: Georef no devolvió una coincidencia inequívoca para la dirección publicada."
             : "Pendiente: el navegador no habilitó la consulta de Georef en esta sesión.";
         }
+        invalidateReferenceSearchIndex(item);
         addMapMarker(item);
       });
       render();
@@ -11368,6 +11379,7 @@ function initMapPage(doc) {
         item.geolocationSource = null;
         item.geolocationCheckedAt = null;
         item.geolocationStatus = "Pendiente: no fue posible consultar Georef en esta sesión.";
+        invalidateReferenceSearchIndex(item);
       });
       render();
     });
@@ -12423,7 +12435,7 @@ function initMapPage(doc) {
 
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
-    localities, opportunities, publishedProperties, all, countInventory, filterReferences, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches,
+    localities, opportunities, publishedProperties, all, countInventory, filterReferences, invalidateReferenceSearchIndex, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches,
     mapScopeFromFilters, mapFiltersFromScope,
     availabilityFilterKey, formatSourceReviewDate, publishedDiligenceSummary, publishedContactChannels, collectPotentialDuplicatePairs,
     paginatePublishedCards, PUBLISHED_CARD_PAGE_SIZE,
