@@ -10921,7 +10921,7 @@ function initMapPage(doc) {
   let selectedReferenceId = initialViewState.ref;
   let userHasNavigated = false;
 
-  const mapSidebar = doc.getElementById("map-sidebar");
+  const mapSidebar = doc.querySelector(".map-sidebar");
   const mapSidebarContent = doc.getElementById("map-sidebar-content");
   const mapSidebarHeading = mapSidebar && mapSidebar.querySelector(".map-panel-heading");
   const mapPanelToggle = doc.getElementById("map-panel-toggle");
