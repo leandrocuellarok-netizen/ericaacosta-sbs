@@ -9495,6 +9495,7 @@ function hasDiligenceContact(item) {
 function publishedOfferText(item, value) {
   let text = String(value == null ? "" : value);
   if (!text.trim()) return "";
+  text = text.replace(/https?:\/\/[^\s)]+/gi, " ");
   const privateValues = [];
   [item && item.agency, item && item.contact, item && item.phone, item && item.email].forEach(raw => {
     String(raw || "").split(/[;|·]/).forEach(part => {
