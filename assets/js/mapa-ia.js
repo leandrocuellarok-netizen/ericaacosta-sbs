@@ -9540,10 +9540,10 @@ function publishedOfferStatus(item) {
 }
 
 const PUBLISHED_DILIGENCE_FIELDS = [
-  { label: "Tipo de oportunidad", present: item => hasDiligenceText(item.recordType || item.name) },
-  { label: "Ubicación", present: item => hasDiligenceText(item.address) && hasDiligenceText(item.locality) },
-  { label: "Precio publicado", present: item => hasDiligencePrice(item.price) },
-  { label: "Superficie", present: item => hasDiligenceSurface(item) },
+  { label: "Tipo de oportunidad", present: item => hasDiligenceText(publishedOfferText(item, item.recordType || item.name)) },
+  { label: "Ubicación", present: item => hasDiligenceText(publishedOfferText(item, item.address)) && hasDiligenceText(publishedOfferText(item, item.locality)) },
+  { label: "Precio publicado", present: item => hasDiligencePrice(publishedOfferText(item, item.price)) },
+  { label: "Superficie", present: item => hasDiligenceSurface({ ...item, surfaceNote: publishedOfferText(item, item.surfaceNote) }) },
   { label: "Características de la oferta", present: item => hasDiligenceText(publishedOfferText(item, item.observations)) || hasDiligenceText(publishedOfferText(item, item.surfaceNote)) }
 ];
 
