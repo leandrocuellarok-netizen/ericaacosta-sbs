@@ -477,7 +477,7 @@ def main() -> None:
                     "const referenceSearchIndexCache = new WeakMap()",
                     "function invalidateReferenceSearchIndex(item)",
                     "function referenceSearchFields(item)",
-                    "const fields=referenceSearchFields(item)",
+                    "const fields = referenceSearchFields(item)",
                     "function searchQueryScoreNormalized(normalizedQuery,item,queryTokens)",
                     "function searchQueryMatches(query,searchable)",
                     "function referenceMatchesLocality(item,key)",
