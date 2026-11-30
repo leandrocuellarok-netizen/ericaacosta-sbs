@@ -958,6 +958,19 @@ assert.ok(filterReferences(all, { query: "Derqui 5890", category: "published" })
 assert.ok(filterReferences(all, { query: "338 m2", category: "published" }).some(item => item.id === "sumio-lote-338"), "la búsqueda indexa superficies numéricas y convierte m² a m2");
 assert.ok(filterReferences(all, { query: "Derqui 5890 338 m²", category: "published" }).some(item => item.id === "sumio-lote-338"), "la búsqueda compuesta cruza ubicación y superficie sin depender del oferente");
 assert.equal(filterReferences(all, { query: "Pablo Aquino", category: "published" }).some(item => item.id === "sumio-lote-338"), false, "la búsqueda de oportunidades no indexa el nombre del oferente");
+const privateOfferSearchFixture = {
+  type: "published", id: "private-offeror-search", name: "Lote industrial",
+  recordType: "Terreno industrial", locality: "Moreno", address: "Gutenberg 5662",
+  agency: "Pablo Aquino Inmobiliaria", contact: "Tel. +54 9 11 7001-7411",
+  phone: "+54 9 11 7001-7411", email: "ventas@example.com",
+  source: "https://pabloaquinoinmobiliaria.com.ar/propiedades/lote-industrial/",
+  price: "USD 65.000", landSurfaceM2: 900,
+  observations: "La inmobiliaria informa un lote industrial con servicios."
+};
+assert.equal(filterReferences([privateOfferSearchFixture], { query: "Pablo Aquino" }).length, 0, "el índice no consulta el nombre de la inmobiliaria");
+assert.equal(filterReferences([privateOfferSearchFixture], { query: "7001-7411" }).length, 0, "el índice no consulta teléfonos de contacto");
+assert.equal(filterReferences([privateOfferSearchFixture], { query: "pabloaquinoinmobiliaria.com.ar" }).length, 0, "el índice no consulta dominios de avisos inmobiliarios");
+assert.equal(filterReferences([privateOfferSearchFixture], { query: "Gutenberg 5662 900 m²" }).length, 1, "el índice conserva la búsqueda por ubicación y superficie de la oportunidad");
 assert.deepEqual(
   filterReferences(all, { query: "Ordenanza 7542/26 hipermercados 1000 m²", category: "opportunity" }).map(item => item.id),
   ["ordenanza-7542-26-habilitaciones-industriales-logistica"],
