@@ -9812,7 +9812,7 @@ function referenceSearchFields(item){
     ? [publishedOfferStatus(item), publishedOfferText(item, item.observations), publishedOfferText(item, item.geolocationStatus)]
     : [item && item.agency, item && item.contact, item && item.verificationStatus, item && item.availabilityStatus, item && item.lastCheckedAt, item && item.observations, item && item.geolocationStatus];
   const identitySearchValues = isPublished
-    ? [item && item.id, publishedOfferText(item, item.name), publishedOfferText(item, item.address), publishedOfferText(item, item.locality)]
+    ? [publishedOfferText(item, item.name), publishedOfferText(item, item.address), publishedOfferText(item, item.locality)]
     : [item && item.id, item && item.name, item && item.address, item && item.locality];
   const activitySearchValues = isPublished
     ? [publishedOfferText(item, item.activity), item && item.kind, kindLabel[item && item.kind], publishedOfferText(item, item.recordType)]
@@ -9886,9 +9886,10 @@ const ACTIVITY_FILTER_TERMS={industrial:["industrial","logistico","logistica","p
 const NEXT_STEP_FILTER_TERMS={cadastral:["catastro","nomenclatura","mensura","dominio","titularidad","plancheta","parcela"],planning:["zonificacion","normativa","indicadores","fos","fot","usos","urbanistica","certificado","restricciones"],publication:["publicacion","aviso","vigencia","revalidacion","disponibilidad","stock","precio","fuente","revisar"],contact:["solicitar","pedir","contactar","comunicar","llamar","contacto","documentacion","expediente","telefono","correo","email","anunciante","propietario","vendedor","inmobiliaria"],fieldwork:["identificar","relevar","recorrer","visita","campo","frente","acceso","poligono"],feasibility:["servicios","factibilidad","hidraul","ambient","drenaje","infraestructura","accesos","cota"]};
 function referenceMatchesLocality(item,key){
   if(key==="all")return true;
-  const locality=normalizeSearchText(item&&item.locality||"");
-  const name=normalizeSearchText(item&&item.name||"");
-  const address=normalizeSearchText(item&&item.address||"");
+  const isPublished = item && item.type === "published";
+  const locality = normalizeSearchText(isPublished ? publishedOfferText(item, item.locality) : (item && item.locality || ""));
+  const name = normalizeSearchText(isPublished ? publishedOfferText(item, item.name) : (item && item.name || ""));
+  const address = normalizeSearchText(isPublished ? publishedOfferText(item, item.address) : (item && item.address || ""));
   // A generic source label such as "Moreno" is not precise enough to assert Moreno Centro.
   const searchable=[locality,address,name].filter(Boolean).join(" ");
   if(key==="moreno")return containsNormalizedPhrase(searchable,"moreno centro");
@@ -9915,19 +9916,21 @@ function containsNormalizedFilterTerm(value,term){
 }
 function referenceMatchesActivity(item,key){
   if(key==="all")return true;
-  // Classification filters use structured activity/type fields, not evidence or field notes.
-  // Published listings use their declared record type and title; full-text search still indexes all source text.
-  const values=[item&&item.activity,item&&item.kind,kindLabel[item&&item.kind],item&&item.recordType];
-  if(item&&item.type==="published")values.push(item.name);
+  // Classification filters use offer details, never seller identity or contact metadata.
+  const isPublished = item && item.type === "published";
+  const values = isPublished
+    ? [publishedOfferText(item, item.activity), item && item.kind, kindLabel[item && item.kind], publishedOfferText(item, item.recordType), publishedOfferText(item, item.name)]
+    : [item && item.activity, item && item.kind, kindLabel[item && item.kind], item && item.recordType, item && item.business];
   const t=normalizeSearchText(values.filter(Boolean).join(" "));
   return Boolean(item&&item.kind===key)||(ACTIVITY_FILTER_TERMS[key]||[]).some(x=>containsNormalizedFilterTerm(t,x));
 }
 function referenceMatchesNextStep(item,key){
   if(key==="all")return true;
-  const values=[item&&item.next];
-  // Only unconfirmed or explicitly pending listings receive the derived "revalidate publication" action.
-  // Status notes and incidental mentions of contact, zoning or fieldwork do not become next steps.
-  if(item&&item.type==="published"&&["no-confirmada","pendiente-revalidacion"].includes(availabilityFilterKey(item.availabilityStatus))){
+  const isPublished = item && item.type === "published";
+  const values = isPublished ? [] : [item && item.next];
+  // Only unconfirmed or explicitly pending listings receive a generic revalidation action.
+  // Seller-specific notes never become searchable next steps.
+  if(isPublished&&["no-confirmada","pendiente-revalidacion"].includes(availabilityFilterKey(item.availabilityStatus))){
     values.push("revalidar publicacion vigencia precio stock");
   }
   const t=normalizeSearchText(values.filter(Boolean).join(" "));
@@ -9935,7 +9938,7 @@ function referenceMatchesNextStep(item,key){
 }
 function evidenceMetadata(item){
   if(!item)return {classification:"Sin clasificar",evidenceType:"No clasificada",confidence:"No asignada",sourceDate:"",consultedAt:""};
-  if(item.type==="published")return {classification:"Publicación de tercero; el contenido comercial no acredita disponibilidad ni precio final.",evidenceType:"Aviso inmobiliario de tercero",confidence:"Baja para disponibilidad, dominio y precio final; el registro solo conserva el contenido publicado en la fecha de revisión.",sourceDate:item.publicationDate||"No informada",consultedAt:item.lastCheckedAt||"No informada"};
+  if(item.type==="published")return {classification:"Publicación de tercero; el contenido comercial no acredita disponibilidad ni precio final.",evidenceType:"Aviso inmobiliario de tercero",confidence:"Baja para disponibilidad, dominio y precio final; se conserva únicamente la información descriptiva de la oferta.",sourceDate:publishedPublicationDate(item)||"No informada",consultedAt:""};
   if(item.type==="locality")return {classification:"Referencia cartográfica orientativa; no representa una parcela.",evidenceType:"Referencia cartográfica orientativa",confidence:"No aplicable a una parcela ni a una oportunidad inmobiliaria.",sourceDate:"",consultedAt:""};
   return {classification:item.stage==="hypothesis"?"Hipótesis de prospección; no es un hecho comprobado.":"Contexto documentado; los hechos se atribuyen a la fuente citada.",evidenceType:item.evidenceType||"Fuente pública no clasificada",confidence:item.confidence||"No asignada; requiere revisión de la fuente y su alcance.",sourceDate:item.sourceDate||"No informada",consultedAt:item.lastCheckedAt||"No informada"};
 }
@@ -11092,7 +11095,7 @@ function initMapPage(doc) {
       const markerTitle = doc.createElementNS(svgNamespace, "title");
       const index = all.findIndex(entry => entry.id === item.id) + 1;
       const number = String(index).padStart(2, "0");
-      markerTitle.textContent = number + " · " + item.name;
+      markerTitle.textContent = number + " · " + (item.type === "published" ? publishedOfferText(item, item.name) : item.name);
       group.append(markerTitle);
 
       if (item.type === "locality") {
@@ -11331,9 +11334,10 @@ function initMapPage(doc) {
       ? "map-pin-locality"
       : (item.type === "published" ? "map-pin-published" :
         (item.stage === "hypothesis" ? "map-pin-hypothesis" : "map-pin-documented")));
-    element.setAttribute("aria-label", "Ver " + item.name + " en el mapa");
+    const markerName = item.type === "published" ? publishedOfferText(item, item.name) : item.name;
+    element.setAttribute("aria-label", "Ver " + markerName + " en el mapa");
     element.dataset.mapReference = item.id;
-    element.title = item.name;
+    element.title = markerName;
     const popup = new maplibregl.Popup({ offset: 16, maxWidth: "340px" }).setDOMContent(popupNode(item));
     element.addEventListener("click", () => {
       setActiveReference(item, { reveal: true, scroll: true });
@@ -11522,7 +11526,7 @@ function initMapPage(doc) {
         }
       });
     });
-    statusElement.textContent = "Referencia seleccionada: " + item.name;
+    statusElement.textContent = "Referencia seleccionada: " + (item.type === "published" ? publishedOfferText(item, item.name) : item.name);
   }
 
   function focusItem(item) {
