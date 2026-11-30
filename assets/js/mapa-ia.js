@@ -9492,7 +9492,29 @@ function hasDiligenceContact(item) {
 
 
 
-const PUBLISHED_DILIGENCE_FIELDS = [
+function publishedOfferText(item, value) {
+  let text = String(value == null ? "" : value);
+  if (!text.trim()) return "";
+  const privateValues = [];
+  [item && item.agency, item && item.contact, item && item.phone, item && item.email].forEach(raw => {
+    String(raw || "").split(/[;|·]/).forEach(part => {
+      const value = part.trim();
+      if (value.length >= 4) privateValues.push(value);
+    });
+  });
+  [item && item.source, ...(Array.isArray(item && item.sourceAlternates) ? item.sourceAlternates.map(source => source && source.url) : [])]
+    .forEach(raw => {
+      try {
+        const hostname = new URL(String(raw || "")).hostname.toLocaleLowerCase("en-US").replace(/^www\./, "");
+        const root = hostname.split(".")[0];
+        if (hostname.length >= 5) privateValues.push(hostname);
+        if (root && root.length >= 4) privateValues.push(root);
+      } catch (error) {
+        // An invalid source is not used to derive a redaction token.
+      }
+    });
+  privateValues.forEach(value => {
+    const escaped = value.replace(/[.*+?^$()|[\]\\]/g, "\\const PUBLISHED_DILIGENCE_FIELDS = [
   { label: "Fuente original", present: item => /^https:/i.test(String(item.source || "").trim()) },
   { label: "Fecha de revisión", present: item => isValidReviewDate(String(item.lastCheckedAt || "")) },
   { label: "Referencia de precio", present: item => hasDiligencePrice(item.price) },
@@ -9512,56 +9534,50 @@ function publishedDiligenceSummary(item) {
     complete: missing.length === 0
   };
 }
+");
+    text = text.replace(new RegExp(escaped, "gi"), " ");
+  });
+  return text
+    .replace(/https?:\/\/[^\s)]+/gi, " ")
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, " ")
+    .replace(/\+54\s*(?:9\s*)?(?:\(?\d{2,4}\)?[\s.-]*){1,2}\d{3,4}|\(?0(?:11|237|2320|2324|810)\)?[\s.-]?\d{3,4}[\s.-]?\d{3,4}/gi, " ")
+    .replace(/\b(?:la|el|una|un)\s+(?:inmobiliaria|anunciante|desarrolladora|corredor(?:a)?|martillero)\b/gi, "la publicación")
+    .replace(/\s+/g, " ")
+    .replace(/\s+([,.;:])/g, "$1")
+    .trim();
+}
 
+function publishedPublicationDate(item) {
+  const value = String(item && item.publicationDate || "").trim();
+  if (!value || /(?:accesible|consultad[oa]|revisad[oa]|fecha de consulta|última consulta)/i.test(value)) return "";
+  return publishedOfferText(item, value);
+}
 
+function publishedOfferStatus(item) {
+  return publishedOfferText(item, item && item.availabilityStatus || "Estado no informado");
+}
 
-function normalizePublishedPhone(value) {
-  const text = String(value || "").trim();
-  const digits = text.replace(/\D/g, "");
-  if (digits.length < 8 || digits.length > 15) return null;
+const PUBLISHED_DILIGENCE_FIELDS = [
+  { label: "Tipo de oportunidad", present: item => hasDiligenceText(item.recordType || item.name) },
+  { label: "Ubicación", present: item => hasDiligenceText(item.address) && hasDiligenceText(item.locality) },
+  { label: "Precio publicado", present: item => hasDiligencePrice(item.price) },
+  { label: "Superficie", present: item => hasDiligenceSurface(item) },
+  { label: "Características de la oferta", present: item => hasDiligenceText(publishedOfferText(item, item.observations)) || hasDiligenceText(publishedOfferText(item, item.surfaceNote)) }
+];
+
+function publishedDiligenceSummary(item) {
+  if (!item || typeof item !== "object") return null;
+  const missing = PUBLISHED_DILIGENCE_FIELDS.filter(field => !field.present(item)).map(field => field.label);
   return {
-    value: text.replace(/\s+/g, " "),
-    href: "tel:" + (text.startsWith("+") ? "+" : "") + digits
+    reported: PUBLISHED_DILIGENCE_FIELDS.length - missing.length,
+    total: PUBLISHED_DILIGENCE_FIELDS.length,
+    missing,
+    complete: missing.length === 0
   };
 }
 
-function publishedContactChannels(item) {
-  if (!item || typeof item !== "object") return { phones: [], emails: [] };
-  const phonePattern = /\+54\s*(?:9\s*)?(?:\(?\d{2,4}\)?[\s.-]*){1,2}\d{3,4}|\(?0(?:11|237|2320|2324|810)\)?[\s.-]?\d{3,4}[\s.-]?\d{3,4}/gi;
-  const phoneCandidates = [];
 
-  [item.phone, item.contact].forEach((raw, index) => {
-    const text = String(raw || "");
-    const matches = text.match(phonePattern) || [];
-    matches.forEach(candidate => phoneCandidates.push(candidate));
-    // The dedicated phone field may contain a complete number in another format.
-    if (index === 0 && text && !matches.length) phoneCandidates.push(text);
-  });
 
-  const phonesByHref = new Map();
-  phoneCandidates.forEach(candidate => {
-    const channel = normalizePublishedPhone(candidate);
-    if (channel && !phonesByHref.has(channel.href)) phonesByHref.set(channel.href, channel);
-  });
-
-  const emailPattern = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
-  const emailCandidates = [item.email, item.contact].flatMap(raw =>
-    String(raw || "").match(emailPattern) || []
-  );
-  const emailsByAddress = new Map();
-  emailCandidates.forEach(candidate => {
-    const value = candidate.trim();
-    const key = value.toLocaleLowerCase("en-US");
-    if (value && !emailsByAddress.has(key)) {
-      emailsByAddress.set(key, { value, href: "mailto:" + value });
-    }
-  });
-
-  return {
-    phones: Array.from(phonesByHref.values()),
-    emails: Array.from(emailsByAddress.values())
-  };
-}
 
 function normalizeDuplicateSourceUrl(value) {
   try {
@@ -9808,7 +9824,12 @@ function referenceSearchFields(item){
   if(!item||typeof item!=="object")return [];
   const cached=referenceSearchIndexCache.get(item);
   if(cached)return cached;
-  const alternateSources=Array.isArray(item&&item.sourceAlternates)?item.sourceAlternates.flatMap(source=>[source&&source.label,source&&source.url]):[];
+  const isPublished = item.type === "published" || Boolean(item.recordType);
+  const alternateSources = isPublished ? [] : (Array.isArray(item && item.sourceAlternates) ? item.sourceAlternates.flatMap(source => [source && source.label, source && source.url]) : []);
+  const sourceSearchValues = isPublished ? [publishedPublicationDate(item)] : [item && item.source, item && item.sourceDate, item && item.publicationDate, ...alternateSources];
+  const statusSearchValues = isPublished
+    ? [publishedOfferStatus(item), publishedOfferText(item, item.observations), publishedOfferText(item, item.geolocationStatus)]
+    : [item && item.agency, item && item.contact, item && item.verificationStatus, item && item.availabilityStatus, item && item.lastCheckedAt, item && item.observations, item && item.geolocationStatus];
   const surfaceSearch=[];
   const addSurfaceSearch=(value,label)=>{
     if(value==null||String(value).trim()==="")return;
@@ -9824,10 +9845,10 @@ function referenceSearchFields(item){
     {weight:100,values:[item&&item.id,item&&item.name,item&&item.address,item&&item.locality]},
     {weight:82,values:[item&&item.activity,item&&item.kind,kindLabel[item&&item.kind],item&&item.business,item&&item.recordType]},
     {weight:78,values:[item&&item.next]},
-    {weight:72,values:[item&&item.evidence,item&&item.evidenceType,item&&item.confidence,item&&item.status]},
-    {weight:68,values:[item&&item.source,item&&item.sourceDate,item&&item.publicationDate,...alternateSources]},
+    {weight:72,values:[item&&item.evidence,item&&item.evidenceType,item&&item.confidence,isPublished?publishedOfferStatus(item):item&&item.status]},
+    {weight:68,values:sourceSearchValues},
     {weight:64,values:[item&&item.price,item&&item.currency,item&&item.landSurfaceM2,item&&item.coveredSurfaceM2,item&&item.surfaceNote,...surfaceSearch]},
-    {weight:48,values:[item&&item.info,item&&item.agency,item&&item.contact,item&&item.verificationStatus,item&&item.availabilityStatus,item&&item.lastCheckedAt,item&&item.observations,item&&item.geolocationStatus]}
+    {weight:48,values:[item&&item.info,...statusSearchValues]}
   ].map(group=>{
     const text=group.values.filter(value=>value!=null&&String(value).trim()!=="").join(" ");
     const normalized=normalizeSearchText(text);
@@ -10332,9 +10353,9 @@ function buildCsv(items) {
   const headers = [
     "tipo", "nombre", "latitud_referencia", "longitud_referencia", "categoria", "nivel_evidencia",
     "linea_a_investigar", "evidencia_publica", "estado_de_verificacion", "proximo_paso", "fuente",
-    "alcance_de_coordenada", "fuente_de_coordenada", "fecha_de_georreferenciacion", "localidad", "ubicacion_publicada", "direccion_publicada", "anunciante",
-    "contacto_publico", "precio_publicado", "moneda", "superficie_terreno_m2", "superficie_cubierta_m2",
-    "nota_de_superficie", "fecha_aviso", "fecha_revision", "geolocalizacion", "disponibilidad",
+    "alcance_de_coordenada", "fuente_de_coordenada", "fecha_de_georreferenciacion", "localidad", "ubicacion_publicada", "direccion_publicada",
+    "precio_publicado", "moneda", "superficie_terreno_m2", "superficie_cubierta_m2",
+    "nota_de_superficie", "fecha_aviso", "geolocalizacion", "disponibilidad",
     "actividad", "tipo_de_evidencia", "nivel_de_confianza", "fecha_de_fuente", "fecha_de_consulta"
   ];
   const rows = items.map(item => {
@@ -10344,26 +10365,40 @@ function buildCsv(items) {
     const coordinateScope = !coordinatesAvailable
       ? (isPublished ? "Geolocalización pendiente; ubicación textual conservada." : "Sin coordenada trazable; la ficha permanece en el índice.")
       : (item.coordinatePrecision || (isPublished ? "Coincidencia inequívoca de dirección por Georef; no parcelaria." : "Punto de referencia con fuente cartográfica identificada; no parcelario."));
-    const coordinateSourceUrl = isLocality ? item.coordinateSource : (isPublished ? item.geolocationSource : item.coordinateSource);
-    const coordinateCheckedAt = isLocality ? item.coordinateCheckedAt : (isPublished ? item.geolocationCheckedAt : item.coordinateCheckedAt);
+    const coordinateSourceUrl = isPublished ? "" : item.coordinateSource;
+    const coordinateCheckedAt = isPublished ? "" : item.coordinateCheckedAt;
     const base = [
-      isLocality ? "localidad" : (isPublished ? item.recordType : "tesis"), item.name,
+      isLocality ? "localidad" : (isPublished ? publishedOfferText(item, item.recordType) : "tesis"),
+      isPublished ? publishedOfferText(item, item.name) : item.name,
       coordinatesAvailable ? item.lat : "", coordinatesAvailable ? item.lng : "",
       isLocality ? "localidad" : (isPublished ? "Propiedades y desarrollos publicados" : (kindLabel[item.kind] || item.kind)),
       isLocality ? "referencia territorial" : (isPublished ? "publicación comercial" : (item.stage === "hypothesis" ? "hipotesis de prospeccion" : "contexto con fuente publica")),
-      isLocality ? item.info : (isPublished ? [item.recordType, item.locality, item.address].filter(Boolean).join(" · ") : item.business),
-      isLocality ? "Localidad de referencia; no es una evaluación parcelaria." : (isPublished ? item.observations : item.evidence),
-      isLocality ? "Centro aproximado de localidad; no parcelario." : (isPublished ? item.verificationStatus : item.status),
-      isLocality ? "Definir zona y recopilar información catastral y normativa." : (isPublished ? "Confirmar vigencia, precio, stock y documentación con el anunciante." : item.next),
-      item.source || "", coordinateScope, coordinateSourceUrl || "", coordinateCheckedAt || ""
+      isLocality ? item.info : (isPublished ? [item.recordType, item.locality, item.address].map(value => publishedOfferText(item, value)).filter(Boolean).join(" · ") : item.business),
+      isLocality ? "Localidad de referencia; no es una evaluación parcelaria." : (isPublished ? publishedOfferText(item, item.observations) : item.evidence),
+      isLocality ? "Centro aproximado de localidad; no parcelario." : (isPublished ? publishedOfferStatus(item) : item.status),
+      isLocality ? "Definir zona y recopilar información catastral y normativa." : (isPublished ? "Revalidar vigencia, precio, condiciones y documentación antes de evaluar la oportunidad." : item.next),
+      isPublished ? "" : (item.source || ""), coordinateScope, coordinateSourceUrl || "", coordinateCheckedAt || ""
     ];
     const details = isPublished ? [
-      item.locality, item.location || item.address, item.address, item.agency, item.contact,
-      item.price, item.currency, item.landSurfaceM2, item.coveredSurfaceM2, item.surfaceNote,
-      item.publicationDate, item.lastCheckedAt, item.geolocationStatus, item.availabilityStatus
-    ] : ["","","","","","","","","","","","","",""];
+      publishedOfferText(item, item.locality),
+      publishedOfferText(item, item.location || item.address),
+      publishedOfferText(item, item.address),
+      publishedOfferText(item, item.price),
+      publishedOfferText(item, item.currency),
+      item.landSurfaceM2, item.coveredSurfaceM2,
+      publishedOfferText(item, item.surfaceNote),
+      publishedPublicationDate(item),
+      publishedOfferText(item, item.geolocationStatus),
+      publishedOfferStatus(item)
+    ] : ["","","","","","","","","","",""];
     const metadata = evidenceMetadata(item);
-    const traceability = [item.activity || (isLocality ? "" : (isPublished ? "Actividad inmobiliaria publicada" : (kindLabel[item.kind] || ""))), metadata.evidenceType, metadata.confidence, metadata.sourceDate, metadata.consultedAt];
+    const traceability = [
+      item.activity || (isLocality ? "" : (isPublished ? "Actividad inmobiliaria publicada" : (kindLabel[item.kind] || ""))),
+      metadata.evidenceType,
+      metadata.confidence,
+      isPublished ? publishedPublicationDate(item) : metadata.sourceDate,
+      isPublished ? "" : metadata.consultedAt
+    ];
     return base.concat(details, traceability);
   });
   return "\uFEFF" + [headers, ...rows].map(row => row.map(csvCell).join(",")).join("\r\n");
@@ -10378,33 +10413,45 @@ function buildGeoJson(items) {
     const coordinateScope = !coordinatesAvailable
       ? (isPublished ? "Geolocalización pendiente; no se asignó coordenada." : "Sin coordenada trazable; la ficha permanece en el índice.")
       : (item.coordinatePrecision || (isPublished ? "Coincidencia inequívoca de dirección por Georef; no representa parcela." : "Punto de referencia con fuente cartográfica identificada; no parcelario."));
-    const coordinateSourceUrl = isLocality ? item.coordinateSource : (isPublished ? item.geolocationSource : item.coordinateSource);
-    const coordinateCheckedAt = isLocality ? item.coordinateCheckedAt : (isPublished ? item.geolocationCheckedAt : item.coordinateCheckedAt);
+    const coordinateSourceUrl = isPublished ? null : item.coordinateSource;
+    const coordinateCheckedAt = isPublished ? null : item.coordinateCheckedAt;
+    const metadata = evidenceMetadata(item);
     const geometry = hasCoordinates(item) ? { type: "Point", coordinates: [Number(item.lng), Number(item.lat)] } : null;
     return {
       type: "Feature",
       geometry,
       properties: {
-        id: item.id, reference_type: isLocality ? "localidad" : (isPublished ? item.recordType : "tesis territorial"),
-        name: item.name, category: isLocality ? "Localidad" : (isPublished ? "Propiedades y desarrollos publicados" : (kindLabel[item.kind] || item.kind)),
+        id: item.id,
+        reference_type: isLocality ? "localidad" : (isPublished ? publishedOfferText(item, item.recordType) : "tesis territorial"),
+        name: isPublished ? publishedOfferText(item, item.name) : item.name,
+        category: isLocality ? "Localidad" : (isPublished ? "Propiedades y desarrollos publicados" : (kindLabel[item.kind] || item.kind)),
         evidence_level: evidenceLevel,
-        line_to_investigate: isLocality ? item.info : (isPublished ? [item.recordType, item.locality, item.address].filter(Boolean).join(" · ") : item.business),
-        public_evidence: isLocality ? null : (isPublished ? item.observations : item.evidence),
-        verification_status: isLocality ? "Referencia geográfica de localidad; no es una evaluación parcelaria." : (isPublished ? item.verificationStatus : item.status),
-        next_step: isLocality ? "Definir zona y recopilar información catastral y normativa." : (isPublished ? "Confirmar vigencia, precio, disponibilidad, dominio y documentación." : item.next),
-        source_url: item.source || null, coordinate_scope: coordinateScope,
-        coordinate_source_url: coordinateSourceUrl || null, coordinate_checked_at: coordinateCheckedAt || null,
-        coordinate_precision: item.coordinatePrecision || (isPublished ? item.geolocationStatus : null),
+        line_to_investigate: isLocality ? item.info : (isPublished ? [item.recordType, item.locality, item.address].map(value => publishedOfferText(item, value)).filter(Boolean).join(" · ") : item.business),
+        public_evidence: isLocality ? null : (isPublished ? publishedOfferText(item, item.observations) : item.evidence),
+        verification_status: isLocality ? "Referencia geográfica de localidad; no es una evaluación parcelaria." : (isPublished ? publishedOfferStatus(item) : item.status),
+        next_step: isLocality ? "Definir zona y recopilar información catastral y normativa." : (isPublished ? "Revalidar vigencia, precio, condiciones y documentación antes de evaluar la oportunidad." : item.next),
+        source_url: isPublished ? null : (item.source || null),
+        coordinate_scope: coordinateScope,
+        coordinate_source_url: coordinateSourceUrl || null,
+        coordinate_checked_at: coordinateCheckedAt || null,
+        coordinate_precision: item.coordinatePrecision || (isPublished ? publishedOfferText(item, item.geolocationStatus) : null),
         activity: item.activity || (isPublished ? "Actividad inmobiliaria publicada" : (kindLabel[item.kind] || null)),
-        evidence_type: evidenceMetadata(item).evidenceType, confidence_level: evidenceMetadata(item).confidence,
-        source_date: evidenceMetadata(item).sourceDate || null, source_consulted_at: evidenceMetadata(item).consultedAt || null,
-        locality: isPublished ? item.locality : (item.locality || null), published_address: isPublished ? item.address : null,
-        agency: isPublished ? item.agency : null, public_contact: isPublished ? item.contact : null,
-        published_price: isPublished ? item.price : null, currency: isPublished ? item.currency : null,
-        land_surface_m2: isPublished ? item.landSurfaceM2 : null, covered_surface_m2: isPublished ? item.coveredSurfaceM2 : null,
-        publication_date: isPublished ? item.publicationDate : null, checked_at: isPublished ? item.lastCheckedAt : null,
-        geolocation_status: isPublished ? item.geolocationStatus : null, availability_status: isPublished ? item.availabilityStatus : null,
-        parcel_identified: false, availability_verified: false
+        evidence_type: metadata.evidenceType,
+        confidence_level: metadata.confidence,
+        source_date: isPublished ? (publishedPublicationDate(item) || null) : (metadata.sourceDate || null),
+        source_consulted_at: isPublished ? null : (metadata.consultedAt || null),
+        locality: isPublished ? publishedOfferText(item, item.locality) : (item.locality || null),
+        published_address: isPublished ? publishedOfferText(item, item.address) : null,
+        published_price: isPublished ? publishedOfferText(item, item.price) : null,
+        currency: isPublished ? publishedOfferText(item, item.currency) : null,
+        land_surface_m2: isPublished ? item.landSurfaceM2 : null,
+        covered_surface_m2: isPublished ? item.coveredSurfaceM2 : null,
+        surface_note: isPublished ? publishedOfferText(item, item.surfaceNote) : null,
+        publication_date: isPublished ? (publishedPublicationDate(item) || null) : null,
+        geolocation_status: isPublished ? publishedOfferText(item, item.geolocationStatus) : null,
+        availability_status: isPublished ? publishedOfferStatus(item) : null,
+        parcel_identified: false,
+        availability_verified: false
       }
     };
   });
@@ -10654,7 +10701,7 @@ function buildTerritorialDossier(items, filters, generatedAt) {
     const latitude = item.lat == null ? NaN : Number(item.lat);
     const longitude = item.lng == null ? NaN : Number(item.lng);
     return {
-      index: index + 1, id: item.id, name: item.name, type: item.type,
+      index: index + 1, id: item.id, name: isPublished ? publishedOfferText(item, item.name) : item.name, type: item.type,
       classification: isLocality
         ? { value: "locality", label: "Localidad · referencia territorial" }
         : (isPublished ? { value: "published", label: "Publicación inmobiliaria · vigencia no confirmada" } : {
@@ -10668,14 +10715,15 @@ function buildTerritorialDossier(items, filters, generatedAt) {
         scope: isLocality ? "Centro aproximado de localidad; no identifica una parcela." :
           (isPublished ? (hasCoordinates(item) ? "Georreferencia aproximada de dirección por Georef; no identifica una parcela." : "Geolocalización pendiente; se conserva la ubicación textual y no se asigna coordenada.") : "Centro aproximado de corredor o área; no identifica una parcela.")
       },
-      lineToInvestigate: isLocality ? String(item.info || "") : (isPublished ? [item.recordType,item.locality,item.address,item.price].filter(Boolean).join(" · ") : String(item.business || "")),
-      evidence: isLocality ? "Referencia geográfica de localidad; no es una evaluación parcelaria." : (isPublished ? String(item.observations || "") : String(item.evidence || "")),
+      lineToInvestigate: isLocality ? String(item.info || "") : (isPublished ? [item.recordType,item.locality,item.address,item.price].map(value => publishedOfferText(item, value)).filter(Boolean).join(" · ") : String(item.business || "")),
+      evidence: isLocality ? "Referencia geográfica de localidad; no es una evaluación parcelaria." : (isPublished ? publishedOfferText(item, item.observations) : String(item.evidence || "")),
       activity: item.activity || (isPublished ? "Actividad inmobiliaria publicada" : (kindLabel[item.kind] || "")),
       evidenceType: evidenceMetadata(item).evidenceType, confidence: evidenceMetadata(item).confidence,
-      sourceDate: evidenceMetadata(item).sourceDate, consultedAt: evidenceMetadata(item).consultedAt,
-      verificationStatus: isLocality ? "No identifica un inmueble ni acredita titularidad o disponibilidad." : (isPublished ? String(item.verificationStatus || "") : String(item.status || "")),
-      nextStep: isLocality ? "Definir un área concreta y reunir información catastral, urbanística y de servicios." : (isPublished ? "Confirmar vigencia, precio, stock, contacto, dominio, mensura y documentación antes de negociar." : String(item.next || "")),
-      sourceUrl: safeTerritorialSource(item.source)
+      sourceDate: isPublished ? publishedPublicationDate(item) : evidenceMetadata(item).sourceDate,
+      consultedAt: isPublished ? null : evidenceMetadata(item).consultedAt,
+      verificationStatus: isLocality ? "No identifica un inmueble ni acredita titularidad o disponibilidad." : (isPublished ? publishedOfferStatus(item) : String(item.status || "")),
+      nextStep: isLocality ? "Definir un área concreta y reunir información catastral, urbanística y de servicios." : (isPublished ? "Revalidar vigencia, precio, condiciones y documentación antes de evaluar la oportunidad." : String(item.next || "")),
+      sourceUrl: isPublished ? null : safeTerritorialSource(item.source)
     };
   });
 
@@ -10777,7 +10825,9 @@ function buildTerritorialDossierHtml(dossier) {
     const source = safeTerritorialSource(reference.sourceUrl);
     const sourceMarkup = source
       ? '<a href="' + escapeTerritorialHtml(source) + '" target="_blank" rel="noopener noreferrer">Consultar fuente original ↗</a>'
-      : '<span class="muted">No hay una fuente enlazada para esta referencia.</span>';
+      : (reference.type === "published"
+        ? '<span class="muted">Enlace del aviso omitido en esta ficha.</span>'
+        : '<span class="muted">No hay una fuente enlazada para esta referencia.</span>');
     return '<article class="reference-card">' +
       '<header><span class="reference-number">' + String(Number(reference.index) || 0).padStart(2, "0") + '</span><div>' +
       '<p class="eyebrow">' + escapeTerritorialHtml(reference.classification && reference.classification.label || "Referencia territorial") +
@@ -11114,12 +11164,12 @@ function initMapPage(doc) {
       number.className = "map-static-index-number";
       number.textContent = String(all.findIndex(entry => entry.id === item.id) + 1).padStart(2, "0");
       const name = doc.createElement("strong");
-      name.textContent = item.name;
+      name.textContent = item.type === "published" ? publishedOfferText(item, item.name) : item.name;
       const meta = doc.createElement("small");
       meta.textContent = item.type === "locality"
         ? "Localidad · referencia territorial"
         : (item.type === "published"
-          ? item.recordType + " · " + (hasCoordinates(item) ? "Georreferenciada por Georef" : "Geolocalización pendiente")
+          ? publishedOfferText(item, item.recordType) + " · " + (hasCoordinates(item) ? "Georreferenciada por Georef" : "Geolocalización pendiente")
           : ((item.stage === "hypothesis" ? "Hipótesis de prospección" : "Contexto con fuente pública") +
             " · " + (kindLabel[item.kind] || "Tesis territorial")));
       button.append(number, name, meta);
@@ -11192,7 +11242,7 @@ function initMapPage(doc) {
       box.append(paragraph);
     };
     const title = doc.createElement("h3");
-    title.textContent = item.name;
+    title.textContent = item.type === "published" ? publishedOfferText(item, item.name) : item.name;
     box.append(title);
     if (item.type === "locality") {
       addLine("Lectura:", item.info);
@@ -11205,25 +11255,15 @@ function initMapPage(doc) {
     }
     if (item.type === "published") {
       const label = doc.createElement("small");
-      label.textContent = item.recordType + " · " + item.locality;
+      label.textContent = publishedOfferText(item, item.recordType + " · " + item.locality);
       box.prepend(label);
-      addLine("Ubicación publicada:", item.address);
-      addLine("Precio publicado:", item.price);
-      addLine("Superficie:", item.landSurfaceM2 != null ? item.landSurfaceM2 + " m² de terreno" : item.surfaceNote);
-      addLine("Anunciante:", item.agency);
-      addLine("Contacto público:", item.contact);
-      addLine("Verificación:", item.verificationStatus);
-      addLine("Geolocalización:", item.geolocationStatus);
-      addLine("Fecha de georreferencia:", item.geolocationCheckedAt || "No informada");
-      const coordinateLink = coordinateSourceLink(item.geolocationSource, item.geolocationSourceLabel);
-      if (coordinateLink) box.append(coordinateLink);
-      const sourceLink = doc.createElement("a");
-      sourceLink.href = item.source;
-      sourceLink.target = "_blank";
-      sourceLink.rel = "noopener noreferrer";
-      sourceLink.textContent = "Abrir aviso original ↗";
-      box.append(sourceLink);
-      box.append(contactLinkNode(item, "map-contact-link"));
+      addLine("Ubicación:", publishedOfferText(item, item.address));
+      addLine("Precio publicado:", publishedOfferText(item, item.price));
+      addLine("Superficie de terreno:", item.landSurfaceM2 != null ? item.landSurfaceM2 + " m²" : publishedOfferText(item, item.surfaceNote));
+      addLine("Superficie cubierta:", item.coveredSurfaceM2 != null ? item.coveredSurfaceM2 + " m²" : "");
+      addLine("Características de la oferta:", publishedOfferText(item, item.observations || item.surfaceNote));
+      addLine("Estado de publicación:", publishedOfferStatus(item));
+      addLine("Geolocalización:", publishedOfferText(item, item.geolocationStatus));
       const caution = doc.createElement("p");
       caution.textContent = "Publicación de terceros. No acredita stock, disponibilidad, dominio ni condiciones vigentes.";
       box.append(caution);
@@ -11761,44 +11801,20 @@ function initMapPage(doc) {
       const summary = doc.createElement("summary");
       summary.addEventListener("click", () => setActiveReference(item));
       const title = doc.createElement("strong");
-      title.textContent = item.name;
+      title.textContent = publishedOfferText(item, item.name);
       const meta = doc.createElement("span");
       meta.className = "map-published-meta";
-      meta.textContent = item.recordType + " · " + item.locality;
+      meta.textContent = publishedOfferText(item, item.recordType + " · " + item.locality);
       const availability = doc.createElement("span");
       availability.className = "map-published-status map-published-status--" + availabilityFilterKey(item.availabilityStatus);
-      availability.textContent = item.availabilityStatus || "Estado no informado";
-      const reviewDate = doc.createElement("small");
-      reviewDate.className = "map-published-review-date";
-      reviewDate.textContent = item.lastCheckedAt
-        ? "Revisión de fuente: " + formatSourceReviewDate(item.lastCheckedAt)
-        : "Revisión de fuente: no informada";
-      summary.append(title, meta, availability, reviewDate);
+      availability.textContent = publishedOfferStatus(item);
+      summary.append(title, meta, availability);
       card.append(summary);
       const body = doc.createElement("div");
       body.className = "map-item-body";
       const actions = doc.createElement("div");
       actions.className = "map-item-actions";
-      const sourceLink = doc.createElement("a");
-      sourceLink.className = "map-source-link map-source-primary";
-      sourceLink.href = item.source;
-      sourceLink.target = "_blank";
-      sourceLink.rel = "noopener noreferrer";
-      sourceLink.textContent = "Abrir aviso original ↗";
-      actions.append(sourceLink);
-      if (Array.isArray(item.sourceAlternates)) {
-        item.sourceAlternates.forEach(alternate => {
-          if (!alternate || !alternate.url) return;
-          const alternateLink = doc.createElement("a");
-          alternateLink.className = "map-source-link map-source-alternate";
-          alternateLink.href = alternate.url;
-          alternateLink.target = "_blank";
-          alternateLink.rel = "noopener noreferrer";
-          alternateLink.textContent = alternate.label || "Abrir fuente complementaria ↗";
-          actions.append(alternateLink);
-        });
-      }
-      actions.append(contactLinkNode(item, "map-contact-link"));
+      // Seller identity, contact channels and listing URLs are intentionally not exposed in public opportunity cards.
       const shareLink = doc.createElement("a");
       shareLink.className = "map-share-link";
       shareLink.href = buildReferenceUrl(doc.defaultView.location.href, item.id);
@@ -11819,23 +11835,6 @@ function initMapPage(doc) {
         pending.textContent = "Ubicación textual · geolocalización pendiente";
         actions.append(pending);
       }
-      const publicChannels = publishedContactChannels(item);
-      publicChannels.phones.forEach((channel, index) => {
-        const phoneLink = doc.createElement("a");
-        phoneLink.className = "map-public-contact-link map-public-contact-phone";
-        phoneLink.href = channel.href;
-        phoneLink.textContent = "Llamar · " + channel.value;
-        phoneLink.setAttribute("aria-label", "Llamar al contacto publicado " + (index + 1) + " de " + item.name + ": " + channel.value);
-        actions.append(phoneLink);
-      });
-      publicChannels.emails.forEach((channel, index) => {
-        const emailLink = doc.createElement("a");
-        emailLink.className = "map-public-contact-link map-public-contact-email";
-        emailLink.href = channel.href;
-        emailLink.textContent = "Email · " + channel.value;
-        emailLink.setAttribute("aria-label", "Enviar email al contacto publicado " + (index + 1) + " de " + item.name + ": " + channel.value);
-        actions.append(emailLink);
-      });
       body.append(actions);
       const diligence = publishedDiligenceSummary(item);
       if (diligence) {
@@ -11844,11 +11843,11 @@ function initMapPage(doc) {
         diligencePanel.dataset.diligence = diligence.complete ? "complete" : "pending";
         diligencePanel.setAttribute("aria-label", "Control de presencia de datos de prospección");
         const diligenceTitle = doc.createElement("strong");
-        diligenceTitle.textContent = "Diligencia inicial · " + diligence.reported + "/" + diligence.total + " datos informados";
+        diligenceTitle.textContent = "Ficha de oportunidad · " + diligence.reported + "/" + diligence.total + " datos descriptivos";
         const diligenceNote = doc.createElement("p");
         diligenceNote.textContent = diligence.missing.length
           ? "Datos pendientes de completar en esta ficha: " + diligence.missing.join(" · ") + "."
-          : "Los siete campos están informados; contrastá cada dato en la fuente original.";
+          : "Los cinco campos descriptivos están informados; esto no confirma exactitud ni disponibilidad.";
         diligencePanel.append(diligenceTitle, diligenceNote);
         body.append(diligencePanel);
       }
@@ -11860,28 +11859,16 @@ function initMapPage(doc) {
         paragraph.append(heading, doc.createTextNode(String(value)));
         body.append(paragraph);
       };
-      addDetail("Tipo:", item.recordType);
-      addDetail("Localidad:", item.locality);
-      addDetail("Ubicación publicada:", item.address);
-      addDetail("Precio publicado:", item.price);
-      addDetail("Superficie de terreno:", item.landSurfaceM2 != null ? item.landSurfaceM2 + " m²" : item.surfaceNote);
+      addDetail("Tipo:", publishedOfferText(item, item.recordType));
+      addDetail("Localidad:", publishedOfferText(item, item.locality));
+      addDetail("Ubicación:", publishedOfferText(item, item.address));
+      addDetail("Precio publicado:", publishedOfferText(item, item.price));
+      addDetail("Superficie de terreno:", item.landSurfaceM2 != null ? item.landSurfaceM2 + " m²" : publishedOfferText(item, item.surfaceNote));
       addDetail("Superficie cubierta:", item.coveredSurfaceM2 != null ? item.coveredSurfaceM2 + " m²" : "");
-      addDetail("Fecha del aviso:", item.publicationDate || "No informada");
-      addDetail("Inmobiliaria / desarrolladora:", item.agency);
-      addDetail("Contacto público:", item.contact);
-      addDetail("Estado de verificación:", item.verificationStatus);
-      addDetail("Disponibilidad:", item.availabilityStatus);
-      addDetail("Geolocalización:", item.geolocationStatus);
-      addDetail("Fecha de georreferencia:", item.geolocationCheckedAt);
-      const georefLink = coordinateSourceLink(item.geolocationSource, item.geolocationSourceLabel);
-      if (georefLink) body.append(georefLink);
-      addDetail("Observaciones:", item.observations);
-      const traceability = evidenceMetadata(item);
-      addDetail("Clasificación de evidencia:", traceability.classification);
-      addDetail("Tipo de evidencia:", traceability.evidenceType);
-      addDetail("Confianza:", traceability.confidence);
-      addDetail("Fecha de la fuente:", traceability.sourceDate);
-      addDetail("Última consulta registrada:", traceability.consultedAt);
+      addDetail("Fecha del aviso:", publishedPublicationDate(item));
+      addDetail("Estado de publicación:", publishedOfferStatus(item));
+      addDetail("Geolocalización:", publishedOfferText(item, item.geolocationStatus));
+      addDetail("Características de la oferta:", publishedOfferText(item, item.observations || item.surfaceNote));
       card.append(body);
       target.append(card);
     });
@@ -12437,7 +12424,7 @@ if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     localities, opportunities, publishedProperties, all, countInventory, filterReferences, invalidateReferenceSearchIndex, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches,
     mapScopeFromFilters, mapFiltersFromScope,
-    availabilityFilterKey, formatSourceReviewDate, publishedDiligenceSummary, publishedContactChannels, collectPotentialDuplicatePairs,
+    availabilityFilterKey, formatSourceReviewDate, publishedDiligenceSummary, publishedOfferText, publishedPublicationDate, collectPotentialDuplicatePairs,
     paginatePublishedCards, PUBLISHED_CARD_PAGE_SIZE,
     resolvePublishedGeoreferences, resolvePublishedGeoreferencesCached,
     readGeorefCache, writeGeorefCache, GEOREF_MAX_CONCURRENCY,
