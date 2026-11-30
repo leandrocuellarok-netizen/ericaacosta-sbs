@@ -10022,16 +10022,72 @@ function georefAddressMatches(item, entry) {
 
 const GEOREF_MAX_CONCURRENCY = 3;
 
+function georeferenceMatchSignature(item) {
+  return normalizeGeorefAddressTokens(item && (item.geocodeMatch || item.address)).join(" ");
+}
+
+function georeferenceResultKey(item) {
+  const id = String(item && item.id || "").trim();
+  if (id) return id;
+  const query = String(item && (item.geocodeQuery || item.address) || "").trim();
+  const signature = georeferenceMatchSignature(item);
+  return query + "::" + signature;
+}
+
+function georeferenceCacheKey(query, item) {
+  const normalizedQuery = normalizeAddressText(query);
+  const normalizedMatch = normalizeAddressText(georeferenceMatchSignature(item));
+  return normalizedQuery && normalizedMatch ? normalizedQuery + "::" + normalizedMatch : null;
+}
+
+function isValidGeorefCacheKey(value) {
+  const parts = String(value || "").split("::");
+  return parts.length === 2 && parts.every(part =>
+    Boolean(part) && part === normalizeAddressText(part)
+  );
+}
+
+function addGeorefQueryAliases(items, results) {
+  const groups = new Map();
+  (Array.isArray(items) ? items : []).forEach(item => {
+    if (!item || item.geocodeDisabled === true) return;
+    const query = String(item.geocodeQuery || item.address || "").trim();
+    if (!query) return;
+    if (!groups.has(query)) groups.set(query, []);
+    groups.get(query).push(item);
+  });
+
+  groups.forEach((group, query) => {
+    const signatures = new Set(group.map(georeferenceMatchSignature));
+    if (signatures.size !== 1) return;
+    const points = group.map(item => results.get(georeferenceResultKey(item)) ?? null);
+    const first = points[0];
+    const samePoint = points.every(point => {
+      if (!point || !first) return point === first;
+      return Number(point.lat) === Number(first.lat) &&
+        Number(point.lng) === Number(first.lng) &&
+        String(point.nomenclatura || "") === String(first.nomenclatura || "");
+    });
+    if (samePoint) results.set(query, first);
+  });
+}
+
 async function resolvePublishedGeoreferences(items, fetcher, context, concurrency) {
   const list = Array.isArray(items) ? items : [];
   const resolved = new Map();
   if (typeof fetcher !== "function") return resolved;
 
+  // A single Georef request may serve several records, but every record is
+  // validated against its own expected address before receiving coordinates.
   const uniqueQueries = new Map();
   list.forEach(item => {
     if (item && item.geocodeDisabled === true) return;
     const query = String(item && (item.geocodeQuery || item.address) || "").trim();
-    if (query && !uniqueQueries.has(query)) uniqueQueries.set(query, item);
+    if (!query) return;
+    if (!uniqueQueries.has(query)) uniqueQueries.set(query, []);
+    const samples = uniqueQueries.get(query);
+    const resultKey = georeferenceResultKey(item);
+    if (!samples.some(sample => georeferenceResultKey(sample) === resultKey)) samples.push(item);
   });
 
   const entries = Array.from(uniqueQueries.entries());
@@ -10048,7 +10104,7 @@ async function resolvePublishedGeoreferences(items, fetcher, context, concurrenc
       nextIndex += 1;
       if (index >= entries.length) return;
 
-      const [query, sample] = entries[index];
+      const [query, samples] = entries[index];
       const params = new URLSearchParams({
         direccion: query,
         provincia: "Buenos Aires",
@@ -10063,33 +10119,37 @@ async function resolvePublishedGeoreferences(items, fetcher, context, concurrenc
         });
         if (!response || !response.ok) throw new Error("Georef no disponible");
         const data = await response.json();
-        const matches = (Array.isArray(data.direcciones) ? data.direcciones : []).filter(entry =>
-          entry && entry.ubicacion && georefAddressMatches(sample, entry)
-        );
-        if (matches.length !== 1) {
-          resolved.set(query, null);
-          continue;
-        }
-        const point = matches[0].ubicacion;
-        const lat = Number(point.lat);
-        const lng = Number(point.lon);
-        resolved.set(query, Number.isFinite(lat) && lat >= -90 && lat <= 90 &&
-          Number.isFinite(lng) && lng >= -180 && lng <= 180
-          ? { lat, lng, nomenclatura: matches[0].nomenclatura || "" }
-          : null);
+        const directions = Array.isArray(data.direcciones) ? data.direcciones : [];
+
+        samples.forEach(sample => {
+          const matches = directions.filter(entry =>
+            entry && entry.ubicacion && georefAddressMatches(sample, entry)
+          );
+          let point = null;
+          if (matches.length === 1) {
+            const candidate = matches[0].ubicacion;
+            const lat = Number(candidate.lat);
+            const lng = Number(candidate.lon);
+            point = Number.isFinite(lat) && lat >= -90 && lat <= 90 &&
+              Number.isFinite(lng) && lng >= -180 && lng <= 180
+              ? { lat, lng, nomenclatura: matches[0].nomenclatura || "" }
+              : null;
+          }
+          resolved.set(georeferenceResultKey(sample), point);
+        });
       } catch (error) {
-        resolved.set(query, null);
+        samples.forEach(sample => resolved.set(georeferenceResultKey(sample), null));
       }
     }
   }
 
   const workers = Math.min(limit, entries.length);
   await Promise.all(Array.from({ length: workers }, () => worker()));
+  addGeorefQueryAliases(list, resolved);
   return resolved;
 }
 
-
-const GEOREF_CACHE_KEY = "moreno-georef-cache-v1";
+const GEOREF_CACHE_KEY = "moreno-georef-cache-v2";
 const GEOREF_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const GEOREF_CACHE_MAX_ENTRIES = 300;
 
@@ -10105,7 +10165,7 @@ function readGeorefCache(storage, now) {
   } catch (error) {
     return cache;
   }
-  if (!parsed || parsed.version !== 1 || !parsed.records ||
+  if (!parsed || parsed.version !== 2 || !parsed.records ||
       typeof parsed.records !== "object" || Array.isArray(parsed.records)) return cache;
 
   Object.keys(parsed.records).forEach(key => {
@@ -10115,7 +10175,7 @@ function readGeorefCache(storage, now) {
     const lng = Number(record && record.lng);
     const nomenclatura = String(record && record.nomenclatura || "");
     const age = timestamp - checkedAt;
-    if (!key || key !== normalizeAddressText(key) ||
+    if (!isValidGeorefCacheKey(key) ||
         !Number.isFinite(checkedAt) || age < 0 || age > GEOREF_CACHE_TTL_MS ||
         !Number.isFinite(lat) || lat < -90 || lat > 90 ||
         !Number.isFinite(lng) || lng < -180 || lng > 180 ||
@@ -10132,7 +10192,7 @@ function writeGeorefCache(storage, cache, now) {
   const entries = Array.from(cache.entries())
     .filter(([key, record]) => {
       const age = timestamp - Number(record && record.checkedAt);
-      return Boolean(key) && key === normalizeAddressText(key) &&
+      return isValidGeorefCacheKey(key) &&
         record && Number.isFinite(Number(record.lat)) &&
         Number(record.lat) >= -90 && Number(record.lat) <= 90 &&
         Number.isFinite(Number(record.lng)) &&
@@ -10152,7 +10212,7 @@ function writeGeorefCache(storage, cache, now) {
     };
   });
   try {
-    storage.setItem(GEOREF_CACHE_KEY, JSON.stringify({ version: 1, records }));
+    storage.setItem(GEOREF_CACHE_KEY, JSON.stringify({ version: 2, records }));
     return true;
   } catch (error) {
     return false;
@@ -10164,20 +10224,30 @@ async function resolvePublishedGeoreferencesCached(items, fetcher, context, stor
   const timestamp = typeof now === "number" && Number.isFinite(now) ? now : Date.now();
   const cache = readGeorefCache(storage, timestamp);
   const resolved = new Map();
-  const uniqueQueries = new Map();
+  const uniqueItems = new Map();
+
   list.forEach(item => {
     if (item && item.geocodeDisabled === true) return;
     const query = String(item && (item.geocodeQuery || item.address) || "").trim();
-    if (query && !uniqueQueries.has(query)) uniqueQueries.set(query, item);
+    if (!query) return;
+    const resultKey = georeferenceResultKey(item);
+    if (!uniqueItems.has(resultKey)) {
+      uniqueItems.set(resultKey, {
+        item,
+        query,
+        resultKey,
+        key: georeferenceCacheKey(query, item)
+      });
+    }
   });
 
+  const entries = Array.from(uniqueItems.values());
   const pending = [];
   let cacheHits = 0;
-  uniqueQueries.forEach((sample, query) => {
-    const key = normalizeAddressText(query);
-    const cached = cache.get(key);
-    if (cached && georefAddressMatches(sample, { nomenclatura: cached.nomenclatura })) {
-      resolved.set(query, {
+  entries.forEach(entry => {
+    const cached = entry.key ? cache.get(entry.key) : null;
+    if (cached && georefAddressMatches(entry.item, { nomenclatura: cached.nomenclatura })) {
+      resolved.set(entry.resultKey, {
         lat: cached.lat,
         lng: cached.lng,
         nomenclatura: cached.nomenclatura,
@@ -10185,31 +10255,30 @@ async function resolvePublishedGeoreferencesCached(items, fetcher, context, stor
       });
       cacheHits += 1;
     } else {
-      if (cached) cache.delete(key);
-      pending.push({ query, sample, key });
+      if (cached && entry.key) cache.delete(entry.key);
+      pending.push(entry);
     }
   });
 
-  let requested = 0;
+  const requested = new Set(pending.map(entry => entry.query)).size;
   let cacheChanged = false;
   if (typeof fetcher === "function" && pending.length) {
-    requested = pending.length;
     const fetched = await resolvePublishedGeoreferences(
-      pending.map(entry => entry.sample),
+      pending.map(entry => entry.item),
       fetcher,
       context,
       concurrency
     );
     pending.forEach(entry => {
-      const point = fetched.get(entry.query) || null;
+      const point = fetched.get(entry.resultKey) || null;
       const checkedPoint = point && Number.isFinite(Number(point.lat)) &&
         Number(point.lat) >= -90 && Number(point.lat) <= 90 &&
         Number.isFinite(Number(point.lng)) &&
         Number(point.lng) >= -180 && Number(point.lng) <= 180 && point.nomenclatura
         ? { ...point, checkedAt: timestamp }
         : null;
-      resolved.set(entry.query, checkedPoint);
-      if (checkedPoint) {
+      resolved.set(entry.resultKey, checkedPoint);
+      if (checkedPoint && entry.key) {
         cache.set(entry.key, {
           lat: Number(checkedPoint.lat),
           lng: Number(checkedPoint.lng),
@@ -10222,6 +10291,7 @@ async function resolvePublishedGeoreferencesCached(items, fetcher, context, stor
   }
 
   if (cacheChanged) writeGeorefCache(storage, cache, timestamp);
+  addGeorefQueryAliases(list, resolved);
   return {
     results: resolved,
     cacheHits,
@@ -11200,7 +11270,7 @@ function initMapPage(doc) {
     ).then(resolution => {
       const resolved = resolution.results;
       publishedProperties.forEach(item => {
-        const point = item.geocodeDisabled ? null : resolved.get(item.geocodeQuery || item.address);
+        const point = item.geocodeDisabled ? null : resolved.get(georeferenceResultKey(item));
         if (item.geocodeDisabled === true) {
           item.lat = null;
           item.lng = null;
