@@ -286,7 +286,7 @@ assert.ok(styles.includes(".map-advanced-filter-grid") && styles.includes("#open
 assert.ok(styles.includes(".map-filter-field"), "los controles muestran etiquetas y foco visible");
 assert.ok(styles.includes(".map-published-status"), "las fichas distinguen visualmente el estado comercial registrado");
 assert.ok(styles.includes(".map-public-contact-link"), "los teléfonos y emails públicos tienen accesos directos con estilo propio");
-assert.ok(mapPage.includes("números parciales y matrículas no se convierten en enlaces"), "la página explica el criterio conservador de enlaces de contacto");
+assert.ok(mapPage.includes("No se publican inmobiliarias, anunciantes, contactos, enlaces directos a avisos ni fechas de consulta"), "la página explica que las fichas publicadas omiten datos del oferente y fechas de consulta");
 assert.ok(styles.includes(".map-published-review-date"), "las fichas muestran la fecha de consulta de la fuente");
 assert.ok(styles.includes(".map-toolbar-actions"), "las acciones del mapa se agrupan fuera de los filtros");
 assert.equal(getSharedReferenceId("?ref=rp25", all), "rp25", "se reconoce una referencia válida desde la URL");
@@ -394,7 +394,7 @@ assert.match(contactUrl.searchParams.get("text"), /RP25/);
 assert.match(contactUrl.searchParams.get("text"), /rp25/);
 assert.equal(referenceContactLabel({ type: "opportunity" }), "Consultar esta referencia con MORENO ↗", "la referencia territorial identifica claramente el destino comercial");
 assert.equal(referenceContactLabel({ type: "locality" }), "Consultar esta localidad con MORENO ↗", "la localidad identifica claramente el destino comercial");
-assert.equal(referenceContactLabel({ type: "published" }), "Consultar esta ficha con MORENO ↗", "la publicación distingue consulta editorial de contacto del anunciante");
+assert.equal(referenceContactLabel({ type: "published" }), "Ver ficha de oportunidad", "la publicación no genera una llamada a contacto");
 
 assert.ok(source.includes("card.dataset.mapItem = item.id"), "cada ficha tiene una identidad enlazable");
 assert.ok(source.includes('actions.className = "map-item-actions"'), "cada ficha reúne las acciones principales antes de la diligencia");
