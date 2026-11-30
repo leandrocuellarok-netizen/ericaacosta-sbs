@@ -7,7 +7,7 @@ const modulePath = path.join(__dirname, "../assets/js/mapa-ia.js");
 const source = fs.readFileSync(modulePath, "utf8");
 const stylePath = path.join(__dirname, "../assets/css/mapa-ia.css");
 const styles = fs.readFileSync(stylePath, "utf8");
-const { localities, opportunities, publishedProperties, all, countInventory, filterReferences, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches, resolvePublishedGeoreferences, resolvePublishedGeoreferencesCached, GEOREF_CACHE_KEY, GEOREF_CACHE_TTL_MS, GEOREF_MAX_CONCURRENCY, buildTerritorialBrief, buildTerritorialBriefHtml, MAX_TERRITORIAL_DOSSIER_REFERENCES, buildTerritorialDossier, buildTerritorialDossierDiagram, buildTerritorialDossierHtml, getSharedReferenceId, referenceContactLabel, normalizeMapViewState, parseMapViewState, buildMapViewUrl, mapScopeFromFilters, mapFiltersFromScope, buildReferenceUrl, buildOpportunityContactUrl, availabilityFilterKey, formatSourceReviewDate, publishedDiligenceSummary, publishedContactChannels, collectPotentialDuplicatePairs, paginatePublishedCards, PUBLISHED_CARD_PAGE_SIZE, shouldFitMunicipalBounds, prefersReducedMotion, reviewTasks, REVIEW_STORAGE_KEY, normalizeReviewState, readReviewState, writeReviewState, clearReviewState, updateReviewState, getReviewSummary, buildReviewExport, parseReviewImport, mergeReviewStates, isValidReviewDate, LEGACY_REVIEW_STORAGE_KEY } = require(modulePath);
+const { localities, opportunities, publishedProperties, all, countInventory, filterReferences, invalidateReferenceSearchIndex, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches, resolvePublishedGeoreferences, resolvePublishedGeoreferencesCached, GEOREF_CACHE_KEY, GEOREF_CACHE_TTL_MS, GEOREF_MAX_CONCURRENCY, buildTerritorialBrief, buildTerritorialBriefHtml, MAX_TERRITORIAL_DOSSIER_REFERENCES, buildTerritorialDossier, buildTerritorialDossierDiagram, buildTerritorialDossierHtml, getSharedReferenceId, referenceContactLabel, normalizeMapViewState, parseMapViewState, buildMapViewUrl, mapScopeFromFilters, mapFiltersFromScope, buildReferenceUrl, buildOpportunityContactUrl, availabilityFilterKey, formatSourceReviewDate, publishedDiligenceSummary, publishedContactChannels, collectPotentialDuplicatePairs, paginatePublishedCards, PUBLISHED_CARD_PAGE_SIZE, shouldFitMunicipalBounds, prefersReducedMotion, reviewTasks, REVIEW_STORAGE_KEY, normalizeReviewState, readReviewState, writeReviewState, clearReviewState, updateReviewState, getReviewSummary, buildReviewExport, parseReviewImport, mergeReviewStates, isValidReviewDate, LEGACY_REVIEW_STORAGE_KEY } = require(modulePath);
 assert.ok(source.indexOf("mapElement.replaceChildren();") < source.indexOf("new maplibregl.Map("), "el contenedor se vacía antes de crear el mapa");
 assert.ok(source.includes("maplibregl.Marker"), "los puntos usan marcadores MapLibre");
 assert.ok(source.includes("https://tile.openstreetmap.org/{z}/{x}/{y}.png"), "la capa base usa teselas OSM");
@@ -856,7 +856,7 @@ assert.deepEqual(filterReferences(all, { kind: "industrial", category: "locality
 assert.deepEqual(filterReferences(all, { query: "productivo", kind: "industrial" }).map(item => item.id), ["rp25", "ecoparque", "base-aerea-moreno-norte", "ordenanza-7542-26-habilitaciones-industriales-logistica"], "la búsqueda reconoce la etiqueta visible del sector, no solo su código interno");
 assert.ok(filterReferences(all, { query: "logistca", category: "opportunity" }).some(item => item.id === "base-aerea-moreno-norte"), "el buscador tolera una errata simple en términos largos");
 let searchFieldReads = 0;
-const instrumentedSearchRecord = new Proxy({
+const instrumentedSearchRecordData = {
   type: "opportunity",
   id: "single-pass-search-probe",
   name: "Parcela industrial",
@@ -864,7 +864,8 @@ const instrumentedSearchRecord = new Proxy({
   kind: "industrial",
   activity: "Suelo industrial",
   stage: "documented"
-}, {
+};
+const instrumentedSearchRecord = new Proxy(instrumentedSearchRecordData, {
   get(target, property, receiver) {
     if (property === "name") searchFieldReads += 1;
     return Reflect.get(target, property, receiver);
@@ -873,10 +874,20 @@ const instrumentedSearchRecord = new Proxy({
 const unqueriedProbe = filterReferences([instrumentedSearchRecord], {});
 assert.equal(unqueriedProbe.length, 1, "los filtros sin texto conservan la referencia");
 assert.equal(searchFieldReads, 0, "los filtros sin consulta textual no construyen campos de búsqueda");
-searchFieldReads = 0;
 const queriedProbe = filterReferences([instrumentedSearchRecord], { query: "parcela" });
 assert.deepEqual(queriedProbe.map(item => item.id), ["single-pass-search-probe"], "la ruta de búsqueda indexa y recupera la referencia");
-assert.equal(searchFieldReads, 1, "cada referencia coincidente construye sus campos de búsqueda una sola vez por consulta");
+assert.equal(searchFieldReads, 1, "la primera consulta construye el índice de texto de la referencia");
+const repeatedProbe = filterReferences([instrumentedSearchRecord], { query: "industrial" });
+assert.deepEqual(repeatedProbe.map(item => item.id), ["single-pass-search-probe"], "las consultas siguientes recuperan la misma referencia");
+assert.equal(searchFieldReads, 1, "las consultas repetidas reutilizan el índice normalizado en caché");
+instrumentedSearchRecordData.name = "Galpón industrial";
+invalidateReferenceSearchIndex(instrumentedSearchRecord);
+const refreshedProbe = filterReferences([instrumentedSearchRecord], { query: "galpon" });
+assert.deepEqual(refreshedProbe.map(item => item.id), ["single-pass-search-probe"], "la invalidación reconstruye el índice después de actualizar una referencia");
+assert.equal(searchFieldReads, 2, "la invalidación vuelve a leer los campos modificados una sola vez");
+assert.equal(filterReferences([instrumentedSearchRecord], { query: "parcela" }).length, 0, "el índice renovado no conserva términos antiguos");
+assert.equal(searchFieldReads, 2, "el índice renovado también se reutiliza en consultas posteriores");
+assert.equal(source.split("invalidateReferenceSearchIndex(item);").length - 1, 2, "la georreferenciación invalida la caché tanto al resolver como ante errores");
 
 const searchTokenBoundaryFixtures = [
   { type: "opportunity", id: "moreno-exact", name: "Moreno Centro", locality: "Moreno Centro", stage: "documented" },
