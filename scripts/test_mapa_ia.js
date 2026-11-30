@@ -855,6 +855,29 @@ assert.ok(filterReferences(all, { category: "opportunity", locality: "unassigned
 assert.deepEqual(filterReferences(all, { kind: "industrial", category: "locality" }), [], "un sector de oportunidad no incorpora localidades");
 assert.deepEqual(filterReferences(all, { query: "productivo", kind: "industrial" }).map(item => item.id), ["rp25", "ecoparque", "base-aerea-moreno-norte", "ordenanza-7542-26-habilitaciones-industriales-logistica"], "la búsqueda reconoce la etiqueta visible del sector, no solo su código interno");
 assert.ok(filterReferences(all, { query: "logistca", category: "opportunity" }).some(item => item.id === "base-aerea-moreno-norte"), "el buscador tolera una errata simple en términos largos");
+let searchFieldReads = 0;
+const instrumentedSearchRecord = new Proxy({
+  type: "opportunity",
+  id: "single-pass-search-probe",
+  name: "Parcela industrial",
+  locality: "Moreno Centro",
+  kind: "industrial",
+  activity: "Suelo industrial",
+  stage: "documented"
+}, {
+  get(target, property, receiver) {
+    if (property === "name") searchFieldReads += 1;
+    return Reflect.get(target, property, receiver);
+  }
+});
+const unqueriedProbe = filterReferences([instrumentedSearchRecord], {});
+assert.equal(unqueriedProbe.length, 1, "los filtros sin texto conservan la referencia");
+assert.equal(searchFieldReads, 0, "los filtros sin consulta textual no construyen campos de búsqueda");
+searchFieldReads = 0;
+const queriedProbe = filterReferences([instrumentedSearchRecord], { query: "parcela" });
+assert.deepEqual(queriedProbe.map(item => item.id), ["single-pass-search-probe"], "la ruta de búsqueda indexa y recupera la referencia");
+assert.equal(searchFieldReads, 1, "cada referencia coincidente construye sus campos de búsqueda una sola vez por consulta");
+
 const searchTokenBoundaryFixtures = [
   { type: "opportunity", id: "moreno-exact", name: "Moreno Centro", locality: "Moreno Centro", stage: "documented" },
   { type: "opportunity", id: "morenito-only", name: "Parques del Morenito", locality: "Tierras del Morenito", stage: "documented" },
