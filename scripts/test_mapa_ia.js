@@ -1166,7 +1166,7 @@ const spreadsheetSafetyCsv = buildCsv([{
   locality: "Moreno",
   address: "Moreno",
   agency: "  +SUM(1,1)",
-  contact: String.fromCharCode(9) + "=1+1",
+  contact: String.fromCharCode(9) + "=2+2",
   observations: "@SUM(1,1)",
   lat: -34.6,
   lng: -58.8,
@@ -1180,7 +1180,7 @@ const spreadsheetSafetyCsv = buildCsv([{
 }]);
 assert.ok(spreadsheetSafetyCsv.includes('"\'=HYPERLINK'), "CSV neutraliza fórmulas que comienzan con =");
 assert.ok(!spreadsheetSafetyCsv.includes("+SUM(1,1)"), "CSV omite el campo del oferente, incluso si contiene una fórmula");
-assert.ok(!spreadsheetSafetyCsv.includes(String.fromCharCode(9) + "=1+1"), "CSV omite el campo de contacto, incluso si contiene una fórmula");
+assert.ok(!spreadsheetSafetyCsv.includes(String.fromCharCode(9) + "=2+2"), "CSV omite el campo de contacto, incluso si contiene una fórmula");
 assert.ok(spreadsheetSafetyCsv.includes('"\'@SUM'), "CSV neutraliza fórmulas que comienzan con @");
 assert.ok(spreadsheetSafetyCsv.includes('"\'-1+1"'), "CSV neutraliza fórmulas que comienzan con -");
 assert.ok(spreadsheetSafetyCsv.split("'=1+1").length - 1 >= 3, "CSV neutraliza fórmulas precedidas por retorno de carro, salto de línea y BOM tras normalizar el texto");
