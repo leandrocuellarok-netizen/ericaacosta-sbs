@@ -9826,8 +9826,7 @@ function referenceSearchFields(item){
     text:group.values.filter(value=>value!=null&&String(value).trim()!=="").join(" ")
   })).filter(group=>group.text);
 }
-function searchQueryScore(query,item){
-  const normalizedQuery=normalizeSearchText(query);
+function searchQueryScoreNormalized(normalizedQuery,item){
   if(!normalizedQuery)return 0;
   const tokens=normalizedQuery.split(" ").filter(Boolean);
   const fields=referenceSearchFields(item).map(field=>({...field,normalized:normalizeSearchText(field.text)}));
@@ -9848,6 +9847,9 @@ function searchQueryScore(query,item){
   const phraseWeight=fields.reduce((best,field)=>field.normalized.includes(normalizedQuery)?Math.max(best,field.weight):best,0);
   if(phraseWeight)score+=phraseWeight*0.6+20;
   return score;
+}
+function searchQueryScore(query,item){
+  return searchQueryScoreNormalized(normalizeSearchText(query),item);
 }
 const LOCALITY_FILTER_TERMS={moreno:["moreno centro"],paso:["paso del rey"],lareja:["la reja"],alvarez:["francisco alvarez"],trujui:["trujui"],cuartel:["cuartel v"]};
 function containsNormalizedPhrase(value,phrase){
@@ -9913,23 +9915,39 @@ function evidenceMetadata(item){
   return {classification:item.stage==="hypothesis"?"Hipótesis de prospección; no es un hecho comprobado.":"Contexto documentado; los hechos se atribuyen a la fuente citada.",evidenceType:item.evidenceType||"Fuente pública no clasificada",confidence:item.confidence||"No asignada; requiere revisión de la fuente y su alcance.",sourceDate:item.sourceDate||"No informada",consultedAt:item.lastCheckedAt||"No informada"};
 }
 function filterReferences(items,options){
- const s=options||{},q=String(s.query||"").trim(),category=s.category||"all",kind=s.kind||"all";
+ const s=options||{},q=String(s.query||"").trim(),normalizedQuery=normalizeSearchText(q),category=s.category||"all",kind=s.kind||"all";
  const locality=MAP_VIEW_LOCALITIES.includes(s.locality)?s.locality:"all",activity=MAP_VIEW_ACTIVITIES.includes(s.activity)?s.activity:"all",nextStep=MAP_VIEW_NEXT_STEPS.includes(s.nextStep)?s.nextStep:"all";
  const evidence=MAP_VIEW_EVIDENCE.includes(s.evidence)?s.evidence:"all",availability=MAP_VIEW_AVAILABILITY.includes(s.availability)?s.availability:"all",diligence=MAP_VIEW_DILIGENCE.includes(s.diligence)?s.diligence:"all";
- const filtered=items.filter(item=>{
+ const filtered=[];
+ const scored=[];
+ items.forEach((item,index)=>{
   const categoryMatches=category==="all"||(category==="locality"&&item.type==="locality")||(category==="opportunity"&&item.type==="opportunity")||(category==="published"&&item.type==="published");
+  if(!categoryMatches)return;
   const kindMatches=kind==="all"||(item.type==="opportunity"&&item.kind===kind);
-  const localityMatches=referenceMatchesLocality(item,locality),activityMatches=referenceMatchesActivity(item,activity),nextStepMatches=referenceMatchesNextStep(item,nextStep);
+  if(!kindMatches)return;
+  const localityMatches=referenceMatchesLocality(item,locality);
+  if(!localityMatches)return;
+  const activityMatches=referenceMatchesActivity(item,activity);
+  if(!activityMatches)return;
+  const nextStepMatches=referenceMatchesNextStep(item,nextStep);
+  if(!nextStepMatches)return;
   const evidenceMatches=evidence==="all"||(evidence==="published-source"&&item.type==="published")||(item.type==="opportunity"&&evidence===item.stage);
+  if(!evidenceMatches)return;
   const availabilityMatches=availability==="all"||(item.type==="published"&&availabilityFilterKey(item.availabilityStatus)===availability);
-  const d=item.type==="published"?publishedDiligenceSummary(item):null,diligenceMatches=diligence==="all"||(item.type==="published"&&d&&(d.complete?"complete":"pending")===diligence);
-  const searchable=referenceSearchFields(item).map(field=>field.text).join(" ");
-  return categoryMatches&&kindMatches&&localityMatches&&activityMatches&&nextStepMatches&&evidenceMatches&&availabilityMatches&&diligenceMatches&&searchQueryMatches(q,searchable);
+  if(!availabilityMatches)return;
+  if(diligence!=="all"){
+    const d=item.type==="published"?publishedDiligenceSummary(item):null;
+    if(!(item.type==="published"&&d&&(d.complete?"complete":"pending")===diligence))return;
+  }
+  if(!normalizedQuery){
+    filtered.push(item);
+    return;
+  }
+  const score=searchQueryScoreNormalized(normalizedQuery,item);
+  if(score!==null)scored.push({item,index,score});
  });
- if(!normalizeSearchText(q))return filtered;
- return filtered.map((item,index)=>({item,index,score:searchQueryScore(q,item)}))
-  .sort((left,right)=>right.score-left.score||left.index-right.index)
-  .map(entry=>entry.item);
+ if(!normalizedQuery)return filtered;
+ return scored.sort((left,right)=>right.score-left.score||left.index-right.index).map(entry=>entry.item);
 }
 
 function countInventory(items) {
