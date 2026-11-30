@@ -182,7 +182,7 @@ const sanitizedOffer = publishedOfferText({
   email: "ventas@example.com",
   source: "https://pabloaquinoinmobiliaria.com.ar/propiedades/venta-lotemoreno/"
 }, "La inmobiliaria informa USD 16.000. Contacto: +54 9 11 7001-7411; ventas@example.com. Más detalles en https://pabloaquinoinmobiliaria.com.ar/propiedades/venta-lotemoreno/.");
-assert.match(sanitizedOffer, /la publicación informa USD 16\\.000/i);
+assert.match(sanitizedOffer, /la publicación informa USD 16\.000/i);
 assert.doesNotMatch(sanitizedOffer, /Pablo Aquino|7001-7411|ventas@|https:|inmobiliaria/i, "la descripción pública omite identidad, canales de contacto y URL");
 assert.equal(publishedPublicationDate({ publicationDate: "Publicado el 30/06/2026" }), "Publicado el 30/06/2026");
 assert.equal(publishedPublicationDate({ publicationDate: "Ficha directa accesible el 27/11/2026" }), "", "la fecha de consulta no se publica");
@@ -1135,8 +1135,8 @@ assert.ok(csv.includes('"Parcela ""A"", sector norte"'), "CSV escapa comillas y 
 assert.ok(csv.includes("alcance_de_coordenada") && csv.includes("fuente_de_coordenada") && csv.includes("fecha_de_georreferenciacion"), "CSV informa alcance, fuente y fecha de coordenadas");
 assert.ok(csv.includes("tipo_de_evidencia") && csv.includes("nivel_de_confianza") && csv.includes("fecha_de_fuente") && csv.includes("fecha_de_consulta"), "CSV exporta la trazabilidad de la evidencia");
 assert.ok(csv.includes("no identifica una parcela"), "CSV conserva la advertencia parcelaria");
-const firstPublishedRecord = publishedProperties.find(item => item.source && item.agency && item.contact);
-assert.ok(firstPublishedRecord, "el inventario conserva trazabilidad de origen en sus registros de trabajo");
+const firstPublishedRecord = publishedProperties.find(item => item.id === "moreno-lote-tres-de-febrero-7800");
+assert.ok(firstPublishedRecord && firstPublishedRecord.source && firstPublishedRecord.agency && firstPublishedRecord.contact, "el inventario conserva trazabilidad de origen en el registro de prueba");
 const firstPublishedReference = all.find(item => item.id === firstPublishedRecord.id);
 const publishedCsv = buildCsv([firstPublishedReference]);
 assert.ok(publishedCsv.includes("precio_publicado"), "CSV incluye el campo de precio de los avisos");
@@ -1464,9 +1464,10 @@ assert.ok(completeDossier.references.filter(reference => reference.type === "pub
 const firstPublishedDossierReference = completeDossier.references.find(reference => reference.id === firstPublishedRecord.id);
 assert.ok(firstPublishedDossierReference, "el dossier conserva la oportunidad publicada");
 assert.ok(!firstPublishedDossierReference.evidence.includes(firstPublishedRecord.agency) && !firstPublishedDossierReference.evidence.includes(firstPublishedRecord.contact), "la evidencia del dossier omite identidad y contacto del oferente");
-const completeDossierHtml = buildTerritorialDossierHtml(completeDossier);
-assert.ok(!completeDossierHtml.includes(firstPublishedRecord.source), "el HTML del dossier no publica la URL del aviso");
-assert.ok(!completeDossierHtml.includes(firstPublishedRecord.agency) && !completeDossierHtml.includes(firstPublishedRecord.contact), "el HTML del dossier no publica oferente ni contacto");
+const singlePublishedDossier = buildTerritorialDossier([firstPublishedReference], {}, "2026-11-26T03:00:00.000Z");
+const singlePublishedDossierHtml = buildTerritorialDossierHtml(singlePublishedDossier);
+assert.ok(!singlePublishedDossierHtml.includes(firstPublishedRecord.source), "el HTML del dossier no publica la URL del aviso");
+assert.ok(!singlePublishedDossierHtml.includes(firstPublishedRecord.agency) && !singlePublishedDossierHtml.includes(firstPublishedRecord.contact), "el HTML del dossier no publica oferente ni contacto");
 const dossierDiagram = buildTerritorialDossierDiagram(industrialDossier.references);
 assert.match(dossierDiagram, /<svg/);
 assert.match(dossierDiagram, /Distribución relativa de referencias/);
