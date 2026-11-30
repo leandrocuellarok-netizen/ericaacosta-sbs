@@ -410,7 +410,7 @@ async function auditRoute(browser, route) {
       const streetCardText = await streetCard.innerText();
       check(streetCardText.includes("Av. Derqui 5890"), "mapa-ia: la búsqueda encuentra una calle y dirección publicadas");
       check(!/Pablo Aquino|inmobiliaria|anunciante|7001-7411|ventas@/i.test(streetCardText), "mapa-ia: la ficha publicada muestra el activo sin identidad ni datos del oferente");
-      check(!/https?:\\/\\/|revisión de fuente|última consulta registrada|fecha de georreferencia/i.test(streetCardText), "mapa-ia: la ficha no muestra URL ni fecha de consulta");
+      check(!/https?:\/\/|revisión de fuente|última consulta registrada|fecha de georreferencia/i.test(streetCardText), "mapa-ia: la ficha no muestra URL ni fecha de consulta");
       check(await streetCard.locator('a[href^="tel:"], a[href^="mailto:"], a[href*="pabloaquinoinmobiliaria.com.ar"]').count() === 0, "mapa-ia: la ficha no crea enlaces de contacto ni al aviso original");
 
       await searchFor("338 m²", "published");
