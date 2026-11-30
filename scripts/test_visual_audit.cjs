@@ -615,6 +615,15 @@ await page.locator("#reset-map").click();
       check(await selectedThesisCard.evaluate(element => element.open && element.classList.contains("is-active")), "mapa-ia: seleccionar una ficha lateral sincroniza la referencia activa");
 
       await page.setViewportSize({ width: 390, height: 844 });
+      await page.locator("#reset-map").click();
+      await searchFor("Derqui 5890", "published");
+      const mobileOpportunityCard = page.locator('#published-list [data-map-item="sumio-lote-338"]');
+      await mobileOpportunityCard.waitFor({ state: "attached", timeout: 5000 });
+      if (!(await mobileOpportunityCard.evaluate(element => element.open))) await mobileOpportunityCard.locator("summary").click();
+      const mobileOpportunityText = await mobileOpportunityCard.innerText();
+      check(!/Pablo Aquino|inmobiliaria|anunciante|7001-7411|ventas@/i.test(mobileOpportunityText), "mapa-ia: la ficha móvil muestra la oportunidad sin datos del oferente");
+      check(!/https?:\\/\\/|revisión de fuente|última consulta registrada|fecha de georreferencia/i.test(mobileOpportunityText), "mapa-ia: la ficha móvil no muestra URL ni fecha de consulta");
+      check(await mobileOpportunityCard.locator('a[href^="tel:"], a[href^="mailto:"], a[href*="pabloaquinoinmobiliaria.com.ar"]').count() === 0, "mapa-ia: la ficha móvil no crea enlaces de contacto ni al aviso original");
       check(await page.locator(".map-sidebar").isVisible(), "mapa-ia: el panel lateral permanece disponible en móvil");
       await page.locator("#map-panel-toggle").click();
       check(await page.locator("#map-panel-toggle").getAttribute("aria-expanded") === "false", "mapa-ia: el panel puede contraerse desde una pantalla móvil");
