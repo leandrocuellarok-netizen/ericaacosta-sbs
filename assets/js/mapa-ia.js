@@ -9811,6 +9811,19 @@ function referenceSearchFields(item){
   const statusSearchValues = isPublished
     ? [publishedOfferStatus(item), publishedOfferText(item, item.observations), publishedOfferText(item, item.geolocationStatus)]
     : [item && item.agency, item && item.contact, item && item.verificationStatus, item && item.availabilityStatus, item && item.lastCheckedAt, item && item.observations, item && item.geolocationStatus];
+  const identitySearchValues = isPublished
+    ? [item && item.id, publishedOfferText(item, item.name), publishedOfferText(item, item.address), publishedOfferText(item, item.locality)]
+    : [item && item.id, item && item.name, item && item.address, item && item.locality];
+  const activitySearchValues = isPublished
+    ? [publishedOfferText(item, item.activity), item && item.kind, kindLabel[item && item.kind], publishedOfferText(item, item.recordType)]
+    : [item && item.activity, item && item.kind, kindLabel[item && item.kind], item && item.business, item && item.recordType];
+  const nextSearchValues = isPublished ? [] : [item && item.next];
+  const evidenceSearchValues = isPublished
+    ? [publishedOfferText(item, item.observations), item && item.evidenceType, item && item.confidence, publishedOfferStatus(item)]
+    : [item && item.evidence, item && item.evidenceType, item && item.confidence, item && item.status];
+  const priceSurfaceSearchValues = isPublished
+    ? [publishedOfferText(item, item.price), publishedOfferText(item, item.currency), item && item.landSurfaceM2, item && item.coveredSurfaceM2, publishedOfferText(item, item.surfaceNote)]
+    : [item && item.price, item && item.currency, item && item.landSurfaceM2, item && item.coveredSurfaceM2, item && item.surfaceNote];
   const surfaceSearch=[];
   const addSurfaceSearch=(value,label)=>{
     if(value==null||String(value).trim()==="")return;
@@ -9823,13 +9836,13 @@ function referenceSearchFields(item){
   addSurfaceSearch(item&&item.landSurfaceM2,"terreno");
   addSurfaceSearch(item&&item.coveredSurfaceM2,"cubierta");
   const fields = [
-    {weight:100,values:[item&&item.id,item&&item.name,item&&item.address,item&&item.locality]},
-    {weight:82,values:[item&&item.activity,item&&item.kind,kindLabel[item&&item.kind],item&&item.business,item&&item.recordType]},
-    {weight:78,values:[item&&item.next]},
-    {weight:72,values:[item&&item.evidence,item&&item.evidenceType,item&&item.confidence,isPublished?publishedOfferStatus(item):item&&item.status]},
+    {weight:100,values:identitySearchValues},
+    {weight:82,values:activitySearchValues},
+    {weight:78,values:nextSearchValues},
+    {weight:72,values:evidenceSearchValues},
     {weight:68,values:sourceSearchValues},
-    {weight:64,values:[item&&item.price,item&&item.currency,item&&item.landSurfaceM2,item&&item.coveredSurfaceM2,item&&item.surfaceNote,...surfaceSearch]},
-    {weight:48,values:[item&&item.info,...statusSearchValues]}
+    {weight:64,values:[...priceSurfaceSearchValues,...surfaceSearch]},
+    {weight:48,values:[...(isPublished ? [] : [item && item.info]),...statusSearchValues]}
   ].map(group=>{
     const text=group.values.filter(value=>value!=null&&String(value).trim()!=="").join(" ");
     const normalized=normalizeSearchText(text);
