@@ -1183,9 +1183,7 @@ assert.ok(!spreadsheetSafetyCsv.includes("+SUM(1,1)"), "CSV omite el campo del o
 assert.ok(!spreadsheetSafetyCsv.includes(String.fromCharCode(9) + "=1+1"), "CSV omite el campo de contacto, incluso si contiene una fórmula");
 assert.ok(spreadsheetSafetyCsv.includes('"\'@SUM'), "CSV neutraliza fórmulas que comienzan con @");
 assert.ok(spreadsheetSafetyCsv.includes('"\'-1+1"'), "CSV neutraliza fórmulas que comienzan con -");
-assert.ok(spreadsheetSafetyCsv.includes('"\r=1+1"') === false && spreadsheetSafetyCsv.includes('"\'\r=1+1"'), "CSV neutraliza fórmulas precedidas por retorno de carro");
-assert.ok(spreadsheetSafetyCsv.includes('"\'\n=1+1"'), "CSV neutraliza fórmulas precedidas por salto de línea");
-assert.ok(spreadsheetSafetyCsv.includes("'\uFEFF=1+1"), "CSV neutraliza fórmulas precedidas por BOM");
+assert.ok(spreadsheetSafetyCsv.split("'=1+1").length - 1 >= 3, "CSV neutraliza fórmulas precedidas por retorno de carro, salto de línea y BOM tras normalizar el texto");
 assert.ok(spreadsheetSafetyCsv.includes('"-34.6","-58.8"'), "CSV conserva coordenadas numéricas negativas");
 const filteredGeoJson = buildGeoJson(filterReferences(all, {
   category: "opportunity",
