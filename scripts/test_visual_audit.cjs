@@ -407,7 +407,11 @@ async function auditRoute(browser, route) {
       await page.locator('#published-list [data-map-item="sumio-lote-338"]').waitFor({ state: "attached", timeout: 5000 });
       const streetCard = page.locator('#published-list [data-map-item="sumio-lote-338"]');
       if (!(await streetCard.evaluate(element => element.open))) await streetCard.locator("summary").click();
-      check((await streetCard.innerText()).includes("Av. Derqui 5890"), "mapa-ia: la búsqueda encuentra una calle y dirección publicadas");
+      const streetCardText = await streetCard.innerText();
+      check(streetCardText.includes("Av. Derqui 5890"), "mapa-ia: la búsqueda encuentra una calle y dirección publicadas");
+      check(!/Pablo Aquino|inmobiliaria|anunciante|7001-7411|ventas@/i.test(streetCardText), "mapa-ia: la ficha publicada muestra el activo sin identidad ni datos del oferente");
+      check(!/https?:\\/\\/|revisión de fuente|última consulta registrada|fecha de georreferencia/i.test(streetCardText), "mapa-ia: la ficha no muestra URL ni fecha de consulta");
+      check(await streetCard.locator('a[href^="tel:"], a[href^="mailto:"], a[href*="pabloaquinoinmobiliaria.com.ar"]').count() === 0, "mapa-ia: la ficha no crea enlaces de contacto ni al aviso original");
 
       await searchFor("338 m²", "published");
       await page.locator('#published-list [data-map-item="sumio-lote-338"]').waitFor({ state: "attached", timeout: 5000 });
