@@ -1970,3 +1970,86 @@ body > noscript {
   width: 48px;
   height: 48px;
 }
+
+
+/* El panel de investigación puede contraerse para liberar el lienzo cartográfico. */
+.map-panel-heading {
+  position: relative;
+}
+.map-panel-heading .eyebrow {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+.map-panel-heading h1 {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+}
+.map-panel-toggle {
+  grid-column: 2;
+  grid-row: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 116px;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid #aaa596;
+  border-radius: 5px;
+  background: #e8e5d9;
+  color: #30372f;
+  font: 600 10px/1.2 var(--sans);
+  cursor: pointer;
+}
+.map-panel-toggle:focus-visible {
+  outline: 3px solid #a95d3c;
+  outline-offset: 3px;
+}
+.map-panel-home {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  justify-self: start;
+}
+.map-panel-heading > p:not(.map-navigation-help) {
+  grid-column: 1 / -1;
+  grid-row: 4;
+}
+.map-panel-heading .map-navigation-help {
+  grid-column: 1 / -1;
+  grid-row: 5;
+}
+.map-sidebar #map-sidebar-content[hidden],
+.map-sidebar .map-panel-heading > [hidden] {
+  display: none !important;
+}
+.map-sidebar.is-collapsed {
+  width: max-content;
+  max-width: calc(100vw - 20px);
+  max-height: none;
+  overflow: visible;
+  padding: 8px;
+}
+.map-sidebar.is-collapsed .map-panel-heading {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.map-sidebar.is-collapsed .map-panel-toggle {
+  min-width: 140px;
+  min-height: 44px;
+  border-color: #343a33;
+  background: #343a33;
+  color: #f8f6ee;
+}
+@media (max-width: 760px) {
+  .map-panel-toggle {
+    min-width: 110px;
+    min-height: 44px;
+  }
+  .map-sidebar.is-collapsed {
+    top: 10px;
+    left: 10px;
+    padding: 7px;
+  }
+}
