@@ -10921,6 +10921,33 @@ function initMapPage(doc) {
   let selectedReferenceId = initialViewState.ref;
   let userHasNavigated = false;
 
+  const mapSidebar = doc.getElementById("map-sidebar");
+  const mapSidebarContent = doc.getElementById("map-sidebar-content");
+  const mapSidebarHeading = mapSidebar && mapSidebar.querySelector(".map-panel-heading");
+  const mapPanelToggle = doc.getElementById("map-panel-toggle");
+  const mapPanelHeadingItems = mapSidebarHeading
+    ? Array.from(mapSidebarHeading.children).filter(element => element !== mapPanelToggle)
+    : [];
+
+  function setMapPanelCollapsed(collapsed) {
+    if (!mapSidebar || !mapSidebarContent || !mapPanelToggle) return;
+    mapSidebar.classList.toggle("is-collapsed", collapsed);
+    mapSidebarContent.hidden = collapsed;
+    mapPanelHeadingItems.forEach(element => { element.hidden = collapsed; });
+    mapPanelToggle.setAttribute("aria-expanded", String(!collapsed));
+    mapPanelToggle.setAttribute(
+      "aria-label",
+      collapsed ? "Mostrar buscador, filtros e índice" : "Ocultar buscador, filtros e índice"
+    );
+    mapPanelToggle.textContent = collapsed ? "Mostrar panel" : "Ocultar panel";
+  }
+
+  if (mapPanelToggle && mapSidebar) {
+    mapPanelToggle.addEventListener("click", () => {
+      setMapPanelCollapsed(!mapSidebar.classList.contains("is-collapsed"));
+    });
+  }
+
   let staticFallbackActive = false;
 
   function renderStaticFallback(items) {
