@@ -9542,6 +9542,7 @@ function publishedDiligenceSummary(item) {
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, " ")
     .replace(/\+54\s*(?:9\s*)?(?:\(?\d{2,4}\)?[\s.-]*){1,2}\d{3,4}|\(?0(?:11|237|2320|2324|810)\)?[\s.-]?\d{3,4}[\s.-]?\d{3,4}/gi, " ")
     .replace(/\b(?:la|el|una|un)\s+(?:inmobiliaria|anunciante|desarrolladora|corredor(?:a)?|martillero)\b/gi, "la publicación")
+    .replace(/\b(?:inmobiliaria|anunciante|desarrolladora|corredor(?:a)? inmobiliari[oa]|martillero)\b/gi, "publicación")
     .replace(/\s+/g, " ")
     .replace(/\s+([,.;:])/g, "$1")
     .trim();
@@ -10393,7 +10394,7 @@ function buildCsv(items) {
     ] : ["","","","","","","","","","",""];
     const metadata = evidenceMetadata(item);
     const traceability = [
-      item.activity || (isLocality ? "" : (isPublished ? "Actividad inmobiliaria publicada" : (kindLabel[item.kind] || ""))),
+      isPublished ? publishedOfferText(item, item.activity || "Actividad inmobiliaria publicada") : (item.activity || (isLocality ? "" : (kindLabel[item.kind] || ""))),
       metadata.evidenceType,
       metadata.confidence,
       isPublished ? publishedPublicationDate(item) : metadata.sourceDate,
@@ -10435,7 +10436,7 @@ function buildGeoJson(items) {
         coordinate_source_url: coordinateSourceUrl || null,
         coordinate_checked_at: coordinateCheckedAt || null,
         coordinate_precision: item.coordinatePrecision || (isPublished ? publishedOfferText(item, item.geolocationStatus) : null),
-        activity: item.activity || (isPublished ? "Actividad inmobiliaria publicada" : (kindLabel[item.kind] || null)),
+        activity: isPublished ? publishedOfferText(item, item.activity || "Actividad inmobiliaria publicada") : (item.activity || (kindLabel[item.kind] || null)),
         evidence_type: metadata.evidenceType,
         confidence_level: metadata.confidence,
         source_date: isPublished ? (publishedPublicationDate(item) || null) : (metadata.sourceDate || null),
@@ -10717,7 +10718,7 @@ function buildTerritorialDossier(items, filters, generatedAt) {
       },
       lineToInvestigate: isLocality ? String(item.info || "") : (isPublished ? [item.recordType,item.locality,item.address,item.price].map(value => publishedOfferText(item, value)).filter(Boolean).join(" · ") : String(item.business || "")),
       evidence: isLocality ? "Referencia geográfica de localidad; no es una evaluación parcelaria." : (isPublished ? publishedOfferText(item, item.observations) : String(item.evidence || "")),
-      activity: item.activity || (isPublished ? "Actividad inmobiliaria publicada" : (kindLabel[item.kind] || "")),
+      activity: isPublished ? publishedOfferText(item, item.activity || "Actividad inmobiliaria publicada") : (item.activity || (kindLabel[item.kind] || "")),
       evidenceType: evidenceMetadata(item).evidenceType, confidence: evidenceMetadata(item).confidence,
       sourceDate: isPublished ? publishedPublicationDate(item) : evidenceMetadata(item).sourceDate,
       consultedAt: isPublished ? null : evidenceMetadata(item).consultedAt,
@@ -11173,7 +11174,7 @@ function initMapPage(doc) {
           : ((item.stage === "hypothesis" ? "Hipótesis de prospección" : "Contexto con fuente pública") +
             " · " + (kindLabel[item.kind] || "Tesis territorial")));
       button.append(number, name, meta);
-      button.setAttribute("aria-label", "Seleccionar referencia " + item.name);
+      button.setAttribute("aria-label", "Seleccionar referencia " + (item.type === "published" ? publishedOfferText(item, item.name) : item.name));
       button.addEventListener("click", () => setActiveReference(item, { reveal: true, scroll: true }));
       listItem.append(button);
       index.append(listItem);
