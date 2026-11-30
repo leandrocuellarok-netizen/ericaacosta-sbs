@@ -49,7 +49,7 @@ assert.ok(mapPage.includes("CSV neutraliza fórmulas") && mapPage.includes("geom
 assert.ok(mapPage.includes('id="map-empty-state"'), "la búsqueda presenta un estado vacío útil");
 assert.ok(mapPage.includes('id="search-results-status"'), "el buscador comunica en vivo la cantidad y tipo de coincidencias");
 assert.ok(mapPage.includes("superficies en m² o ha") && mapPage.includes("nomenclatura catastral abreviada"), "la ayuda del buscador explica las unidades y abreviaturas catastrales admitidas");
-assert.ok(mapPage.includes('id="map-sidebar"') && mapPage.includes('id="map-sidebar-content"'), "el panel lateral tiene una región de contenido controlable");
+assert.ok(mapPage.includes('<aside class="map-sidebar">') && mapPage.includes('id="map-sidebar-content"'), "el panel lateral tiene una región de contenido controlable");
 assert.ok(mapPage.includes('id="map-panel-toggle"') && mapPage.includes('aria-controls="map-sidebar-content"') && mapPage.includes('aria-expanded="true"'), "el panel ofrece un control accesible para contraer y restaurar su contenido");
 assert.ok(source.includes("function setMapPanelCollapsed(collapsed)") && source.includes('mapPanelToggle.addEventListener("click"'), "el control del panel sincroniza visibilidad y estado ARIA");
 assert.ok(styles.includes(".map-sidebar.is-collapsed") && styles.includes(".map-sidebar.is-collapsed .map-panel-toggle"), "el panel contraído libera espacio sin ocultar el control de reapertura");
