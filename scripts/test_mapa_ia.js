@@ -222,7 +222,7 @@ assert.ok(source.includes("function geocodePublishedAddresses()"), "la capa inte
 assert.ok(source.includes("https://apis.datos.gob.ar/georef/api/v2.0/direcciones"), "la georreferencia utiliza el servicio oficial Georef");
 assert.ok(source.includes("function readGeorefCache(storage, now)"), "la georreferencia puede recuperar coordenadas desde caché local");
 assert.ok(source.includes("function resolvePublishedGeoreferencesCached(items, fetcher, context, storage, now, concurrency)"), "la georreferencia combina caché y consultas nuevas");
-assert.equal(GEOREF_CACHE_KEY, "moreno-georef-cache-v1", "la caché usa una clave versionada e independiente de la bitácora");
+assert.equal(GEOREF_CACHE_KEY, "moreno-georef-cache-v2", "la caché separa cada consulta de su nomenclatura esperada y mantiene una versión independiente de la bitácora");
 assert.equal(GEOREF_CACHE_TTL_MS, 30 * 24 * 60 * 60 * 1000, "las coordenadas cacheadas vencen a los 30 días");
 assert.ok(source.includes("function availabilityFilterKey(value)"), "el motor normaliza estados comerciales permitidos");
 assert.ok(source.includes('url.searchParams.set("vigencia",n.availability)'), "el enlace compartido conserva el estado de publicación");
@@ -1485,6 +1485,8 @@ async function testGeorefRequestQueue() {
   const items = [
     { id: "shared-a", geocodeQuery: "San Juan Bautista 100", geocodeMatch: "SAN JUAN BAUTISTA 100" },
     { id: "shared-b", geocodeQuery: "San Juan Bautista 100", geocodeMatch: "SAN JUAN BAUTISTA 100" },
+    { id: "shared-match-a", geocodeQuery: "Cruce compartido", geocodeMatch: "DERQUI 5890" },
+    { id: "shared-match-b", geocodeQuery: "Cruce compartido", geocodeMatch: "LAPACHO SCHUBERT" },
     { id: "camilli", geocodeQuery: "Camilli 140", geocodeMatch: "CAMILLI 140" },
     { id: "ambiguous", geocodeQuery: "Ambigua 500", geocodeMatch: "AMBIGUA 500" },
     { id: "failed", geocodeQuery: "Falla 10", geocodeMatch: "FALLA 10" },
@@ -1503,6 +1505,17 @@ async function testGeorefRequestQueue() {
     maximumActive = Math.max(maximumActive, active);
     try {
       await new Promise(resolve => setTimeout(resolve, 8));
+      if (query === "Cruce compartido") {
+        return {
+          ok: true,
+          json: async () => ({
+            direcciones: [
+              { nomenclatura: "DERQUI 5890, MORENO, BUENOS AIRES", ubicacion: { lat: "-34.6508", lon: "-58.7914" } },
+              { nomenclatura: "LAPACHO SCHUBERT, FRANCISCO ALVAREZ, MORENO, BUENOS AIRES", ubicacion: { lat: "-34.62", lon: "-58.86" } }
+            ]
+          })
+        };
+      }
       if (query === "Camilli 140") return { ok: false, json: async () => ({ direcciones: [] }) };
       if (query === "Falla 10") throw new Error("fallo simulado");
       if (query === "Fuera de rango 1") {
@@ -1561,8 +1574,8 @@ async function testGeorefRequestQueue() {
   };
 
   const result = await resolvePublishedGeoreferences(items, fakeFetch, null, 2);
-  assert.equal(calls.length, 7, "una dirección repetida genera una sola consulta y los dos casos de tipo vial se consultan una vez");
-  assert.equal(new Set(calls).size, 7, "cada consulta única se procesa una vez");
+  assert.equal(calls.length, 8, "cada consulta distinta se procesa una vez, incluso cuando una consulta compartida valida varias nomenclaturas");
+  assert.equal(new Set(calls).size, 8, "las consultas repetidas se deduplican sin mezclar sus criterios de coincidencia");
   assert.ok(maximumActive <= 2, "la cola respeta el límite de dos solicitudes simultáneas de la prueba");
   assert.ok(maximumActive > 1, "la cola conserva concurrencia controlada sin serializar todas las consultas");
   assert.deepEqual(result.get("San Juan Bautista 100"), {
@@ -1570,6 +1583,17 @@ async function testGeorefRequestQueue() {
     lng: -58.82,
     nomenclatura: "SAN JUAN BAUTISTA 100, MORENO, BUENOS AIRES"
   });
+  assert.deepEqual(result.get("shared-match-a"), {
+    lat: -34.6508,
+    lng: -58.7914,
+    nomenclatura: "DERQUI 5890, MORENO, BUENOS AIRES"
+  }, "una consulta compartida asigna la coordenada solo al registro cuyo geocodeMatch coincide");
+  assert.deepEqual(result.get("shared-match-b"), {
+    lat: -34.62,
+    lng: -58.86,
+    nomenclatura: "LAPACHO SCHUBERT, FRANCISCO ALVAREZ, MORENO, BUENOS AIRES"
+  }, "una segunda ficha con la misma consulta conserva su propia coincidencia de dirección");
+  assert.equal(result.has("Cruce compartido"), false, "una consulta con criterios de coincidencia distintos no expone un resultado ambiguo por clave de texto");
   assert.equal(result.get("Camilli 140"), null, "una respuesta HTTP fallida queda pendiente");
   assert.equal(result.get("Ambigua 500"), null, "las coincidencias ambiguas no generan coordenadas");
   assert.equal(result.get("Falla 10"), null, "un error de red queda pendiente sin interrumpir la cola");
@@ -1640,9 +1664,9 @@ async function testGeorefCache() {
   assert.equal(calls, 2);
 
   storage.value = JSON.stringify({
-    version: 1,
+    version: 2,
     records: {
-      "AV DERQUI 5890": {
+      "AV DERQUI 5890::DERQUI 5890": {
         checkedAt: 5000,
         lat: 95,
         lng: -58.7914,
@@ -1659,6 +1683,46 @@ async function testGeorefCache() {
   assert.equal(unavailableStorage.cacheHits, 0, "sin almacenamiento local el mapa conserva la consulta normal");
   assert.equal(unavailableStorage.requested, 1);
   assert.equal(calls, 4);
+
+  const sharedQueryItems = [
+    { id: "cache-shared-derqui", geocodeQuery: "Cruce compartido", geocodeMatch: "DERQUI 5890", address: "Av. Derqui 5890" },
+    { id: "cache-shared-lapacho", geocodeQuery: "Cruce compartido", geocodeMatch: "LAPACHO SCHUBERT", address: "Lapacho y Schubert" }
+  ];
+  const sharedQueryStorage = {
+    value: null,
+    getItem() { return this.value; },
+    setItem(key, value) { assert.equal(key, GEOREF_CACHE_KEY); this.value = value; }
+  };
+  let sharedQueryCalls = 0;
+  const sharedQueryFetch = async url => {
+    sharedQueryCalls += 1;
+    assert.equal(new URL(url).searchParams.get("direccion"), "Cruce compartido");
+    return {
+      ok: true,
+      json: async () => ({
+        direcciones: [
+          { nomenclatura: "DERQUI 5890, MORENO, BUENOS AIRES", ubicacion: { lat: "-34.6508", lon: "-58.7914" } },
+          { nomenclatura: "LAPACHO SCHUBERT, FRANCISCO ALVAREZ, MORENO, BUENOS AIRES", ubicacion: { lat: "-34.62", lon: "-58.86" } }
+        ]
+      })
+    };
+  };
+  const sharedQueryFirst = await resolvePublishedGeoreferencesCached(sharedQueryItems, sharedQueryFetch, null, sharedQueryStorage, 10000, 2);
+  assert.equal(sharedQueryFirst.requested, 1, "dos nomenclaturas distintas bajo una misma consulta requieren una sola llamada a Georef");
+  assert.equal(sharedQueryFirst.cacheHits, 0);
+  assert.equal(sharedQueryCalls, 1);
+  assert.equal(sharedQueryFirst.results.has("Cruce compartido"), false, "la caché no publica un alias ambiguo para una consulta compartida");
+  assert.equal(sharedQueryFirst.results.get("cache-shared-derqui").lng, -58.7914);
+  assert.equal(sharedQueryFirst.results.get("cache-shared-lapacho").lng, -58.86);
+  const sharedCachePayload = JSON.parse(sharedQueryStorage.value);
+  assert.equal(sharedCachePayload.version, 2);
+  assert.equal(Object.keys(sharedCachePayload.records).length, 2, "la caché conserva una entrada por consulta y nomenclatura esperada");
+  const sharedQuerySecond = await resolvePublishedGeoreferencesCached(sharedQueryItems, sharedQueryFetch, null, sharedQueryStorage, 11000, 2);
+  assert.equal(sharedQuerySecond.cacheHits, 2, "cada ficha recupera su propia coordenada cacheada");
+  assert.equal(sharedQuerySecond.requested, 0);
+  assert.equal(sharedQueryCalls, 1, "la segunda visita no vuelve a consultar Georef para ninguna de las dos nomenclaturas");
+  assert.equal(sharedQuerySecond.results.get("cache-shared-derqui").lng, -58.7914);
+  assert.equal(sharedQuerySecond.results.get("cache-shared-lapacho").lng, -58.86);
 
   let failedCalls = 0;
   const failedStorage = {
