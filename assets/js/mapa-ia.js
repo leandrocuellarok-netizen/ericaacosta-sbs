@@ -9459,7 +9459,7 @@ function normalizedDiligenceText(value) {
 
 function hasDiligenceText(value) {
   const normalized = normalizedDiligenceText(value);
-  return Boolean(normalized) && !/^(?:no informad[oa]|sin datos?|no disponible|no visible(?: en .*)?|no publicad[oa]|a confirmar|pendiente|consultar|a consultar|a convenir)$/i.test(normalized);
+  return Boolean(normalized) && !/^(?:no informad[oa]|sin datos?|no disponible|no visible(?: en .*)?|no publicad[oa]|a confirmar|pendiente|consultar|a consultar|a convenir|(?:la ficha|el aviso|la publicación) no informa(?:n)?\b.*|no se informa(?:n)?\b.*|no consta\b.*|sin (?:descripción|características|datos)\b.*)$/i.test(normalized);
 }
 
 function hasDiligencePrice(value) {
@@ -9502,7 +9502,7 @@ function publishedOfferText(item, value) {
       if (value.length >= 4) privateValues.push(value);
     });
   });
-  [item && item.source, ...(Array.isArray(item && item.sourceAlternates) ? item.sourceAlternates.map(source => source && source.url) : [])]
+  [item && item.source, ...(Array.isArray(item && item.sourceAlternates) ? item.sourceAlternates.flatMap(source => [source && source.label, source && source.url]) : [])]
     .forEach(raw => {
       try {
         const hostname = new URL(String(raw || "")).hostname.toLocaleLowerCase("en-US").replace(/^www\./, "");
