@@ -412,7 +412,7 @@ def main() -> None:
                     'more.id = "show-more-published"',
                     "renderedPublishedCardIds.has(item.id)",
                     "resetPublishedPaginationAndRender()",
-                    "const GEOREF_CACHE_KEY = \"moreno-georef-cache-v1\"",
+                    "const GEOREF_CACHE_KEY = \"moreno-georef-cache-v2\"",
                     "const GEOREF_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000",
                     "function readGeorefCache(storage, now)",
                     "function writeGeorefCache(storage, cache, now)",
