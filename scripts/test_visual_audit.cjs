@@ -326,7 +326,7 @@ async function auditRoute(browser, route) {
       check(await panelToggle.getAttribute("aria-expanded") === "false", "mapa-ia: contraer el panel actualiza aria-expanded");
       check(await page.locator("#map-sidebar-content").isHidden() && await page.locator("#search").isHidden(), "mapa-ia: al contraer el panel se ocultan filtros e índice");
       check(await page.locator("#map").isVisible(), "mapa-ia: el lienzo cartográfico permanece disponible con el panel contraído");
-      const collapsedDesktopPanel = await page.locator("#map-sidebar").boundingBox();
+      const collapsedDesktopPanel = await page.locator(".map-sidebar").boundingBox();
       check(Boolean(collapsedDesktopPanel && collapsedDesktopPanel.width < 220 && collapsedDesktopPanel.height < 100), "mapa-ia: el panel contraído deja libre la mayor parte del mapa");
       await panelToggle.click();
       check(await panelToggle.getAttribute("aria-expanded") === "true" && await page.locator("#search").isVisible(), "mapa-ia: reabrir el panel restaura el buscador y el estado ARIA");
@@ -614,7 +614,7 @@ await page.locator("#reset-map").click();
       check(await page.locator(".map-sidebar").isVisible(), "mapa-ia: el panel lateral permanece disponible en móvil");
       await page.locator("#map-panel-toggle").click();
       check(await page.locator("#map-panel-toggle").getAttribute("aria-expanded") === "false", "mapa-ia: el panel puede contraerse desde una pantalla móvil");
-      const collapsedMobilePanel = await page.locator("#map-sidebar").boundingBox();
+      const collapsedMobilePanel = await page.locator(".map-sidebar").boundingBox();
       check(Boolean(collapsedMobilePanel && collapsedMobilePanel.height < 100), "mapa-ia: el panel contraído ocupa una franja compacta en móvil");
       if (await page.locator(".maplibregl-canvas").count()) check(await page.locator("#map-touch-controls").isVisible(), "mapa-ia: los controles táctiles permanecen visibles al liberar el mapa en móvil");
       await page.locator("#map-panel-toggle").click();
