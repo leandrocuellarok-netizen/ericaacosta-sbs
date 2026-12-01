@@ -804,6 +804,7 @@ async function auditOriginacionFlow(browser) {
     const response = await page.goto(BASE_URL + "/originacion/", { waitUntil: "domcontentloaded" });
     check(Boolean(response && response.ok()), "originación: la página pública responde correctamente");
     check(await page.locator("#opportunity-form").isVisible(), "originación: el formulario público está visible");
+    check(await page.locator("#opportunity-form").getAttribute("method") === "dialog", "originación: un fallo de JavaScript no puede convertir el formulario en un envío GET/POST");
     check(await page.locator(".opportunity-path").count() === 4, "originación: existen cuatro recorridos comerciales");
     check(await page.locator("#contact-profile option[value='Desarrollador/a']").count() === 1, "originación: el perfil desarrollador está disponible");
     check(await page.locator(".opportunity-path-link").count() === 4, "originación: cada recorrido tiene una acción explícita");
