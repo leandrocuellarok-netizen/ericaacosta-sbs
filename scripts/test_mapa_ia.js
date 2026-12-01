@@ -525,13 +525,18 @@ const contactUrl = new URL(buildOpportunityContactUrl("https://example.org/proye
   id: "rp25",
   name: "RP25 · Darwin Passaponti"
 }));
-assert.equal(contactUrl.hostname, "wa.me", "el CTA no apunta a INFO PYME como si fuera un formulario");
-assert.equal(contactUrl.pathname, "/5491141671674", "la consulta se dirige al WhatsApp público de MORENO");
-assert.match(contactUrl.searchParams.get("text"), /RP25/);
-assert.match(contactUrl.searchParams.get("text"), /rp25/);
-assert.equal(referenceContactLabel({ type: "opportunity" }), "Consultar esta referencia con MORENO ↗", "la referencia territorial identifica claramente el destino comercial");
-assert.equal(referenceContactLabel({ type: "locality" }), "Consultar esta localidad con MORENO ↗", "la localidad identifica claramente el destino comercial");
-assert.equal(referenceContactLabel({ type: "published" }), "Ver ficha de oportunidad", "la publicación no genera una llamada a contacto");
+assert.equal(contactUrl.hostname, "example.org", "el CTA permanece dentro del sitio antes de abrir WhatsApp");
+assert.equal(contactUrl.pathname, "/proyecto/originacion/", "la referencia conduce al formulario público, no al portal editorial");
+assert.equal(contactUrl.searchParams.get("map_ref"), "rp25", "el formulario recibe solo el ID canónico de la referencia");
+const publishedContactUrl = new URL(buildOpportunityContactUrl("https://example.org/proyecto/mapa-ia/", {
+  id: "sumio-lote-338",
+  name: "Lote 01 · Loteo Sumio"
+}));
+assert.equal(publishedContactUrl.pathname, "/proyecto/originacion/");
+assert.equal(publishedContactUrl.searchParams.get("map_ref"), "sumio-lote-338");
+assert.equal(referenceContactLabel({ type: "opportunity" }), "Iniciar consulta sobre esta referencia ↗", "la referencia territorial identifica claramente el destino comercial");
+assert.equal(referenceContactLabel({ type: "locality" }), "Consultar esta localidad ↗", "la localidad identifica claramente el destino comercial");
+assert.equal(referenceContactLabel({ type: "published" }), "Consultar esta publicación ↗", "la publicación identifica claramente el destino de consulta");
 
 assert.ok(source.includes("card.dataset.mapItem = item.id"), "cada ficha tiene una identidad enlazable");
 assert.ok(source.includes('actions.className = "map-item-actions"'), "cada ficha reúne las acciones principales antes de la diligencia");
