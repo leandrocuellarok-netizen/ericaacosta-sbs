@@ -10073,6 +10073,11 @@ function hasCoordinates(item) {
   if (!item || typeof item !== "object") return false;
   const source = item.coordinateSource || item.geolocationSource;
   const checkedAt = item.coordinateCheckedAt || item.geolocationCheckedAt;
+  const precisionNote = item.coordinatePrecision || item.geolocationPrecision ||
+    (item.type === "published" ? item.geolocationStatus : "");
+  const hasExplicitPrecision = typeof precisionNote === "string" &&
+    precisionNote.trim().length >= 20 &&
+    !/^pendiente\\b/i.test(precisionNote.trim());
   const latitude = item.lat == null || String(item.lat).trim() === "" ? NaN : Number(item.lat);
   const longitude = item.lng == null || String(item.lng).trim() === "" ? NaN : Number(item.lng);
   let sourceUrl;
@@ -10087,6 +10092,7 @@ function hasCoordinates(item) {
     !sourceUrl.username &&
     !sourceUrl.password &&
     isValidReviewDate(checkedAt) &&
+    hasExplicitPrecision &&
     Number.isFinite(latitude) &&
     latitude >= -90 &&
     latitude <= 90 &&
