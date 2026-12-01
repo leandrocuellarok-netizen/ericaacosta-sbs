@@ -9790,7 +9790,7 @@ function normalizeSearchText(value) {
   // Keep the internal decimal marker attached to both numeric parts while still separating units and cadastral suffixes.
   text=text.replace(/(\d)(?=[a-ce-z])/g,"$1 ").replace(/([a-ce-z])(?=\d)/g,"$1 ");
   const normalized=text.replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ");
-  const searchAliases={circ:"circunscripcion",sec:"seccion",secc:"seccion",qta:"quinta",mz:"manzana",mza:"manzana",parc:"parcela",frac:"fraccion",fracc:"fraccion",av:"avenida",avda:"avenida",pje:"pasaje",psje:"pasaje",bv:"boulevard",blvd:"boulevard",cno:"camino"};
+  const searchAliases={circ:"circunscripcion",sec:"seccion",secc:"seccion",qta:"quinta",mz:"manzana",mza:"manzana",parc:"parcela",frac:"fraccion",fracc:"fraccion",av:"avenida",avda:"avenida",pje:"pasaje",psje:"pasaje",bv:"boulevard",blvd:"boulevard",cno:"camino",dr:"doctor",gral:"general",km:"kilometro"};
   const tokens=normalized.split(" ");
   const expanded=[];
   for(let index=0;index<tokens.length;index+=1){
