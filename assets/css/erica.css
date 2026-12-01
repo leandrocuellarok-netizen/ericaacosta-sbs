@@ -163,7 +163,7 @@ body{background:var(--paper);color:var(--ink)}
 .opportunity-hero-note{font:11px/1.7 var(--sans);color:#77796f;margin:12px 0 0}
 #opportunity-form{scroll-margin-top:112px}
 #opportunity-form:target{outline:1px solid var(--rust);outline-offset:4px}
-.opportunity-paths{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:8px 0 48px}
+.opportunity-paths{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:8px 0 48px}
 .opportunity-path{padding:24px 24px 22px;border:1px solid var(--line);background:#eeeae0}
 .opportunity-path span{font:italic 12px var(--serif);color:var(--rust)}
 .opportunity-path h2{font:400 27px/1.1 var(--serif);margin:13px 0 9px}
@@ -1228,3 +1228,8 @@ main#main-content:focus {
 .pyme-contribute-inner .button{flex:0 0 auto}
 @media(max-width:900px){.pyme-news-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.soy-moreno-hero{gap:35px}.pyme-section-heading{grid-template-columns:1fr;gap:15px}}
 @media(max-width:760px){.soy-moreno-hero{grid-template-columns:1fr;padding:62px 0 72px}.soy-moreno-portrait{max-width:520px}.pyme-news-hero{padding:64px 0 52px}.pyme-featured-section,.pyme-all-news-section{padding:58px 0}.pyme-featured-grid,.pyme-news-grid{grid-template-columns:1fr}.pyme-card-featured{min-height:0;padding:23px}.pyme-contribute-inner{align-items:flex-start;flex-direction:column}.pyme-news-count{line-height:1.7}}
+
+/* Originación pública: cuatro recorridos, con controles táctiles legibles. */
+.opportunity-path-link{display:inline-flex;align-items:center;min-height:44px;padding:8px 0}
+@media(max-width:1100px){.opportunity-paths{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.opportunity-paths{grid-template-columns:1fr}}
