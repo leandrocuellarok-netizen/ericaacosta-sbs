@@ -199,6 +199,8 @@ const preservedMoreno = publishedOfferText({
   sourceAlternates: [{ url: "https://moreno.gob.ar/industrias-parques-web.php", label: "Listado municipal de parques industriales" }]
 }, "Parque Industrial PIR 25, Moreno · Ruta Provincial 25.");
 assert.match(preservedMoreno, /Moreno · Ruta Provincial 25/i, "un dominio municipal alternativo no elimina localidad ni dirección");
+const preservedMunicipalSource = publishedOfferText({ source: "https://moreno.gob.ar/industrias-parques-web.php" }, "Terreno publicado en Moreno, Paso del Rey.");
+assert.match(preservedMunicipalSource, /Moreno, Paso del Rey/i, "un dominio oficial municipal no se interpreta como nombre de oferente");
 assert.equal(publishedPublicationDate({ publicationDate: "Publicado el 30/06/2026" }), "Publicado el 30/06/2026");
 assert.equal(publishedPublicationDate({ publicationDate: "Ficha directa accesible el 27/11/2026" }), "", "la fecha de consulta no se publica");
 const completeDiligenceItems = filterReferences(all, { diligence: "complete" });
