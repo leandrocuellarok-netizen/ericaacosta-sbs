@@ -9516,8 +9516,9 @@ function publishedOfferText(item, value) {
       try {
         const hostname = new URL(String(raw || "")).hostname.toLocaleLowerCase("en-US").replace(/^www\./, "");
         const root = hostname.split(".")[0];
-        if (hostname.length >= 5) privateValues.push(hostname);
-        if (root && root.length >= 4) privateValues.push(root);
+        const publicInstitutionDomain = /\.(?:gob\.ar|gov\.ar|edu\.ar|org\.ar|gob|gov|edu)$/i.test(hostname);
+        if (!publicInstitutionDomain && hostname.length >= 5) privateValues.push(hostname);
+        if (!publicInstitutionDomain && root && root.length >= 4) privateValues.push(root);
       } catch (error) {
         // An invalid source is not used to derive a redaction token.
       }
