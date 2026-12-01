@@ -10077,7 +10077,7 @@ function hasCoordinates(item) {
     (item.type === "published" ? item.geolocationStatus : "");
   const hasExplicitPrecision = typeof precisionNote === "string" &&
     precisionNote.trim().length >= 20 &&
-    !/^pendiente\\b/i.test(precisionNote.trim());
+    !/^pendiente\b/i.test(precisionNote.trim());
   const latitude = item.lat == null || String(item.lat).trim() === "" ? NaN : Number(item.lat);
   const longitude = item.lng == null || String(item.lng).trim() === "" ? NaN : Number(item.lng);
   let sourceUrl;
