@@ -9808,8 +9808,12 @@ function searchQueryMatches(query,searchable){
   return q.split(" ").filter(Boolean).every(token=>words.some(word=>searchTokenMatchStrength(token,word)>0));
 }
 const referenceSearchIndexCache = new WeakMap();
+const referenceFilterIndexCache = new WeakMap();
 function invalidateReferenceSearchIndex(item){
-  if(item&&typeof item==="object")referenceSearchIndexCache.delete(item);
+  if(item&&typeof item==="object"){
+    referenceSearchIndexCache.delete(item);
+    referenceFilterIndexCache.delete(item);
+  }
 }
 function referenceSearchFields(item){
   if(!item||typeof item!=="object")return [];
@@ -9861,6 +9865,35 @@ function referenceSearchFields(item){
   referenceSearchIndexCache.set(item,fields);
   return fields;
 }
+function referenceFilterTokens(values){
+  return normalizeSearchText(values.filter(value=>value!=null&&String(value).trim()!=="").join(" ")).split(" ").filter(Boolean);
+}
+function referenceFilterIndex(item){
+  if(!item||typeof item!=="object")return {isPublished:false,kind:null,localityTokens:[],activityTokens:[],nextStepTokens:[]};
+  const cached=referenceFilterIndexCache.get(item);
+  if(cached)return cached;
+  const isPublished=item.type==="published";
+  const localityValues=isPublished
+    ? [publishedOfferText(item,item.locality),publishedOfferText(item,item.address),publishedOfferText(item,item.name)]
+    : [item.locality,item.address,item.name];
+  const activityValues=isPublished
+    ? [publishedOfferText(item,item.activity),item.kind,kindLabel[item.kind],publishedOfferText(item,item.recordType),publishedOfferText(item,item.name)]
+    : [item.activity,item.kind,kindLabel[item.kind],item.recordType,item.business];
+  const nextStepValues=isPublished
+    ? (["no-confirmada","pendiente-revalidacion"].includes(availabilityFilterKey(item.availabilityStatus))
+      ? ["revalidar publicacion vigencia precio stock"] : [])
+    : [item.next];
+  const index={
+    isPublished,
+    kind:item.kind,
+    localityTokens:referenceFilterTokens(localityValues),
+    activityTokens:referenceFilterTokens(activityValues),
+    nextStepTokens:referenceFilterTokens(nextStepValues)
+  };
+  referenceFilterIndexCache.set(item,index);
+  return index;
+}
+
 function searchQueryScoreNormalized(normalizedQuery,item,queryTokens){
   if(!normalizedQuery)return 0;
   const tokens=Array.isArray(queryTokens)?queryTokens:normalizedQuery.split(" ").filter(Boolean);
@@ -9887,25 +9920,26 @@ function searchQueryScore(query,item){
   return searchQueryScoreNormalized(normalizeSearchText(query),item);
 }
 const LOCALITY_FILTER_TERMS={moreno:["moreno centro"],paso:["paso del rey"],lareja:["la reja"],alvarez:["francisco alvarez"],trujui:["trujui"],cuartel:["cuartel v"]};
-function containsNormalizedPhrase(value,phrase){
-  const normalizedValue=normalizeSearchText(value);
-  const normalizedPhrase=normalizeSearchText(phrase);
-  return Boolean(normalizedPhrase)&&(" "+normalizedValue+" ").includes(" "+normalizedPhrase+" ");
+function normalizeFilterTermGroups(groups){
+  return Object.fromEntries(Object.entries(groups).map(([key,terms])=>[
+    key,
+    terms.map(term=>normalizeSearchText(term).split(" ").filter(Boolean))
+  ]));
 }
+function containsTokenPhrase(valueTokens,phraseTokens){
+  if(!valueTokens.length||!phraseTokens.length||phraseTokens.length>valueTokens.length)return false;
+  for(let start=0;start<=valueTokens.length-phraseTokens.length;start++){
+    if(phraseTokens.every((token,index)=>valueTokens[start+index]===token))return true;
+  }
+  return false;
+}
+const LOCALITY_FILTER_TOKEN_TERMS=normalizeFilterTermGroups(LOCALITY_FILTER_TERMS);
+const ALL_LOCALITY_FILTER_TOKEN_TERMS=Object.values(LOCALITY_FILTER_TOKEN_TERMS).flat();
+const MORENO_CENTRO_TOKEN_PHRASE=normalizeSearchText("moreno centro").split(" ").filter(Boolean);
 const ACTIVITY_FILTER_TERMS={industrial:["industrial","logistico","logistica","productivo","deposito","pyme","carga","transporte","flota","galpon"],commercial:["comercial","comercio","servicios","gastronomia","oficina","local comercial","estacionamiento"],tourism:["turismo","recreacion","recreativo","naturaleza","quinta","dique","hotel"],land:["terreno","lote","parcela","suelo","fraccion","predio","quinta"],residential:["residencial","vivienda","casa","barrio","loteo","habitacional"],infrastructure:["infraestructura","saneamiento","cloacal","desague","pluvial","vial","parque urbano","equipamiento","urbanizacion","obras"]};
+const ACTIVITY_FILTER_TOKEN_TERMS=normalizeFilterTermGroups(ACTIVITY_FILTER_TERMS);
 const NEXT_STEP_FILTER_TERMS={cadastral:["catastro","nomenclatura","mensura","dominio","titularidad","plancheta","parcela"],planning:["zonificacion","normativa","indicadores","fos","fot","usos","urbanistica","certificado","restricciones"],publication:["publicacion","aviso","vigencia","revalidacion","disponibilidad","stock","precio","fuente","revisar"],contact:["solicitar","pedir","contactar","comunicar","llamar","contacto","documentacion","expediente","telefono","correo","email","anunciante","propietario","vendedor","inmobiliaria"],fieldwork:["identificar","relevar","recorrer","visita","campo","frente","acceso","poligono"],feasibility:["servicios","factibilidad","hidraul","ambient","drenaje","infraestructura","accesos","cota"]};
-function referenceMatchesLocality(item,key){
-  if(key==="all")return true;
-  const isPublished = item && item.type === "published";
-  const locality = normalizeSearchText(isPublished ? publishedOfferText(item, item.locality) : (item && item.locality || ""));
-  const name = normalizeSearchText(isPublished ? publishedOfferText(item, item.name) : (item && item.name || ""));
-  const address = normalizeSearchText(isPublished ? publishedOfferText(item, item.address) : (item && item.address || ""));
-  // A generic source label such as "Moreno" is not precise enough to assert Moreno Centro.
-  const searchable=[locality,address,name].filter(Boolean).join(" ");
-  if(key==="moreno")return containsNormalizedPhrase(searchable,"moreno centro");
-  if(key==="unassigned")return !Object.values(LOCALITY_FILTER_TERMS).some(a=>a.some(x=>containsNormalizedPhrase(searchable,x)));
-  return (LOCALITY_FILTER_TERMS[key]||[]).some(x=>containsNormalizedPhrase(searchable,x));
-}
+const NEXT_STEP_FILTER_TOKEN_TERMS=normalizeFilterTermGroups(NEXT_STEP_FILTER_TERMS);
 const FILTER_TERM_PREFIXES=new Set(["ambient","hidraul"]);
 function normalizedFilterTokenMatches(token,term){
   if(token===term)return true;
@@ -9914,9 +9948,7 @@ function normalizedFilterTokenMatches(token,term){
   if(term.endsWith("s")&&token===term.slice(0,-1))return true;
   return token===term+"s"||token===term+"es";
 }
-function containsNormalizedFilterTerm(value,term){
-  const valueTokens=normalizeSearchText(value).split(" ").filter(Boolean);
-  const termTokens=normalizeSearchText(term).split(" ").filter(Boolean);
+function containsFilterTermTokens(valueTokens,termTokens){
   if(!valueTokens.length||!termTokens.length)return false;
   if(termTokens.length===1)return valueTokens.some(token=>normalizedFilterTokenMatches(token,termTokens[0]));
   for(let start=0;start<=valueTokens.length-termTokens.length;start++){
@@ -9924,27 +9956,26 @@ function containsNormalizedFilterTerm(value,term){
   }
   return false;
 }
+function referenceMatchesLocality(item,key){
+  if(key==="all")return true;
+  const index=referenceFilterIndex(item);
+  // A generic source label such as "Moreno" is not precise enough to assert Moreno Centro.
+  if(key==="moreno")return containsTokenPhrase(index.localityTokens,MORENO_CENTRO_TOKEN_PHRASE);
+  if(key==="unassigned")return !ALL_LOCALITY_FILTER_TOKEN_TERMS.some(terms=>containsTokenPhrase(index.localityTokens,terms));
+  return (LOCALITY_FILTER_TOKEN_TERMS[key]||[]).some(terms=>containsTokenPhrase(index.localityTokens,terms));
+}
 function referenceMatchesActivity(item,key){
   if(key==="all")return true;
   // Classification filters use offer details, never seller identity or contact metadata.
-  const isPublished = item && item.type === "published";
-  const values = isPublished
-    ? [publishedOfferText(item, item.activity), item && item.kind, kindLabel[item && item.kind], publishedOfferText(item, item.recordType), publishedOfferText(item, item.name)]
-    : [item && item.activity, item && item.kind, kindLabel[item && item.kind], item && item.recordType, item && item.business];
-  const t=normalizeSearchText(values.filter(Boolean).join(" "));
-  return Boolean(item&&item.kind===key)||(ACTIVITY_FILTER_TERMS[key]||[]).some(x=>containsNormalizedFilterTerm(t,x));
+  const index=referenceFilterIndex(item);
+  return index.kind===key||(ACTIVITY_FILTER_TOKEN_TERMS[key]||[]).some(terms=>containsFilterTermTokens(index.activityTokens,terms));
 }
 function referenceMatchesNextStep(item,key){
   if(key==="all")return true;
-  const isPublished = item && item.type === "published";
-  const values = isPublished ? [] : [item && item.next];
   // Only unconfirmed or explicitly pending listings receive a generic revalidation action.
   // Seller-specific notes never become searchable next steps.
-  if(isPublished&&["no-confirmada","pendiente-revalidacion"].includes(availabilityFilterKey(item.availabilityStatus))){
-    values.push("revalidar publicacion vigencia precio stock");
-  }
-  const t=normalizeSearchText(values.filter(Boolean).join(" "));
-  return (NEXT_STEP_FILTER_TERMS[key]||[]).some(x=>containsNormalizedFilterTerm(t,x));
+  const index=referenceFilterIndex(item);
+  return (NEXT_STEP_FILTER_TOKEN_TERMS[key]||[]).some(terms=>containsFilterTermTokens(index.nextStepTokens,terms));
 }
 function evidenceMetadata(item){
   if(!item)return {classification:"Sin clasificar",evidenceType:"No clasificada",confidence:"No asignada",sourceDate:"",consultedAt:""};
