@@ -971,6 +971,21 @@ assert.deepEqual(filterReferences([streetAliasFixtures[0]], { query: "Pje. San M
 assert.deepEqual(filterReferences([streetAliasFixtures[1]], { query: "Bv. Rivadavia 200" }).map(item => item.id), ["street-boulevard"], "Bv. se normaliza como Boulevard");
 assert.deepEqual(filterReferences([streetAliasFixtures[2]], { query: "Cno. de la Ribera 300" }).map(item => item.id), ["street-camino"], "Cno. se normaliza como Camino");
 assert.deepEqual(filterReferences([streetAliasFixtures[3]], { query: "RN 7" }).map(item => item.id), ["street-national-route"], "RN seguida de número se normaliza como Ruta Nacional");
+const abbreviatedLamadridIds = filterReferences(all, { query: "Gral. Aráoz de Lamadrid 6702", category: "published" }).map(item => item.id).sort();
+const expandedLamadridIds = filterReferences(all, { query: "General Araoz de Lamadrid 6702", category: "published" }).map(item => item.id).sort();
+assert.ok(abbreviatedLamadridIds.includes("cuartel-v-lote-lamadrid-2737"), "Gral. recupera la publicación real de Aráoz de Lamadrid 6702");
+assert.deepEqual(expandedLamadridIds, abbreviatedLamadridIds, "General y Gral. comparten la misma recuperación de dirección");
+
+const abbreviatedDoctorIds = filterReferences(all, { query: "Dr. Vera 273", category: "published" }).map(item => item.id).sort();
+const expandedDoctorIds = filterReferences(all, { query: "Doctor Vera 273", category: "published" }).map(item => item.id).sort();
+assert.ok(abbreviatedDoctorIds.includes("desarrollo-ibis-iv-273"), "Dr. recupera el emprendimiento real de Vera 273");
+assert.deepEqual(expandedDoctorIds, abbreviatedDoctorIds, "Doctor y Dr. comparten la misma recuperación de dirección");
+
+const abbreviatedKilometerIds = filterReferences(all, { query: "Ruta 5 km 38,2", category: "published" }).map(item => item.id).sort();
+const expandedKilometerIds = filterReferences(all, { query: "Ruta 5 kilometro 38,2", category: "published" }).map(item => item.id).sort();
+assert.ok(abbreviatedKilometerIds.includes("casa-francisco-piovano-3700-2960"), "km recupera la publicación real de Ruta 5 km 38,2");
+assert.deepEqual(expandedKilometerIds, abbreviatedKilometerIds, "kilómetro y km comparten la misma recuperación de ubicación");
+
 
 assert.ok(filterReferences(all, { query: "Ordenanza 7497/26 mensuras títulos imperfectos", category: "opportunity" }).some(item => item.id === "ordenanza-7497-26-titulos-imperfectos"), "el buscador indexa la norma de títulos imperfectos y sus actuaciones parcelarias");
 assert.ok(filterReferences(all, { query: "Ordenanza 7542/26 depósitos 300 m2", category: "opportunity" }).some(item => item.id === "ordenanza-7542-26-habilitaciones-industriales-logistica"), "el buscador indexa habilitaciones, actividad y umbrales de superficie");
