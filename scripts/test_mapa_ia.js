@@ -103,7 +103,8 @@ const coordinateValidationSample = {
   lat: -34.6,
   lng: -58.8,
   coordinateSource: "https://www.openstreetmap.org/node/1",
-  coordinateCheckedAt: "2026-11-27"
+  coordinateCheckedAt: "2026-11-27",
+  coordinatePrecision: "Punto de referencia con fuente cartográfica identificada; no parcelario."
 };
 assert.equal(hasCoordinates(coordinateValidationSample), true, "una coordenada con fuente HTTPS, fecha real y rango válido se acepta");
 for (const [field, value] of [
@@ -115,6 +116,8 @@ for (const [field, value] of [
   ["lng", " "],
   ["lat", "no-es-un-numero"],
   ["coordinateCheckedAt", "2026-02-30"],
+  ["coordinatePrecision", ""],
+  ["coordinatePrecision", "Pendiente de verificación cartográfica."],
   ["coordinateSource", "https://"],
   ["coordinateSource", "http://www.openstreetmap.org/node/1"],
   ["coordinateSource", "https://usuario:clave@www.openstreetmap.org/node/1"]
@@ -125,6 +128,27 @@ for (const [field, value] of [
     "una coordenada con " + field + " inválido no se dibuja ni se exporta como punto: " + String(value)
   );
 }
+const publishedGeorefCoordinate = {
+  type: "published",
+  id: "published-georef-coordinate",
+  lat: -34.6,
+  lng: -58.8,
+  geolocationSource: "https://apis.datos.gob.ar/georef/api/v2.0/direcciones?direccion=Moreno",
+  geolocationCheckedAt: "2026-12-01",
+  geolocationStatus: "Coincidencia inequívoca de dirección obtenida mediante Georef; no parcelaria."
+};
+assert.equal(hasCoordinates(publishedGeorefCoordinate), true, "una respuesta Georef con fuente, fecha y alcance no parcelario explícito se acepta");
+const missingPrecisionReference = {
+  ...coordinateValidationSample,
+  id: "missing-coordinate-precision",
+  coordinatePrecision: ""
+};
+assert.equal(hasCoordinates(missingPrecisionReference), false, "una coordenada sin descripción de precisión no se considera trazable");
+assert.deepEqual(filterReferences([missingPrecisionReference], { geolocation: "unverified" }).map(item => item.id), ["missing-coordinate-precision"], "una referencia sin precisión permanece accesible mediante el filtro de ubicaciones no verificadas");
+assert.equal(filterReferences([missingPrecisionReference], { geolocation: "verified" }).length, 0, "una coordenada sin precisión no entra en el filtro de puntos trazables");
+const missingPrecisionSummary = summarizeVisibleReferences([missingPrecisionReference]);
+assert.equal(missingPrecisionSummary.ids.has("missing-coordinate-precision"), true, "la referencia sin precisión conserva su acceso en el índice");
+assert.equal(missingPrecisionSummary.unlocated, 1, "la referencia sin precisión se contabiliza como ficha sin coordenadas trazables");
 const invalidCoordinateGeoJson = buildGeoJson([{ ...coordinateValidationSample, lat: 91 }]);
 assert.equal(invalidCoordinateGeoJson.features.length, 1, "la referencia inválida se conserva en la exportación");
 assert.equal(invalidCoordinateGeoJson.features[0].geometry, null, "una coordenada fuera de rango conserva geometry:null");
@@ -132,7 +156,7 @@ assert.equal(invalidCoordinateGeoJson.features[0].geometry, null, "una coordenad
 assert.ok(["rp25", "ribera", "roggero", "norte"].every(id => !hasCoordinates(opportunities.find(item => item.id === id))), "los corredores y la hipótesis sin punto cartográfico permanecen sin coordenadas");
 
 const renderSummaryFixtures = [
-  { type: "locality", id: "located-locality", name: "Moreno Centro", lat: -34.6397, lng: -58.7898, coordinateSource: "https://www.openstreetmap.org/node/1215663604", coordinateCheckedAt: "2026-11-27" },
+  { type: "locality", id: "located-locality", name: "Moreno Centro", lat: -34.6397, lng: -58.7898, coordinateSource: "https://www.openstreetmap.org/node/1215663604", coordinateCheckedAt: "2026-11-27", coordinatePrecision: "Nodo OSM de localidad; no identifica una parcela ni una dirección particular." },
   { type: "opportunity", id: "unlocated-context", name: "RP25", stage: "documented" },
   { type: "opportunity", id: "unlocated-hypothesis", name: "Prospección norte", stage: "hypothesis" },
   { type: "published", id: "unlocated-publication", name: "Lote publicado" }
