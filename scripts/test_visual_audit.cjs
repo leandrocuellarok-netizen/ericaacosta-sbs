@@ -634,6 +634,17 @@ await page.locator("#reset-map").click();
       if (await page.locator(".maplibregl-canvas").count()) check(await page.locator("#map-touch-controls").isVisible(), "mapa-ia: los controles táctiles permanecen visibles al liberar el mapa en móvil");
       await page.locator("#map-panel-toggle").click();
       check(await page.locator("#search").isVisible() && await page.locator(".map-navigation-help").isVisible(), "mapa-ia: reabrir el panel restaura buscador e instrucciones en móvil");
+      const expandedMobilePanelBox = await page.locator(".map-sidebar").boundingBox();
+      const expandedMobilePanelScroll = await page.locator(".map-sidebar").evaluate(element => ({
+        overflowY: getComputedStyle(element).overflowY,
+        scrollHeight: element.scrollHeight,
+        clientHeight: element.clientHeight
+      }));
+      check(expandedMobilePanelScroll.overflowY === "auto" && expandedMobilePanelScroll.scrollHeight > expandedMobilePanelScroll.clientHeight, "mapa-ia: el contenido del panel expandido se desplaza dentro de sus límites en móvil");
+      const mobileTouchControls = page.locator("#map-touch-controls");
+      check(await mobileTouchControls.isVisible(), "mapa-ia: los controles táctiles siguen visibles con el panel abierto en móvil");
+      const mobileTouchControlsBox = await mobileTouchControls.boundingBox();
+      check(Boolean(expandedMobilePanelBox && mobileTouchControlsBox && expandedMobilePanelBox.y + expandedMobilePanelBox.height <= mobileTouchControlsBox.y + 2), "mapa-ia: los controles táctiles no cubren el contenido del panel móvil");
       check(await page.locator(".map-navigation-help").isVisible(), "mapa-ia: las instrucciones de uso siguen visibles en móvil");
       check(await page.locator(".map-legend").isVisible(), "mapa-ia: la leyenda sigue visible en móvil");
       await page.locator("#open-advanced-filters").click();
