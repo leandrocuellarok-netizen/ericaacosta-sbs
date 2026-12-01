@@ -409,7 +409,7 @@ async function auditRoute(browser, route) {
       await page.locator("#geolocation-filter").selectOption("unverified");
       await page.locator("#apply-advanced-filters").click();
       await page.locator("#scope-filter").selectOption("territorial");
-      await page.locator("#search").fill("RP25");
+      await page.locator("#search").fill("RP25 Darwin Passaponti");
       await page.waitForFunction(() => document.getElementById("search-results-status")?.textContent.startsWith("1 coincidencia:"), null, { timeout: 5000 });
       const unlocatedTerritorialCard = page.locator('#opportunity-list [data-map-item="rp25"]');
       await unlocatedTerritorialCard.waitFor({ state: "attached", timeout: 5000 });
