@@ -455,7 +455,12 @@ async function auditRoute(browser, route) {
       if (!(await sourceSurfaceCard.evaluate(element => element.open))) await sourceSurfaceCard.locator("summary").click();
       check((await sourceSurfaceCard.innerText()).includes("400.000 m²"), "mapa-ia: la búsqueda compuesta cruza fuente pública y superficie documentada");
       const sourceSurfaceMatchFields = await sourceSurfaceCard.locator(".map-search-match-fields").innerText();
-      check(sourceSurfaceMatchFields.includes("Fuente / fecha") && sourceSurfaceMatchFields.includes("Precio / superficie"), "mapa-ia: la ficha explica las coincidencias por fuente y superficie");
+      check(sourceSurfaceMatchFields.includes("Fuente / fecha") && sourceSurfaceMatchFields.includes("Evidencia"), "mapa-ia: la ficha distingue la URL de origen de la superficie mencionada dentro de la evidencia");
+      await searchFor("gob.ar", "opportunity");
+      await page.locator('#opportunity-list [data-map-item="base-aerea-moreno-norte"]').waitFor({ state: "attached", timeout: 5000 });
+      const sourceOnlyCard = page.locator('#opportunity-list [data-map-item="base-aerea-moreno-norte"]');
+      if (!(await sourceOnlyCard.evaluate(element => element.open))) await sourceOnlyCard.locator("summary").click();
+      check((await sourceOnlyCard.locator(".map-search-match-fields").innerText()).includes("Fuente / fecha"), "mapa-ia: una búsqueda por el dominio institucional explica la coincidencia en fuente");
 
       await searchFor("solicitar planos", "opportunity");
       await page.locator('#opportunity-list [data-map-item="base-aerea-moreno-norte"]').waitFor({ state: "attached", timeout: 5000 });

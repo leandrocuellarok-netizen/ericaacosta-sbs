@@ -957,6 +957,9 @@ assert.deepEqual(rp25SearchMatchFields, ["Identificación / ubicación", "Eviden
 const sumioSearchMatchFields = searchMatchFieldLabels("Derqui 5890 338 m²", publishedProperties.find(item => item.id === "sumio-lote-338"));
 assert.deepEqual(sumioSearchMatchFields, ["Identificación / ubicación", "Precio / superficie"], "la publicación real explica por separado la coincidencia de dirección y superficie");
 assert.deepEqual(searchMatchFieldLabels("Pablo Aquino", publishedProperties.find(item => item.id === "sumio-lote-338")), [], "la explicación de coincidencias tampoco revela la identidad del oferente");
+const baseAereaReference = opportunities.find(item => item.id === "base-aerea-moreno-norte");
+assert.deepEqual(searchMatchFieldLabels("gob.ar", baseAereaReference), ["Fuente / fecha"], "un dominio institucional se identifica como coincidencia de fuente y no como evidencia narrativa");
+assert.ok(filterReferences(all, { query: "gob.ar", category: "opportunity" }).some(item => item.id === "base-aerea-moreno-norte"), "el buscador recupera una referencia real por tokens exclusivos del dominio de su fuente");
 assert.deepEqual(searchMatchFieldLabels("", opportunities.find(item => item.id === "rp25")), [], "sin consulta textual no se muestran explicaciones de coincidencia");
 const pendingPublishedReference = all.find(item => item.id === "sumio-lote-338");
 const inactivePublishedReference = all.find(item => item.id === "sumio-lote-450");
