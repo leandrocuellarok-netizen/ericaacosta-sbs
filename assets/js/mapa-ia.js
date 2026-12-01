@@ -12083,8 +12083,8 @@ function initMapPage(doc) {
     exportButton.disabled = shown.length === 0;
     geoJsonExportButton.disabled = shown.length === 0;
     dossierExportButton.disabled = shown.length === 0;
-    reviewExportButton.disabled = !shown.some(item => item.type === "opportunity");
-    if (selectedReferenceId && !shown.some(item => item.id === selectedReferenceId)) {
+    reviewExportButton.disabled = summary.opportunities.length === 0;
+    if (selectedReferenceId && !summary.ids.has(selectedReferenceId)) {
       selectedReferenceId = null;
       updateShareUrl(null);
       markers.forEach(marker => marker.getElement().classList.remove("is-selected"));
