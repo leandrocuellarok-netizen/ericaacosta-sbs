@@ -2064,3 +2064,42 @@ body > noscript {
     overflow-y: auto;
   }
 }
+
+
+/* Explicación de recuperación: muestra qué campos aportaron términos a cada resultado. */
+.map-search-match-fields {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 7px 10px;
+  margin: 0 0 13px;
+  color: #62645c;
+  font: 10px/1.55 var(--sans);
+}
+.map-search-match-fields > strong {
+  flex: 0 0 auto;
+  padding-top: 4px;
+  color: #454a42;
+  font-weight: 600;
+}
+.map-search-match-chips {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.map-search-match-chips > span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 25px;
+  padding: 4px 7px;
+  border: 1px solid #d1cec2;
+  background: rgba(232, 229, 217, .48);
+  color: #55594f;
+  font: 600 9px/1.35 var(--sans);
+}
+@media (max-width: 760px) {
+  .map-search-match-fields { gap: 6px 8px; margin-bottom: 12px; }
+  .map-search-match-fields > strong { width: 100%; }
+  .map-search-match-chips > span { min-height: 27px; }
+}
