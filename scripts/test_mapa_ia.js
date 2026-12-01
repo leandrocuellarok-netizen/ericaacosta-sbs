@@ -811,7 +811,7 @@ assert.ok(withoutCoordinates.every(item => !hasCoordinates(item)), "el filtro si
 assert.equal(withCoordinates.length + withoutCoordinates.length, all.length, "los dos estados de geolocalización particionan el inventario sin perder fichas");
 assert.ok(withoutCoordinates.some(item => item.id === "rp25"), "RP25 sigue accesible en el índice aunque no tenga punto cartográfico");
 assert.ok(withoutCoordinates.some(item => item.type === "published"), "las publicaciones sin geolocalización siguen accesibles en el índice");
-assert.deepEqual(filterReferences(all, { query: "RP25", category: "opportunity", evidence: "documented", geolocation: "unverified" }).map(item => item.id), ["rp25"], "la geolocalización se intersecta con texto, tipo y evidencia");
+assert.deepEqual(filterReferences(all, { query: "RP25 Darwin Passaponti", category: "opportunity", evidence: "documented", geolocation: "unverified" }).map(item => item.id), ["rp25"], "la geolocalización se intersecta con texto, tipo y evidencia");
 assert.ok(filterReferences(all, { query: "Derqui 5890", category: "published", geolocation: "unverified" }).some(item => item.id === "sumio-lote-338"), "una publicación sin coordenadas se recupera al combinar dirección, capa publicada y ausencia de punto");
 assert.equal(filterReferences(all, { geolocation: "unknown" }).length, all.length, "un valor de geolocalización desconocido no excluye fichas");
 
