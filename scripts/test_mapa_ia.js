@@ -144,6 +144,16 @@ assert.deepEqual(renderSummary.published.map(item => item.id), ["unlocated-publi
 assert.deepEqual([...renderSummary.ids], renderSummaryFixtures.map(item => item.id), "el conjunto de IDs permite sincronizar marcadores sin búsquedas anidadas");
 assert.deepEqual(renderSummary.counts, { localities: 1, documented: 1, hypotheses: 1, published: 1, total: 4 }, "el resumen conserva los recuentos por tipo y evidencia");
 assert.equal(renderSummary.unlocated, 3, "las referencias sin coordenadas se cuentan sin excluirlas del índice");
+const fullRenderSummary = summarizeVisibleReferences(all, { includeUnlocated: false });
+assert.deepEqual(fullRenderSummary.counts, countInventory(all), "el resumen de render conserva exactamente los recuentos del inventario real");
+assert.equal(fullRenderSummary.ids.size, all.length, "cada ficha del inventario tiene un ID utilizable para sincronizar marcadores");
+const unfilteredCoordinateGuard = new Proxy({ type: "opportunity", id: "unfiltered-coordinate-guard", stage: "documented" }, {
+  get(target, property, receiver) {
+    if (["coordinateSource", "geolocationSource", "coordinateCheckedAt", "geolocationCheckedAt", "lat", "lng"].includes(property)) throw new Error("no debe validar coordenadas en la vista inicial sin filtros");
+    return Reflect.get(target, property, receiver);
+  }
+});
+assert.equal(summarizeVisibleReferences([unfilteredCoordinateGuard], { includeUnlocated: false }).counts.total, 1, "la vista inicial evita validar coordenadas cuando no necesita el recuento de fichas sin punto");
 assert.ok(source.includes("const summary = summarizeVisibleReferences(shown)") && source.includes("summary.ids.has(id)") && !source.includes("const shouldShow = shown.some(item => item.id === id)"), "la renderización usa un conjunto de IDs en lugar de recorrer resultados por cada marcador");
 assert.ok(opportunities.find(item => item.id === "norte").stage === "hypothesis" && !hasCoordinates(opportunities.find(item => item.id === "norte")), "la hipótesis agregada no recibe un marcador geográfico ficticio");
 assert.ok(source.includes("geolocationSource") && source.includes("geolocationCheckedAt") && source.includes("coordinateSourceLink"), "la georreferencia dinámica también conserva fuente y fecha");
