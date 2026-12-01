@@ -10069,16 +10069,33 @@ function csvCell(value) {
   return '"' + safe.replace(/"/g, '""') + '"';
 }
 
+function hasExplicitCoordinatePrecision(value) {
+  const note = typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
+  if (!note || /\b(?:pendiente|sin\s+(?:confirmar|verificar|precisar|validar)|no\s+(?:exacta|precisa|verificada|confirmada|identificada|individualizada)|por\s+determinar|desconocida|indeterminada)\b/i.test(note)) {
+    return false;
+  }
+  const scopePatterns = [
+    /\bnodo\b.{0,60}\b(?:osm|localidad)\b/i,
+    /\bpin\b.{0,60}\b(?:referencia|operador|cartogr[aá]fic[oa])\b/i,
+    /\bpunto\b.{0,60}\b(?:referencia|acceso|cartogr[aá]fic[oa]|orientativ[oa]|aproximad[oa])\b/i,
+    /\b(?:coincidencia|resultado)\b.{0,80}\b(?:direcci[oó]n|georef)\b/i,
+    /\bdirecci[oó]n\b.{0,60}\b(?:georef|validada|verificada|exacta|precisa|orientativa|aproximada)\b/i,
+    /\b(?:parcela|lote)\b.{0,60}\b(?:catastral|individualizad[oa]|identificad[oa]|georreferenciad[oa])\b/i,
+    /\breferencia\s+(?:cartogr[aá]fica|de\s+localidad|de\s+acceso)\b/i,
+    /\bubicaci[oó]n\s+(?:orientativa|aproximada|de\s+referencia|de\s+acceso)\b/i,
+    /\bcoordenada\b.{0,60}\b(?:localidad|referencia|acceso|georef|osm|municipal|aproximada|orientativa|parcela)\b/i,
+    /\b(?:acceso|entrada)\b.{0,60}\b(?:identificad[oa]|georreferenciad[oa]|verificad[oa]|publicad[oa])\b/i
+  ];
+  return scopePatterns.some(pattern => pattern.test(note));
+}
+
 function hasCoordinates(item) {
   if (!item || typeof item !== "object") return false;
   const source = item.coordinateSource || item.geolocationSource;
   const checkedAt = item.coordinateCheckedAt || item.geolocationCheckedAt;
   const precisionNote = item.coordinatePrecision || item.geolocationPrecision ||
     (item.type === "published" ? item.geolocationStatus : "");
-  const hasExplicitPrecision = typeof precisionNote === "string" &&
-    precisionNote.trim().length > 0 &&
-    !/^pendiente\b/i.test(precisionNote.trim()) &&
-    /\b(?:parcela|parcelari[oa]|direcci[oó]n|localidad|referencia|punto|lote|acceso|ubicaci[oó]n|georef|osm)\b/i.test(precisionNote);
+  const hasExplicitPrecision = hasExplicitCoordinatePrecision(precisionNote);
   const latitude = item.lat == null || String(item.lat).trim() === "" ? NaN : Number(item.lat);
   const longitude = item.lng == null || String(item.lng).trim() === "" ? NaN : Number(item.lng);
   let sourceUrl;
