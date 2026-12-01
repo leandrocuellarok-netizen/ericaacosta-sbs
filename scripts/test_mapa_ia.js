@@ -66,6 +66,7 @@ assert.ok(!source.includes('addLine("Anunciante:"') && !source.includes('addLine
 assert.ok(!source.includes('addDetail("Inmobiliaria / desarrolladora:"') && !source.includes('addDetail("Contacto público:"'), "las fichas laterales no muestran inmobiliarias ni contactos");
 assert.ok(!source.includes("publicChannels.phones") && !source.includes("publicChannels.emails"), "las fichas no crean enlaces telefónicos ni de correo de anunciantes");
 assert.ok(!source.includes('sourceLink.textContent = "Abrir aviso original ↗"'), "las fichas de oportunidades no exponen enlaces directos a avisos");
+assert.ok(!source.includes('sourceLink.textContent = "Abrir fuente compartida ↗"') && !source.includes("sourceLink.href = url;"), "la revisión de duplicados no expone URLs de avisos");
 for (const state of ["no-confirmada", "pendiente-revalidacion", "no-vigente"]) {
   assert.ok(mapPage.includes('option value="' + state + '"'), "el filtro ofrece el estado " + state);
 }
