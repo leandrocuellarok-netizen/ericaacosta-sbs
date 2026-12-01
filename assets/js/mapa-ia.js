@@ -10071,7 +10071,8 @@ function hasCoordinates(item) {
   );
 }
 
-function summarizeVisibleReferences(items) {
+function summarizeVisibleReferences(items, options) {
+  const includeUnlocated = !options || options.includeUnlocated !== false;
   const summary = {
     ids: new Set(),
     localities: [],
@@ -10096,7 +10097,7 @@ function summarizeVisibleReferences(items) {
       summary.published.push(item);
       summary.counts.published += 1;
     }
-    if (!hasCoordinates(item)) summary.unlocated += 1;
+    if (includeUnlocated && !hasCoordinates(item)) summary.unlocated += 1;
   });
   return summary;
 }
@@ -12061,9 +12062,9 @@ function initMapPage(doc) {
       diligence: diligenceInput.value
     });
     visibleItems = shown;
-    const summary = summarizeVisibleReferences(shown);
+    const noActiveFilters = !searchInput.value.trim() && categoryInput.value === "all" && kindInput.value === "all" && localityInput.value === "all" && activityInput.value === "all" && nextStepInput.value === "all" && evidenceInput.value === "all" && availabilityInput.value === "all" && diligenceInput.value === "all";
+    const summary = summarizeVisibleReferences(shown, { includeUnlocated: !noActiveFilters });
     if (searchResultsStatus) {
-      const noActiveFilters = !searchInput.value.trim() && categoryInput.value === "all" && kindInput.value === "all" && localityInput.value === "all" && activityInput.value === "all" && nextStepInput.value === "all" && evidenceInput.value === "all" && availabilityInput.value === "all" && diligenceInput.value === "all";
       if (noActiveFilters) {
         searchResultsStatus.textContent = all.length + " referencias cargadas. Buscá localidad, calle, actividad, evidencia, fuente, superficie o próximo paso. Las fichas sin coordenadas siguen en el índice.";
       } else if (shown.length) {
