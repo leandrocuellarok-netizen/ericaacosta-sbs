@@ -407,7 +407,11 @@ async function auditRoute(browser, route) {
       await page.locator('#published-list [data-map-item="sumio-lote-338"]').waitFor({ state: "attached", timeout: 5000 });
       const streetCard = page.locator('#published-list [data-map-item="sumio-lote-338"]');
       if (!(await streetCard.evaluate(element => element.open))) await streetCard.locator("summary").click();
-      check((await streetCard.innerText()).includes("Av. Derqui 5890"), "mapa-ia: la búsqueda encuentra una calle y dirección publicadas");
+      const streetCardText = await streetCard.innerText();
+      check(streetCardText.includes("Av. Derqui 5890"), "mapa-ia: la búsqueda encuentra una calle y dirección publicadas");
+      check(!/Pablo Aquino|inmobiliaria|anunciante|7001-7411|ventas@/i.test(streetCardText), "mapa-ia: la ficha publicada muestra el activo sin identidad ni datos del oferente");
+      check(!/https?:\/\/|revisión de fuente|última consulta registrada|fecha de georreferencia/i.test(streetCardText), "mapa-ia: la ficha no muestra URL ni fecha de consulta");
+      check(await streetCard.locator('a[href^="tel:"], a[href^="mailto:"], a[href*="pabloaquinoinmobiliaria.com.ar"]').count() === 0, "mapa-ia: la ficha no crea enlaces de contacto ni al aviso original");
 
       await searchFor("338 m²", "published");
       await page.locator('#published-list [data-map-item="sumio-lote-338"]').waitFor({ state: "attached", timeout: 5000 });
@@ -611,7 +615,18 @@ await page.locator("#reset-map").click();
       check(await selectedThesisCard.evaluate(element => element.open && element.classList.contains("is-active")), "mapa-ia: seleccionar una ficha lateral sincroniza la referencia activa");
 
       await page.setViewportSize({ width: 390, height: 844 });
+      await page.locator("#reset-map").click();
+      await searchFor("Derqui 5890", "published");
+      const mobileOpportunityCard = page.locator('#published-list [data-map-item="sumio-lote-338"]');
+      await mobileOpportunityCard.waitFor({ state: "attached", timeout: 5000 });
+      if (!(await mobileOpportunityCard.evaluate(element => element.open))) await mobileOpportunityCard.locator("summary").click();
+      const mobileOpportunityText = await mobileOpportunityCard.innerText();
+      check(!/Pablo Aquino|inmobiliaria|anunciante|7001-7411|ventas@/i.test(mobileOpportunityText), "mapa-ia: la ficha móvil muestra la oportunidad sin datos del oferente");
+      check(!/https?:\/\/|revisión de fuente|última consulta registrada|fecha de georreferencia/i.test(mobileOpportunityText), "mapa-ia: la ficha móvil no muestra URL ni fecha de consulta");
+      check(await mobileOpportunityCard.locator('a[href^="tel:"], a[href^="mailto:"], a[href*="pabloaquinoinmobiliaria.com.ar"]').count() === 0, "mapa-ia: la ficha móvil no crea enlaces de contacto ni al aviso original");
       check(await page.locator(".map-sidebar").isVisible(), "mapa-ia: el panel lateral permanece disponible en móvil");
+      await searchFor("SIBOM 7443/25", "opportunity");
+      if (!(await selectedThesisCard.evaluate(element => element.open))) await selectedThesisCard.locator("summary").click();
       await page.locator("#map-panel-toggle").click();
       check(await page.locator("#map-panel-toggle").getAttribute("aria-expanded") === "false", "mapa-ia: el panel puede contraerse desde una pantalla móvil");
       const collapsedMobilePanel = await page.locator(".map-sidebar").boundingBox();
@@ -661,23 +676,19 @@ await page.locator("#reset-map").click();
       check(contactMessage.includes("RP25") && contactMessage.includes("rp25"), "mapa-ia: el enlace de WhatsApp conserva la referencia seleccionada");
 
 
-      const contactChannelsPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
-      await contactChannelsPage.goto(BASE_URL + "/mapa-ia/?ref=desarrollo-pir25-ruta25-donbosco", { waitUntil: "domcontentloaded" });
-      const contactChannelsCard = contactChannelsPage.locator('#published-list [data-map-item="desarrollo-pir25-ruta25-donbosco"]');
-      await contactChannelsCard.waitFor({ state: "attached", timeout: 5000 });
-      const publicPhoneHrefs = await contactChannelsCard.locator(".map-public-contact-phone").evaluateAll(links => links.map(link => link.getAttribute("href")));
-      const publicEmailHrefs = await contactChannelsCard.locator(".map-public-contact-email").evaluateAll(links => links.map(link => link.getAttribute("href")));
-      check(publicPhoneHrefs.includes("tel:+541176004000") && publicPhoneHrefs.includes("tel:+5491171877878"), "mapa-ia: los dos teléfonos completos publicados quedan disponibles para llamar");
-      check(publicEmailHrefs.includes("mailto:inmobiliaria@torrespropiedades.info"), "mapa-ia: el email público queda disponible como enlace mailto");
-      check(await contactChannelsCard.locator(".map-public-contact-link").first().isVisible(), "mapa-ia: los canales de contacto directos son visibles en móvil");
-      await contactChannelsPage.close();
-
-      const partialChannelsPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
-      await partialChannelsPage.goto(BASE_URL + "/mapa-ia/?ref=terreno-guemes-victorica-2820", { waitUntil: "domcontentloaded" });
-      const partialChannelsCard = partialChannelsPage.locator('#published-list [data-map-item="terreno-guemes-victorica-2820"]');
-      await partialChannelsCard.waitFor({ state: "attached", timeout: 5000 });
-      check(await partialChannelsCard.locator(".map-public-contact-phone").count() === 0, "mapa-ia: un teléfono parcial no genera un enlace de llamada");
-      await partialChannelsPage.close();
+      const offerOnlyPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      await offerOnlyPage.goto(BASE_URL + "/mapa-ia/?ref=desarrollo-pir25-ruta25-donbosco", { waitUntil: "domcontentloaded" });
+      const offerOnlyCard = offerOnlyPage.locator('#published-list [data-map-item="desarrollo-pir25-ruta25-donbosco"]');
+      await offerOnlyCard.waitFor({ state: "attached", timeout: 5000 });
+      if (!(await offerOnlyCard.evaluate(element => element.open))) await offerOnlyCard.locator("summary").click();
+      const offerOnlyText = await offerOnlyCard.innerText();
+      check(!/Torres Propiedades|inmobiliaria|anunciante|inmobiliaria@|7600-4000|7187-7878/i.test(offerOnlyText), "mapa-ia: la ficha móvil muestra el activo sin inmobiliaria ni contacto");
+      check(!/https?:\/\/|fecha de consulta|revisión de fuente|última consulta registrada/i.test(offerOnlyText), "mapa-ia: la ficha móvil omite URL y fecha de consulta");
+      check(await offerOnlyCard.locator('.map-public-contact-link, a[href^="tel:"], a[href^="mailto:"]').count() === 0, "mapa-ia: la ficha móvil no ofrece teléfonos ni correos de terceros");
+      const externalListingLinks = await offerOnlyCard.locator("a").evaluateAll(links => links.filter(link => new URL(link.href).origin !== window.location.origin).length);
+      check(externalListingLinks === 0, "mapa-ia: la ficha móvil no enlaza a avisos externos");
+      check(/USD|m²/.test(offerOnlyText), "mapa-ia: la ficha móvil conserva precio o superficie de la oportunidad");
+      await offerOnlyPage.close();
 
       const deepReferenceId = mapInventory.filter(item => item.type === "published").at(-1).id;
       const deepReferencePage = await browser.newPage({ viewport: { width: 390, height: 844 } });

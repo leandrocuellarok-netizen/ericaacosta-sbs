@@ -7,7 +7,7 @@ const modulePath = path.join(__dirname, "../assets/js/mapa-ia.js");
 const source = fs.readFileSync(modulePath, "utf8");
 const stylePath = path.join(__dirname, "../assets/css/mapa-ia.css");
 const styles = fs.readFileSync(stylePath, "utf8");
-const { localities, opportunities, publishedProperties, all, countInventory, filterReferences, invalidateReferenceSearchIndex, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches, resolvePublishedGeoreferences, resolvePublishedGeoreferencesCached, GEOREF_CACHE_KEY, GEOREF_CACHE_TTL_MS, GEOREF_MAX_CONCURRENCY, buildTerritorialBrief, buildTerritorialBriefHtml, MAX_TERRITORIAL_DOSSIER_REFERENCES, buildTerritorialDossier, buildTerritorialDossierDiagram, buildTerritorialDossierHtml, getSharedReferenceId, referenceContactLabel, normalizeMapViewState, parseMapViewState, buildMapViewUrl, mapScopeFromFilters, mapFiltersFromScope, buildReferenceUrl, buildOpportunityContactUrl, availabilityFilterKey, formatSourceReviewDate, publishedDiligenceSummary, publishedContactChannels, collectPotentialDuplicatePairs, paginatePublishedCards, PUBLISHED_CARD_PAGE_SIZE, shouldFitMunicipalBounds, prefersReducedMotion, reviewTasks, REVIEW_STORAGE_KEY, normalizeReviewState, readReviewState, writeReviewState, clearReviewState, updateReviewState, getReviewSummary, buildReviewExport, parseReviewImport, mergeReviewStates, isValidReviewDate, LEGACY_REVIEW_STORAGE_KEY } = require(modulePath);
+const { localities, opportunities, publishedProperties, all, countInventory, filterReferences, invalidateReferenceSearchIndex, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches, resolvePublishedGeoreferences, resolvePublishedGeoreferencesCached, GEOREF_CACHE_KEY, GEOREF_CACHE_TTL_MS, GEOREF_MAX_CONCURRENCY, buildTerritorialBrief, buildTerritorialBriefHtml, MAX_TERRITORIAL_DOSSIER_REFERENCES, buildTerritorialDossier, buildTerritorialDossierDiagram, buildTerritorialDossierHtml, getSharedReferenceId, referenceContactLabel, normalizeMapViewState, parseMapViewState, buildMapViewUrl, mapScopeFromFilters, mapFiltersFromScope, buildReferenceUrl, buildOpportunityContactUrl, availabilityFilterKey, formatSourceReviewDate, publishedDiligenceSummary, publishedOfferText, publishedPublicationDate, collectPotentialDuplicatePairs, paginatePublishedCards, PUBLISHED_CARD_PAGE_SIZE, shouldFitMunicipalBounds, prefersReducedMotion, reviewTasks, REVIEW_STORAGE_KEY, normalizeReviewState, readReviewState, writeReviewState, clearReviewState, updateReviewState, getReviewSummary, buildReviewExport, parseReviewImport, mergeReviewStates, isValidReviewDate, LEGACY_REVIEW_STORAGE_KEY } = require(modulePath);
 assert.ok(source.indexOf("mapElement.replaceChildren();") < source.indexOf("new maplibregl.Map("), "el contenedor se vacía antes de crear el mapa");
 assert.ok(source.includes("maplibregl.Marker"), "los puntos usan marcadores MapLibre");
 assert.ok(source.includes("https://tile.openstreetmap.org/{z}/{x}/{y}.png"), "la capa base usa teselas OSM");
@@ -59,7 +59,14 @@ assert.ok(mapPage.includes('id="availability-filter"'), "el atlas permite filtra
 assert.ok(mapPage.includes('id="diligence-filter"'), "el atlas permite filtrar la presencia de datos de prospección");
 assert.ok(mapPage.includes('id="duplicate-review-disclosure"') && mapPage.includes('id="duplicate-review-summary"') && mapPage.includes('id="duplicate-review-list"'), "el atlas ofrece una bandeja accesible para revisar posibles duplicados");
 assert.ok(mapPage.includes("no duplicados confirmados") && mapPage.includes("no se fusiona ni elimina ninguna publicación"), "la bandeja explica que las coincidencias requieren revisión humana y no fusiona fichas");
-assert.ok(mapPage.includes("El recuento mide la presencia de siete campos"), "el filtro aclara que la integridad no equivale a verificación");
+assert.ok(mapPage.includes("El recuento mide la presencia de cinco campos descriptivos"), "el filtro mide solo datos descriptivos de la oportunidad, no datos del oferente");
+assert.ok(mapPage.includes("No se muestran inmobiliarias, anunciantes, contactos ni enlaces directos a los avisos"), "la interfaz declara el criterio de publicación centrado en el activo");
+assert.ok(!mapPage.includes("contacto público") && !mapPage.includes("enlace original"), "la introducción de oportunidades no promete exponer contactos ni enlaces de avisos");
+assert.ok(!source.includes('addLine("Anunciante:"') && !source.includes('addLine("Contacto público:"'), "los popups de publicaciones no muestran oferentes ni contactos");
+assert.ok(!source.includes('addDetail("Inmobiliaria / desarrolladora:"') && !source.includes('addDetail("Contacto público:"'), "las fichas laterales no muestran inmobiliarias ni contactos");
+assert.ok(!source.includes("publicChannels.phones") && !source.includes("publicChannels.emails"), "las fichas no crean enlaces telefónicos ni de correo de anunciantes");
+assert.ok(!source.includes('sourceLink.textContent = "Abrir aviso original ↗"'), "las fichas de oportunidades no exponen enlaces directos a avisos");
+assert.ok(!source.includes('sourceLink.textContent = "Abrir fuente compartida ↗"') && !source.includes("sourceLink.href = url;"), "la revisión de duplicados no expone URLs de avisos");
 for (const state of ["no-confirmada", "pendiente-revalidacion", "no-vigente"]) {
   assert.ok(mapPage.includes('option value="' + state + '"'), "el filtro ofrece el estado " + state);
 }
@@ -149,56 +156,53 @@ assert.equal(pairHasIds(duplicateReviewSample.pairs, "lot-10", "lot-11"), false,
 assert.equal(publishedProperties.length, initialInventoryCounts.published, "la bandeja de revisión no fusiona ni elimina publicaciones");
 
 const completeDiligenceSample = publishedDiligenceSummary({
-  type: "published", source: "https://example.org/aviso", lastCheckedAt: "2026-11-27",
-  price: "USD 85.000", landSurfaceM2: 320, agency: "Inmobiliaria de prueba",
-  contact: "Formulario público", address: "Av. de prueba 100", locality: "Moreno"
+  type: "published", recordType: "Terreno individual", name: "Lote de prueba",
+  price: "USD 85.000", landSurfaceM2: 320, observations: "Lote con servicios y financiación publicada.",
+  address: "Av. de prueba 100", locality: "Moreno",
+  agency: "Inmobiliaria de prueba", contact: "Formulario público"
 });
-assert.deepEqual(completeDiligenceSample, { reported: 7, total: 7, missing: [], complete: true });
+assert.deepEqual(completeDiligenceSample, { reported: 5, total: 5, missing: [], complete: true }, "la ficha descriptiva no depende de datos del oferente ni del contacto");
 const incompleteDiligenceSample = publishedDiligenceSummary({
-  type: "published", source: "https://example.org/aviso", lastCheckedAt: "2026-11-27",
-  price: "", surfaceNote: "", agency: "Inmobiliaria de prueba", contact: "",
+  type: "published", recordType: "Terreno individual", name: "Lote de prueba",
+  price: "", surfaceNote: "", observations: "",
   address: "Av. de prueba 100", locality: "Moreno"
 });
-assert.deepEqual(incompleteDiligenceSample.missing, ["Referencia de precio", "Superficie", "Referencia de contacto"]);
+assert.deepEqual(incompleteDiligenceSample.missing, ["Precio publicado", "Superficie", "Características de la oferta"]);
 const placeholderDiligenceSample = publishedDiligenceSummary({
-  type: "published", source: "https://example.org/aviso", lastCheckedAt: "2026-11-27",
-  price: "A consultar", surfaceNote: "La ficha no informa superficie cubierta",
+  type: "published", recordType: "Terreno individual", name: "Lote de prueba",
+  price: "A consultar", surfaceNote: "La ficha no informa superficie cubierta", observations: "",
+  address: "Av. de prueba 100", locality: "Moreno",
   agency: "Publicación en Zonaprop; inmobiliaria y corredor no visibles en ficha consultada.",
-  contact: "No visible en la ficha indexada", address: "Av. de prueba 100", locality: "Moreno"
+  contact: "No visible en la ficha indexada"
 });
-assert.deepEqual(placeholderDiligenceSample.missing, ["Referencia de precio", "Superficie", "Anunciante", "Referencia de contacto"]);
-const portalContactDiligenceSample = publishedDiligenceSummary({
-  type: "published", source: "https://example.org/aviso", lastCheckedAt: "2026-11-27",
-  price: "USD 33.000", landSurfaceM2: 325, agency: "Inmobiliaria de prueba",
-  contact: "Formulario Zonaprop; teléfono no visible", address: "Av. de prueba 100", locality: "Moreno"
-});
-assert.equal(portalContactDiligenceSample.missing.includes("Referencia de contacto"), false, "un formulario público sí es un canal de contacto aunque el teléfono no aparezca");
-
-const publicChannelsSample = publishedContactChannels({
-  contact: "Municipio: Impacto Inmobiliaria, +54 11 7600 4000. Torres Propiedades: +54 9 11 7187-7878 · inmobiliaria@torrespropiedades.info."
-});
-assert.deepEqual(publicChannelsSample, {
-  phones: [
-    { value: "+54 11 7600 4000", href: "tel:+541176004000" },
-    { value: "+54 9 11 7187-7878", href: "tel:+5491171877878" }
-  ],
-  emails: [
-    { value: "inmobiliaria@torrespropiedades.info", href: "mailto:inmobiliaria@torrespropiedades.info" }
-  ]
-}, "los teléfonos completos y emails del contacto público se convierten en enlaces directos");
-
-const deduplicatedChannelsSample = publishedContactChannels({
-  phone: "+54 9 11 5702-5130",
-  contact: "WhatsApp +54 9 11 5702-5130 · ventas@ramirezprop.com.ar"
-});
-assert.equal(deduplicatedChannelsSample.phones.length, 1, "el mismo teléfono en dos campos no crea enlaces duplicados");
-assert.equal(deduplicatedChannelsSample.emails.length, 1, "el email público se reconoce sin exigir un campo separado");
-
-const partialContactSample = publishedContactChannels({
-  contact: "Teléfono parcialmente visible 1139313; CPI 8928 / MGR 313."
-});
-assert.equal(partialContactSample.phones.length, 0, "un teléfono parcial y números de matrícula no se convierten en enlaces");
-
+assert.deepEqual(placeholderDiligenceSample.missing, ["Precio publicado", "Superficie", "Características de la oferta"]);
+const sanitizedOffer = publishedOfferText({
+  agency: "Pablo Aquino Inmobiliaria",
+  contact: "Tel. +54 9 11 7001-7411; oficina Hipólito Yrigoyen 1119",
+  phone: "+54 9 11 7001-7411",
+  email: "ventas@example.com",
+  source: "https://pabloaquinoinmobiliaria.com.ar/propiedades/venta-lotemoreno/"
+}, "La inmobiliaria informa USD 16.000. Contacto: +54 9 11 7001-7411; ventas@example.com. Más detalles en https://pabloaquinoinmobiliaria.com.ar/propiedades/venta-lotemoreno/.");
+assert.match(sanitizedOffer, /la publicación informa USD 16\.000/i);
+assert.doesNotMatch(sanitizedOffer, /Pablo Aquino|7001-7411|ventas@|https:|inmobiliaria/i, "la descripción pública omite identidad, canales de contacto y URL");
+const sanitizedPir25 = publishedOfferText({
+  agency: "PIR 25; comercialización publicada por Torres Propiedades. El Municipio identifica Impacto Inmobiliaria como contacto.",
+  contact: "Municipio: Impacto Inmobiliaria, +54 11 7600 4000. Torres Propiedades: +54 9 11 7187-7878 · inmobiliaria@torrespropiedades.info.",
+  source: "https://torrespropiedades0.tuinmobiliaria.com.ar/d/63604-PIR-25"
+}, "PIR 25 · Parque Industrial · 27 ha. El comercializador Torres Propiedades informa entrega enero de 2023.");
+assert.match(sanitizedPir25, /PIR 25 · Parque Industrial · 27 ha/i, "la sanitización conserva el nombre del emprendimiento");
+assert.match(sanitizedPir25, /la publicación informa entrega enero de 2023/i, "la sanitización conserva las características ofrecidas");
+assert.doesNotMatch(sanitizedPir25, /Torres Propiedades|Impacto Inmobiliaria|7187-7878|7600 4000|inmobiliaria@|https:|comercializador/i, "la sanitización omite comercializador, inmobiliaria, contacto y URL");
+const preservedMoreno = publishedOfferText({
+  agency: "PIR 25; comercialización publicada por Torres Propiedades.",
+  source: "https://torrespropiedades0.tuinmobiliaria.com.ar/d/63604-PIR-25",
+  sourceAlternates: [{ url: "https://moreno.gob.ar/industrias-parques-web.php", label: "Listado municipal de parques industriales" }]
+}, "Parque Industrial PIR 25, Moreno · Ruta Provincial 25.");
+assert.match(preservedMoreno, /Moreno · Ruta Provincial 25/i, "un dominio municipal alternativo no elimina localidad ni dirección");
+const preservedMunicipalSource = publishedOfferText({ source: "https://moreno.gob.ar/industrias-parques-web.php" }, "Terreno publicado en Moreno, Paso del Rey.");
+assert.match(preservedMunicipalSource, /Moreno, Paso del Rey/i, "un dominio oficial municipal no se interpreta como nombre de oferente");
+assert.equal(publishedPublicationDate({ publicationDate: "Publicado el 30/06/2026" }), "Publicado el 30/06/2026");
+assert.equal(publishedPublicationDate({ publicationDate: "Ficha directa accesible el 27/11/2026" }), "", "la fecha de consulta no se publica");
 const completeDiligenceItems = filterReferences(all, { diligence: "complete" });
 const pendingDiligenceItems = filterReferences(all, { diligence: "pending" });
 assert.ok(completeDiligenceItems.every(item => item.type === "published" && publishedDiligenceSummary(item).complete));
@@ -299,7 +303,7 @@ assert.ok(styles.includes(".map-advanced-filter-grid") && styles.includes("#open
 assert.ok(styles.includes(".map-filter-field"), "los controles muestran etiquetas y foco visible");
 assert.ok(styles.includes(".map-published-status"), "las fichas distinguen visualmente el estado comercial registrado");
 assert.ok(styles.includes(".map-public-contact-link"), "los teléfonos y emails públicos tienen accesos directos con estilo propio");
-assert.ok(mapPage.includes("números parciales y matrículas no se convierten en enlaces"), "la página explica el criterio conservador de enlaces de contacto");
+assert.ok(mapPage.includes("No se publican inmobiliarias, anunciantes, contactos, enlaces directos a avisos ni fechas de consulta"), "la página explica que las fichas publicadas omiten datos del oferente y fechas de consulta");
 assert.ok(styles.includes(".map-published-review-date"), "las fichas muestran la fecha de consulta de la fuente");
 assert.ok(styles.includes(".map-toolbar-actions"), "las acciones del mapa se agrupan fuera de los filtros");
 assert.equal(getSharedReferenceId("?ref=rp25", all), "rp25", "se reconoce una referencia válida desde la URL");
@@ -407,7 +411,7 @@ assert.match(contactUrl.searchParams.get("text"), /RP25/);
 assert.match(contactUrl.searchParams.get("text"), /rp25/);
 assert.equal(referenceContactLabel({ type: "opportunity" }), "Consultar esta referencia con MORENO ↗", "la referencia territorial identifica claramente el destino comercial");
 assert.equal(referenceContactLabel({ type: "locality" }), "Consultar esta localidad con MORENO ↗", "la localidad identifica claramente el destino comercial");
-assert.equal(referenceContactLabel({ type: "published" }), "Consultar esta ficha con MORENO ↗", "la publicación distingue consulta editorial de contacto del anunciante");
+assert.equal(referenceContactLabel({ type: "published" }), "Ver ficha de oportunidad", "la publicación no genera una llamada a contacto");
 
 assert.ok(source.includes("card.dataset.mapItem = item.id"), "cada ficha tiene una identidad enlazable");
 assert.ok(source.includes('actions.className = "map-item-actions"'), "cada ficha reúne las acciones principales antes de la diligencia");
@@ -969,7 +973,21 @@ assert.ok(buildTerritorialBriefHtml(utopiaBrief).includes("Acta de apertura ofic
 
 assert.ok(filterReferences(all, { query: "Derqui 5890", category: "published" }).some(item => item.id === "sumio-lote-338"), "la búsqueda indexa calles y direcciones publicadas");
 assert.ok(filterReferences(all, { query: "338 m2", category: "published" }).some(item => item.id === "sumio-lote-338"), "la búsqueda indexa superficies numéricas y convierte m² a m2");
-assert.ok(filterReferences(all, { query: "Pablo Aquino Derqui 5890 338 m²", category: "published" }).some(item => item.id === "sumio-lote-338"), "la búsqueda compuesta cruza anunciante, calle y superficie");
+assert.ok(filterReferences(all, { query: "Derqui 5890 338 m²", category: "published" }).some(item => item.id === "sumio-lote-338"), "la búsqueda compuesta cruza ubicación y superficie sin depender del oferente");
+assert.equal(filterReferences(all, { query: "Pablo Aquino", category: "published" }).some(item => item.id === "sumio-lote-338"), false, "la búsqueda de oportunidades no indexa el nombre del oferente");
+const privateOfferSearchFixture = {
+  type: "published", id: "private-offeror-search", name: "Lote industrial",
+  recordType: "Terreno industrial", locality: "Moreno", address: "Gutenberg 5662",
+  agency: "Pablo Aquino Inmobiliaria", contact: "Tel. +54 9 11 7001-7411",
+  phone: "+54 9 11 7001-7411", email: "ventas@example.com",
+  source: "https://pabloaquinoinmobiliaria.com.ar/propiedades/lote-industrial/",
+  price: "USD 65.000", landSurfaceM2: 900,
+  observations: "La inmobiliaria informa un lote industrial con servicios."
+};
+assert.equal(filterReferences([privateOfferSearchFixture], { query: "Pablo Aquino" }).length, 0, "el índice no consulta el nombre de la inmobiliaria");
+assert.equal(filterReferences([privateOfferSearchFixture], { query: "7001-7411" }).length, 0, "el índice no consulta teléfonos de contacto");
+assert.equal(filterReferences([privateOfferSearchFixture], { query: "pabloaquinoinmobiliaria.com.ar" }).length, 0, "el índice no consulta dominios de avisos inmobiliarios");
+assert.equal(filterReferences([privateOfferSearchFixture], { query: "Gutenberg 5662 900 m²" }).length, 1, "el índice conserva la búsqueda por ubicación y superficie de la oportunidad");
 assert.deepEqual(
   filterReferences(all, { query: "Ordenanza 7542/26 hipermercados 1000 m²", category: "opportunity" }).map(item => item.id),
   ["ordenanza-7542-26-habilitaciones-industriales-logistica"],
@@ -1147,10 +1165,16 @@ assert.ok(csv.includes('"Parcela ""A"", sector norte"'), "CSV escapa comillas y 
 assert.ok(csv.includes("alcance_de_coordenada") && csv.includes("fuente_de_coordenada") && csv.includes("fecha_de_georreferenciacion"), "CSV informa alcance, fuente y fecha de coordenadas");
 assert.ok(csv.includes("tipo_de_evidencia") && csv.includes("nivel_de_confianza") && csv.includes("fecha_de_fuente") && csv.includes("fecha_de_consulta"), "CSV exporta la trazabilidad de la evidencia");
 assert.ok(csv.includes("no identifica una parcela"), "CSV conserva la advertencia parcelaria");
-const publishedCsv = buildCsv(all.filter(item => item.type === "published").slice(0, 1));
+const firstPublishedRecord = publishedProperties.find(item => item.id === "moreno-lote-tres-de-febrero-7800");
+assert.ok(firstPublishedRecord && firstPublishedRecord.source && firstPublishedRecord.agency && firstPublishedRecord.contact, "el inventario conserva trazabilidad de origen en el registro de prueba");
+const firstPublishedReference = all.find(item => item.id === firstPublishedRecord.id);
+const publishedCsv = buildCsv([firstPublishedReference]);
 assert.ok(publishedCsv.includes("precio_publicado"), "CSV incluye el campo de precio de los avisos");
-assert.ok(publishedCsv.includes("Anticipo USD 12.000"), "CSV conserva el precio publicado sin reinterpretarlo");
+assert.ok(publishedCsv.includes(publishedOfferText(firstPublishedRecord, firstPublishedRecord.price)), "CSV conserva el precio publicado sin reinterpretarlo");
 assert.ok(publishedCsv.includes("Geolocalización pendiente"), "CSV conserva el estado de geolocalización pendiente");
+assert.ok(!publishedCsv.includes(firstPublishedRecord.source), "CSV no expone la URL del aviso");
+assert.ok(!publishedCsv.includes(firstPublishedRecord.agency) && !publishedCsv.includes(firstPublishedRecord.contact), "CSV no expone inmobiliaria ni contacto");
+assert.ok(!/anunciante|contacto_publico|fecha_revision/i.test(publishedCsv), "CSV no incluye columnas de oferente, contacto ni fecha de consulta");
 
 const spreadsheetSafetyCsv = buildCsv([{
   type: "published",
@@ -1159,7 +1183,7 @@ const spreadsheetSafetyCsv = buildCsv([{
   locality: "Moreno",
   address: "Moreno",
   agency: "  +SUM(1,1)",
-  contact: String.fromCharCode(9) + "=1+1",
+  contact: String.fromCharCode(9) + "=4+4",
   observations: "@SUM(1,1)",
   lat: -34.6,
   lng: -58.8,
@@ -1168,17 +1192,17 @@ const spreadsheetSafetyCsv = buildCsv([{
   source: "https://example.invalid",
   price: "-1+1",
   surfaceNote: "\r=1+1",
-  publicationDate: "\n=1+1",
-  currency: "\uFEFF=1+1"
+  publicationDate: "\n=2+2",
+  currency: "\uFEFF=3+3"
 }]);
 assert.ok(spreadsheetSafetyCsv.includes('"\'=HYPERLINK'), "CSV neutraliza fórmulas que comienzan con =");
-assert.ok(spreadsheetSafetyCsv.includes('"\'  +SUM'), "CSV neutraliza fórmulas precedidas por espacios");
-assert.ok(spreadsheetSafetyCsv.includes("'" + String.fromCharCode(9) + "=1+1"), "CSV neutraliza fórmulas precedidas por tabulación");
+assert.ok(!spreadsheetSafetyCsv.includes("+SUM(1,1)"), "CSV omite el campo del oferente, incluso si contiene una fórmula");
+assert.ok(!spreadsheetSafetyCsv.includes(String.fromCharCode(9) + "=4+4"), "CSV omite el campo de contacto, incluso si contiene una fórmula");
 assert.ok(spreadsheetSafetyCsv.includes('"\'@SUM'), "CSV neutraliza fórmulas que comienzan con @");
 assert.ok(spreadsheetSafetyCsv.includes('"\'-1+1"'), "CSV neutraliza fórmulas que comienzan con -");
-assert.ok(spreadsheetSafetyCsv.includes('"\r=1+1"') === false && spreadsheetSafetyCsv.includes('"\'\r=1+1"'), "CSV neutraliza fórmulas precedidas por retorno de carro");
-assert.ok(spreadsheetSafetyCsv.includes('"\'\n=1+1"'), "CSV neutraliza fórmulas precedidas por salto de línea");
-assert.ok(spreadsheetSafetyCsv.includes("'\uFEFF=1+1"), "CSV neutraliza fórmulas precedidas por BOM");
+assert.ok(spreadsheetSafetyCsv.includes("'=1+1"), "CSV neutraliza fórmulas precedidas por retorno de carro");
+assert.ok(spreadsheetSafetyCsv.includes("'=2+2"), "CSV neutraliza fórmulas precedidas por salto de línea");
+assert.ok(spreadsheetSafetyCsv.includes("'=3+3") || spreadsheetSafetyCsv.includes("'\uFEFF=3+3"), "CSV neutraliza fórmulas precedidas por BOM");
 assert.ok(spreadsheetSafetyCsv.includes('"-34.6","-58.8"'), "CSV conserva coordenadas numéricas negativas");
 const filteredGeoJson = buildGeoJson(filterReferences(all, {
   category: "opportunity",
@@ -1218,8 +1242,18 @@ assert.ok(
 );
 assert.ok(
   buildGeoJson(all).features.some(feature => feature.properties.source_url === "https://sibom.slyt.gba.gob.ar/bulletins/14607/contents/2361465"),
-  "GeoJSON conserva el enlace a la fuente pública"
+  "GeoJSON conserva el enlace a la fuente pública de las referencias territoriales"
 );
+const publishedGeoFeature = buildGeoJson([firstPublishedReference]).features[0];
+assert.equal(publishedGeoFeature.properties.source_url, null, "GeoJSON omite la URL del aviso inmobiliario");
+assert.equal(publishedGeoFeature.properties.coordinate_source_url, null, "GeoJSON omite la URL de georreferencia de la oportunidad publicada");
+assert.equal(publishedGeoFeature.properties.coordinate_checked_at, null, "GeoJSON no publica fecha de consulta de la oportunidad");
+assert.equal(publishedGeoFeature.properties.source_consulted_at, null, "GeoJSON no publica fecha de consulta de la oportunidad");
+assert.equal(publishedGeoFeature.properties.agency, undefined, "GeoJSON no expone el oferente");
+assert.equal(publishedGeoFeature.properties.public_contact, undefined, "GeoJSON no expone el contacto");
+assert.equal(publishedGeoFeature.properties.checked_at, undefined, "GeoJSON no expone fecha de revisión");
+assert.ok(!JSON.stringify(publishedGeoFeature).includes(firstPublishedRecord.agency), "GeoJSON no serializa el nombre del oferente");
+assert.ok(!JSON.stringify(publishedGeoFeature).includes(firstPublishedRecord.contact), "GeoJSON no serializa el contacto");
 assert.equal(
   JSON.parse(JSON.stringify(buildGeoJson(all))).features.length,
   all.length,
@@ -1454,8 +1488,16 @@ assert.equal(completeDossier.references.length, all.length, "el dossier completo
 assert.ok(MAX_TERRITORIAL_DOSSIER_REFERENCES >= all.length, "el límite HTML admite el inventario territorial completo vigente");
 assert.deepEqual(completeDossier.counts, expectedInventoryCounts);
 assert.equal(completeDossier.references.filter(reference => reference.type === "published").length, publishedProperties.length);
-const expectedSourceCount = all.filter(item => /^https:\/\//.test(String(item.source || ""))).length;
-assert.equal(completeDossier.references.filter(reference => reference.sourceUrl).length, expectedSourceCount, "el dossier conserva todas las fuentes HTTPS registradas");
+const expectedSourceCount = all.filter(item => item.type !== "published" && /^https:\/\//.test(String(item.source || ""))).length;
+assert.equal(completeDossier.references.filter(reference => reference.sourceUrl).length, expectedSourceCount, "el dossier conserva fuentes de referencias territoriales y omite enlaces de avisos");
+assert.ok(completeDossier.references.filter(reference => reference.type === "published").every(reference => reference.sourceUrl === null && reference.consultedAt === null), "el dossier omite URL y fecha de consulta de las oportunidades publicadas");
+const firstPublishedDossierReference = completeDossier.references.find(reference => reference.id === firstPublishedRecord.id);
+assert.ok(firstPublishedDossierReference, "el dossier conserva la oportunidad publicada");
+assert.ok(!firstPublishedDossierReference.evidence.includes(firstPublishedRecord.agency) && !firstPublishedDossierReference.evidence.includes(firstPublishedRecord.contact), "la evidencia del dossier omite identidad y contacto del oferente");
+const singlePublishedDossier = buildTerritorialDossier([firstPublishedReference], {}, "2026-11-26T03:00:00.000Z");
+const singlePublishedDossierHtml = buildTerritorialDossierHtml(singlePublishedDossier);
+assert.ok(!singlePublishedDossierHtml.includes(firstPublishedRecord.source), "el HTML del dossier no publica la URL del aviso");
+assert.ok(!singlePublishedDossierHtml.includes(firstPublishedRecord.agency) && !singlePublishedDossierHtml.includes(firstPublishedRecord.contact), "el HTML del dossier no publica oferente ni contacto");
 const dossierDiagram = buildTerritorialDossierDiagram(industrialDossier.references);
 assert.match(dossierDiagram, /<svg/);
 assert.match(dossierDiagram, /Distribución relativa de referencias/);
