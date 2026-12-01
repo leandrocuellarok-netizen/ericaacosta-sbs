@@ -9795,7 +9795,7 @@ function normalizeSearchText(value) {
   const expanded=[];
   for(let index=0;index<tokens.length;index+=1){
     const token=tokens[index];
-    if((token==="rp"||token==="rn")&&/^\\d+$/.test(tokens[index+1]||"")){
+    if((token==="rp"||token==="rn")&&/^\d+$/.test(tokens[index+1]||"")){
       expanded.push("ruta",token==="rp"?"provincial":"nacional");
       continue;
     }
