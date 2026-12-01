@@ -9839,19 +9839,16 @@ function buildReferenceUrl(baseUrl, referenceId) {
 }
 
 function buildOpportunityContactUrl(baseUrl, item) {
-  const referenceName = String(item && item.name || "una referencia territorial").slice(0, 180);
-  const referenceId = String(item && item.id || "").slice(0, 80);
-  const message = "Hola, quiero consultar con MORENO sobre esta referencia del VILANOVA AI MAP: " +
-    referenceName + " (ID " + referenceId + "). ¿Podemos revisar la fuente y el próximo paso?";
-  const url = new URL("https://wa.me/5491141671674");
-  url.searchParams.set("text", message);
+  const url = new URL("../originacion/", String(baseUrl));
+  const referenceId = String(item && item.id || "").trim().slice(0, 80);
+  if (referenceId) url.searchParams.set("map_ref", referenceId);
   return url.toString();
 }
 
 function referenceContactLabel(item) {
-  if (item && item.type === "opportunity") return "Consultar esta referencia con MORENO ↗";
-  if (item && item.type === "published") return "Ver ficha de oportunidad";
-  return "Consultar esta localidad con MORENO ↗";
+  if (item && item.type === "opportunity") return "Iniciar consulta sobre esta referencia ↗";
+  if (item && item.type === "published") return "Consultar esta publicación ↗";
+  return "Consultar esta localidad ↗";
 }
 
 function shouldFitMunicipalBounds(selectedReferenceId, userHasNavigated) {
