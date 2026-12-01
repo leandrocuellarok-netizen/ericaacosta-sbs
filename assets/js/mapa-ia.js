@@ -10127,6 +10127,11 @@ function summarizeVisibleReferences(items, options) {
   return summary;
 }
 
+function countUnlocatedReferences(items) {
+  const list = Array.isArray(items) ? items : [];
+  return list.reduce((count, item) => count + (hasCoordinates(item) ? 0 : 1), 0);
+}
+
 function normalizeAddressText(value) {
   return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
 }
@@ -11062,6 +11067,7 @@ function initMapPage(doc) {
   let map = null;
   let municipalBounds = null;
   let visibleItems = all;
+  let unlocatedInventoryCount = countUnlocatedReferences(all);
   let reviewStorage = null;
   try {
     reviewStorage = doc.defaultView ? doc.defaultView.localStorage : null;
@@ -11500,6 +11506,7 @@ function initMapPage(doc) {
         invalidateReferenceSearchIndex(item);
         addMapMarker(item);
       });
+      unlocatedInventoryCount = countUnlocatedReferences(all);
       render();
       const selected = all.find(item => item.id === selectedReferenceId);
       if (selected && markers.has(selected.id) && !userHasNavigated) focusItem(selected);
@@ -11523,6 +11530,7 @@ function initMapPage(doc) {
         item.geolocationStatus = "Pendiente: no fue posible consultar Georef en esta sesión.";
         invalidateReferenceSearchIndex(item);
       });
+      unlocatedInventoryCount = countUnlocatedReferences(all);
       render();
     });
   }
@@ -12116,14 +12124,14 @@ function initMapPage(doc) {
     visibleItems = shown;
     const noActiveFilters = !searchInput.value.trim() && categoryInput.value === "all" && kindInput.value === "all" && localityInput.value === "all" && activityInput.value === "all" && nextStepInput.value === "all" && evidenceInput.value === "all" && availabilityInput.value === "all" && diligenceInput.value === "all" && geolocationInput.value === "all";
     const summary = summarizeVisibleReferences(shown, { includeUnlocated: !noActiveFilters });
+    const unlocatedCount = noActiveFilters ? unlocatedInventoryCount : summary.unlocated;
     if (searchResultsStatus) {
       if (noActiveFilters) {
-        searchResultsStatus.textContent = all.length + " referencias cargadas. Buscá localidad, calle, actividad, evidencia, fuente, superficie o próximo paso. Las fichas sin coordenadas siguen en el índice.";
+        searchResultsStatus.textContent = all.length + " referencias cargadas: " + summary.counts.published + " publicaciones, " + summary.opportunities.length + " referencias territoriales y " + summary.localities.length + " localidades; " + unlocatedCount + " fichas sin coordenadas verificables siguen en el índice. Buscá localidad, calle, actividad, evidencia, fuente, superficie o próximo paso.";
       } else if (shown.length) {
         const publishedCount = summary.counts.published;
         const opportunityCount = summary.opportunities.length;
         const localityCount = summary.localities.length;
-        const unlocatedCount = summary.unlocated;
         const matchLabel = shown.length === 1 ? "coincidencia" : "coincidencias";
         searchResultsStatus.textContent = shown.length + " " + matchLabel + ": " + publishedCount + " publicaciones, " + opportunityCount + " referencias territoriales y " + localityCount + " localidades; " + unlocatedCount + " fichas sin coordenadas verificables siguen en el índice.";
       } else {
@@ -12543,7 +12551,7 @@ function initMapPage(doc) {
 
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
-    localities, opportunities, publishedProperties, all, countInventory, summarizeVisibleReferences, referenceDisplayName, filterReferences, searchMatchFieldLabels, invalidateReferenceSearchIndex, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches,
+    localities, opportunities, publishedProperties, all, countInventory, summarizeVisibleReferences, countUnlocatedReferences, referenceDisplayName, filterReferences, searchMatchFieldLabels, invalidateReferenceSearchIndex, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches,
     mapScopeFromFilters, mapFiltersFromScope,
     availabilityFilterKey, formatSourceReviewDate, publishedDiligenceSummary, publishedOfferText, publishedPublicationDate, collectPotentialDuplicatePairs,
     paginatePublishedCards, PUBLISHED_CARD_PAGE_SIZE,
