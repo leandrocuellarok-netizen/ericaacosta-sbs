@@ -413,6 +413,7 @@ async function auditRoute(browser, route) {
       await page.waitForFunction(() => document.getElementById("search-results-status")?.textContent.startsWith("1 coincidencia:"), null, { timeout: 5000 });
       const unlocatedTerritorialCard = page.locator('#opportunity-list [data-map-item="rp25"]');
       await unlocatedTerritorialCard.waitFor({ state: "attached", timeout: 5000 });
+      if (!(await unlocatedTerritorialCard.evaluate(element => element.open))) await unlocatedTerritorialCard.locator("summary").click();
       check((await unlocatedTerritorialCard.innerText()).includes("Sin marcador"), "mapa-ia: una referencia territorial sin coordenadas permanece accesible en el índice filtrado");
       check(new URL(page.url()).searchParams.get("geolocalizacion") === "unverified", "mapa-ia: el filtro de geolocalización se conserva en el enlace compartible");
       await page.locator("#reset-map").click();
