@@ -381,6 +381,24 @@ async function auditRoute(browser, route) {
       await searchFor("Avenida Derqui 5890", "published");
       const expandedStreetIds = await page.locator("#published-list [data-map-item]").evaluateAll(elements => elements.map(element => element.dataset.mapItem).sort());
       check(abbreviatedStreetIds.includes("sumio-lote-338") && JSON.stringify(expandedStreetIds) === JSON.stringify(abbreviatedStreetIds), "mapa-ia: Avenida y Av. recuperan la misma publicación real por calle y altura");
+      await searchFor("Gral. Aráoz de Lamadrid 6702", "published");
+      const abbreviatedGeneralIds = await page.locator("#published-list [data-map-item]").evaluateAll(elements => elements.map(element => element.dataset.mapItem).sort());
+      await searchFor("General Araoz de Lamadrid 6702", "published");
+      const expandedGeneralIds = await page.locator("#published-list [data-map-item]").evaluateAll(elements => elements.map(element => element.dataset.mapItem).sort());
+      check(abbreviatedGeneralIds.includes("cuartel-v-lote-lamadrid-2737") && JSON.stringify(expandedGeneralIds) === JSON.stringify(abbreviatedGeneralIds), "mapa-ia: General y Gral. recuperan la misma publicación real de Lamadrid");
+
+      await searchFor("Dr. Vera 273", "published");
+      const abbreviatedDoctorIds = await page.locator("#published-list [data-map-item]").evaluateAll(elements => elements.map(element => element.dataset.mapItem).sort());
+      await searchFor("Doctor Vera 273", "published");
+      const expandedDoctorIds = await page.locator("#published-list [data-map-item]").evaluateAll(elements => elements.map(element => element.dataset.mapItem).sort());
+      check(abbreviatedDoctorIds.includes("desarrollo-ibis-iv-273") && JSON.stringify(expandedDoctorIds) === JSON.stringify(abbreviatedDoctorIds), "mapa-ia: Doctor y Dr. recuperan el mismo emprendimiento de Vera");
+
+      await searchFor("Ruta 5 km 38,2", "published");
+      const abbreviatedKilometerIds = await page.locator("#published-list [data-map-item]").evaluateAll(elements => elements.map(element => element.dataset.mapItem).sort());
+      await searchFor("Ruta 5 kilometro 38,2", "published");
+      const expandedKilometerIds = await page.locator("#published-list [data-map-item]").evaluateAll(elements => elements.map(element => element.dataset.mapItem).sort());
+      check(abbreviatedKilometerIds.includes("casa-francisco-piovano-3700-2960") && JSON.stringify(expandedKilometerIds) === JSON.stringify(abbreviatedKilometerIds), "mapa-ia: km y kilómetro recuperan la misma publicación real de Ruta 5");
+
       await page.locator("#reset-map").click();
 
       await searchFor("FRANCISCO ÁLVAREZ", "locality");
