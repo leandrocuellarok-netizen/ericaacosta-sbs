@@ -346,7 +346,7 @@ async function auditRoute(browser, route) {
       await advancedFiltersButton.click();
       check(await advancedFiltersDialog.evaluate(element => element.open), "mapa-ia: los criterios avanzados usan un diálogo modal nativo");
       check(await advancedFiltersButton.getAttribute("aria-expanded") === "true", "mapa-ia: el botón informa el estado abierto del diálogo");
-      for (const id of ["availability-filter", "diligence-filter"]) {
+      for (const id of ["availability-filter", "diligence-filter", "geolocation-filter"]) {
         check(await page.locator("#" + id).isVisible(), "mapa-ia: el criterio avanzado " + id + " está disponible dentro del diálogo");
       }
       await page.locator("#close-advanced-filters").click();
@@ -373,8 +373,9 @@ async function auditRoute(browser, route) {
       await page.locator("#open-advanced-filters").click();
       await page.locator("#availability-filter").selectOption("no-confirmada");
       await page.locator("#diligence-filter").selectOption("complete");
+      await page.locator("#geolocation-filter").selectOption("unverified");
       check(await page.locator("#diligence-filter option").nth(1).innerText() === expectedDiligenceTotal + " datos informados", "mapa-ia: la etiqueta de ficha completa coincide con los campos descriptivos evaluados");
-      check((await page.locator("#open-advanced-filters").innerText()).includes("2 activos"), "mapa-ia: el botón resume la cantidad de criterios avanzados activos");
+      check((await page.locator("#open-advanced-filters").innerText()).includes("3 activos"), "mapa-ia: el botón resume los criterios avanzados activos, incluida geolocalización");
       await page.locator("#apply-advanced-filters").click();
       await searchFor("Derqui 5890", "published");
       await page.locator('#published-list [data-map-item="sumio-lote-338"]').waitFor({ state: "attached", timeout: 5000 });
@@ -402,6 +403,18 @@ async function auditRoute(browser, route) {
       const expandedKilometerIds = await page.locator("#published-list [data-map-item]").evaluateAll(elements => elements.map(element => element.dataset.mapItem).sort());
       check(abbreviatedKilometerIds.includes("casa-francisco-piovano-3700-2960") && JSON.stringify(expandedKilometerIds) === JSON.stringify(abbreviatedKilometerIds), "mapa-ia: km y kilómetro recuperan la misma publicación real de Ruta 5");
 
+      await page.locator("#reset-map").click();
+
+      await page.locator("#open-advanced-filters").click();
+      await page.locator("#geolocation-filter").selectOption("unverified");
+      await page.locator("#apply-advanced-filters").click();
+      await page.locator("#scope-filter").selectOption("territorial");
+      await page.locator("#search").fill("RP25");
+      await page.waitForFunction(() => document.getElementById("search-results-status")?.textContent.startsWith("1 coincidencia:"), null, { timeout: 5000 });
+      const unlocatedTerritorialCard = page.locator('#opportunity-list [data-map-item="rp25"]');
+      await unlocatedTerritorialCard.waitFor({ state: "attached", timeout: 5000 });
+      check((await unlocatedTerritorialCard.innerText()).includes("Sin marcador"), "mapa-ia: una referencia territorial sin coordenadas permanece accesible en el índice filtrado");
+      check(new URL(page.url()).searchParams.get("geolocalizacion") === "unverified", "mapa-ia: el filtro de geolocalización se conserva en el enlace compartible");
       await page.locator("#reset-map").click();
 
       await searchFor("FRANCISCO ÁLVAREZ", "locality");
@@ -690,11 +703,11 @@ await page.locator("#reset-map").click();
       check(await page.locator(".map-legend").isVisible(), "mapa-ia: la leyenda sigue visible en móvil");
       await page.locator("#open-advanced-filters").click();
       check(await page.locator("#map-advanced-filters").isVisible(), "mapa-ia: los criterios avanzados también se abren en móvil");
-      const advancedTouchTargets = await page.locator("#availability-filter, #diligence-filter, #close-advanced-filters, #reset-advanced-filters, #apply-advanced-filters").evaluateAll(elements => elements.map(element => {
+      const advancedTouchTargets = await page.locator("#availability-filter, #diligence-filter, #geolocation-filter, #close-advanced-filters, #reset-advanced-filters, #apply-advanced-filters").evaluateAll(elements => elements.map(element => {
         const box = element.getBoundingClientRect();
         return { width: box.width, height: box.height };
       }));
-      check(advancedTouchTargets.length === 5 && advancedTouchTargets.every(box => box.width >= 44 && box.height >= 44), "mapa-ia: los controles del diálogo alcanzan objetivos táctiles mínimos");
+      check(advancedTouchTargets.length === 6 && advancedTouchTargets.every(box => box.width >= 44 && box.height >= 44), "mapa-ia: los controles del diálogo alcanzan objetivos táctiles mínimos");
       await page.locator("#apply-advanced-filters").click();
       const interactiveCanvasReady = await page.locator(".maplibregl-canvas").count() > 0;
       if (interactiveCanvasReady) {
