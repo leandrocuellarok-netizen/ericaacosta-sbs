@@ -969,7 +969,8 @@ for (const id of newNormativeIds) {
   assert.ok(item && item.stage === "documented", "la nueva referencia conserva clasificación documental: " + id);
   assert.equal(hasCoordinates(item), false, "la nueva referencia permanece sin coordenadas no verificadas: " + id);
   assert.ok(item.source.startsWith("https://sibom.slyt.gba.gob.ar/"), "la nueva referencia conserva fuente oficial SIBOM: " + id);
-  assert.ok(item.sourceDate && item.lastCheckedAt === "2026-11-27", "la nueva referencia conserva fecha de fuente y revisión: " + id);
+  const expectedReviewDate = id === "ordenanza-7497-26-titulos-imperfectos" || id === "ordenanza-7542-26-habilitaciones-industriales-logistica" || id === "los-olivos-convenio-urbanistico-7572-26" ? "2026-12-01" : "2026-11-27";
+  assert.ok(item.sourceDate && item.lastCheckedAt === expectedReviewDate, "la nueva referencia conserva fecha de fuente y revisión: " + id);
   assert.ok(item.sourceDate.includes(id === "ordenanza-7497-26-titulos-imperfectos" ? "09/10/2026" : "22/10/2026"), "la nueva referencia conserva la fecha de publicación del boletín: " + id);
   assert.equal(item.price, undefined, "la nueva referencia no inventa precio: " + id);
   assert.equal(item.contact, undefined, "la nueva referencia no inventa contacto: " + id);
@@ -1037,6 +1038,36 @@ const losOlivosInternationalNumber = filterReferences(all, { query: "Los Olivos 
 const losOlivosTrailingZeros = filterReferences(all, { query: "Los Olivos 9.897,350 m² cesiones", category: "opportunity" }).map(item => item.id);
 assert.deepEqual(losOlivosInternationalNumber, losOlivosArgentineNumber, "el formato internacional con coma de miles y punto decimal recupera la misma referencia real");
 assert.deepEqual(losOlivosTrailingZeros, losOlivosArgentineNumber, "los ceros decimales finales no alteran la coincidencia de superficie");
+
+const refreshedSibomRecords = [
+  ["rp25", "https://sibom.slyt.gba.gob.ar/bulletins/14607/contents/2361465"],
+  ["ordenanza-7497-26-titulos-imperfectos", "https://sibom.slyt.gba.gob.ar/bulletins/15901/contents/2456561"],
+  ["ordenanza-7542-26-habilitaciones-industriales-logistica", "https://sibom.slyt.gba.gob.ar/bulletins/16019/contents/2463040"],
+  ["los-olivos-convenio-urbanistico-7572-26", "https://sibom.slyt.gba.gob.ar/bulletins/16019/contents/2463473"]
+];
+for (const [id, source] of refreshedSibomRecords) {
+  const reference = opportunities.find(item => item.id === id);
+  assert.ok(reference, "la referencia normativa vigente permanece en el inventario: " + id);
+  assert.equal(reference.source, source, "la referencia conserva su URL oficial SIBOM: " + id);
+  assert.equal(reference.lastCheckedAt, "2026-12-01", "la revisión de la fuente queda fechada al 01/12/2026: " + id);
+  assert.equal(hasCoordinates(reference), false, "la referencia normativa distrital o parcelaria no recibe coordenadas inferidas: " + id);
+}
+assert.deepEqual(
+  filterReferences(all, { query: "Ordenanza 7497/26 títulos imperfectos mensuras subdivisiones", category: "opportunity", evidence: "documented", activity: "land", nextStep: "cadastral" }).map(item => item.id),
+  ["ordenanza-7497-26-titulos-imperfectos"],
+  "la ordenanza de títulos imperfectos sigue encontrándose con búsqueda compuesta y filtros semánticos"
+);
+assert.deepEqual(
+  filterReferences(all, { query: "SIBOM 334 Ordenanza 7542/26 depósitos logística 300 m²", category: "opportunity", evidence: "documented", activity: "industrial", nextStep: "planning" }).map(item => item.id),
+  ["ordenanza-7542-26-habilitaciones-industriales-logistica"],
+  "la norma de habilitaciones se recupera por fuente, actividad, superficie y próximo paso"
+);
+assert.deepEqual(
+  filterReferences(all, { query: "Los Olivos 9.897,35 m² cesiones", category: "opportunity", evidence: "documented", activity: "land", nextStep: "cadastral" }).map(item => item.id),
+  ["los-olivos-convenio-urbanistico-7572-26"],
+  "el convenio Los Olivos conserva la búsqueda compuesta por superficie y diligencia catastral"
+);
+
 assert.deepEqual(
   filterReferences(all, { query: "Ordenanza 7542/26 hipermercados 1,000.00 m²", category: "opportunity" }).map(item => item.id),
   ["ordenanza-7542-26-habilitaciones-industriales-logistica"],
