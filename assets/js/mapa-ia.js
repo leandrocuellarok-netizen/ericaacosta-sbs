@@ -9636,7 +9636,7 @@ function collectPotentialDuplicatePairs(items) {
     if (linkedRecords.length < 2) return;
     for (let leftIndex = 0; leftIndex < linkedRecords.length; leftIndex += 1) {
       for (let rightIndex = leftIndex + 1; rightIndex < linkedRecords.length; rightIndex += 1) {
-        addPair(linkedRecords[leftIndex], linkedRecords[rightIndex], "Ambas fichas comparten una URL de origen.", url);
+        addPair(linkedRecords[leftIndex], linkedRecords[rightIndex], "Ambas fichas comparten una referencia de origen.", url);
       }
     }
   });
@@ -11915,7 +11915,7 @@ function initMapPage(doc) {
       article.dataset.duplicatePair = pair.id;
 
       const heading = doc.createElement("h3");
-      heading.textContent = pair.left.name + " ↔ " + pair.right.name;
+      heading.textContent = publishedOfferText(pair.left, pair.left.name) + " ↔ " + publishedOfferText(pair.right, pair.right.name);
 
       const evidence = doc.createElement("p");
       evidence.className = "map-duplicate-evidence";
@@ -11928,18 +11928,8 @@ function initMapPage(doc) {
         link.className = "map-duplicate-reference-link";
         link.dataset.duplicateReference = record.id;
         link.href = buildReferenceUrl(doc.defaultView.location.href, record.id);
-        link.textContent = "Ficha " + (index === 0 ? "A" : "B") + ": " + record.name + " ↗";
+        link.textContent = "Ficha " + (index === 0 ? "A" : "B") + ": " + publishedOfferText(record, record.name) + " ↗";
         links.append(link);
-      });
-
-      pair.sharedSourceUrls.forEach(url => {
-        const sourceLink = doc.createElement("a");
-        sourceLink.className = "map-duplicate-source-link";
-        sourceLink.href = url;
-        sourceLink.target = "_blank";
-        sourceLink.rel = "noopener noreferrer";
-        sourceLink.textContent = "Abrir fuente compartida ↗";
-        links.append(sourceLink);
       });
 
       article.append(heading, evidence, links);
@@ -11949,8 +11939,8 @@ function initMapPage(doc) {
     review.unresolved.forEach(entry => {
       const warning = doc.createElement("p");
       warning.className = "map-duplicate-unresolved";
-      warning.textContent = "Vínculo pendiente: " + entry.source.name +
-        " apunta a la referencia inexistente " + entry.targetId + ".";
+      warning.textContent = "Vínculo pendiente: " + publishedOfferText(entry.source, entry.source.name) +
+        " apunta a otra ficha que no está disponible en el índice.";
       duplicateReviewList.append(warning);
     });
   }
