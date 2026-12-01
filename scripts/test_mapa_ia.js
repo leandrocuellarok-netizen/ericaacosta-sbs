@@ -961,6 +961,16 @@ const expandedRouteIds = filterReferences(all, { query: "Ruta Provincial 25", ca
 assert.ok(abbreviatedRouteIds.includes("rp25"), "RP25 recupera la referencia territorial real");
 assert.deepEqual(spacedRouteIds, abbreviatedRouteIds, "RP25 y RP 25 comparten la misma normalización");
 assert.deepEqual(expandedRouteIds, abbreviatedRouteIds, "Ruta Provincial 25 y RP25 comparten la misma recuperación");
+const streetAliasFixtures = [
+  { type: "opportunity", id: "street-pasaje", name: "Pasaje San Martín 100", address: "Pasaje San Martín 100", stage: "documented" },
+  { type: "opportunity", id: "street-boulevard", name: "Boulevard Rivadavia 200", address: "Boulevard Rivadavia 200", stage: "documented" },
+  { type: "opportunity", id: "street-camino", name: "Camino de la Ribera 300", address: "Camino de la Ribera 300", stage: "documented" },
+  { type: "opportunity", id: "street-national-route", name: "Ruta Nacional 7", address: "Ruta Nacional 7", stage: "documented" }
+];
+assert.deepEqual(filterReferences([streetAliasFixtures[0]], { query: "Pje. San Martin 100" }).map(item => item.id), ["street-pasaje"], "Pje. se normaliza como Pasaje");
+assert.deepEqual(filterReferences([streetAliasFixtures[1]], { query: "Bv. Rivadavia 200" }).map(item => item.id), ["street-boulevard"], "Bv. se normaliza como Boulevard");
+assert.deepEqual(filterReferences([streetAliasFixtures[2]], { query: "Cno. de la Ribera 300" }).map(item => item.id), ["street-camino"], "Cno. se normaliza como Camino");
+assert.deepEqual(filterReferences([streetAliasFixtures[3]], { query: "RN 7" }).map(item => item.id), ["street-national-route"], "RN seguida de número se normaliza como Ruta Nacional");
 
 assert.ok(filterReferences(all, { query: "Ordenanza 7497/26 mensuras títulos imperfectos", category: "opportunity" }).some(item => item.id === "ordenanza-7497-26-titulos-imperfectos"), "el buscador indexa la norma de títulos imperfectos y sus actuaciones parcelarias");
 assert.ok(filterReferences(all, { query: "Ordenanza 7542/26 depósitos 300 m2", category: "opportunity" }).some(item => item.id === "ordenanza-7542-26-habilitaciones-industriales-logistica"), "el buscador indexa habilitaciones, actividad y umbrales de superficie");
