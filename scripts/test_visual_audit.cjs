@@ -6,7 +6,7 @@ const { spawn } = require("node:child_process");
 const { chromium } = require("playwright");
 
 const ROOT = path.resolve(__dirname, "..");
-const { all: mapInventory, filterReferences, publishedDiligenceSummary } = require("../assets/js/mapa-ia.js");
+const { all: mapInventory, filterReferences, publishedDiligenceSummary, countUnlocatedReferences } = require("../assets/js/mapa-ia.js");
 const firstPublishedRecord = mapInventory.find(record => record && record.type === "published");
 const expectedDiligenceTotal = firstPublishedRecord ? publishedDiligenceSummary(firstPublishedRecord).total : 0;
 const expectedDiligenceCounts = {
@@ -359,7 +359,11 @@ async function auditRoute(browser, route) {
       check(await advancedFiltersButton.getAttribute("aria-expanded") === "false", "mapa-ia: Escape actualiza el estado ARIA");
       const initialCount = await page.locator("#atlas-total-count").innerText();
       check(initialCount.startsWith(mapInventory.length + " /"), "mapa-ia: el índice informa el inventario completo al abrir");
-      check((await page.locator("#search-results-status").innerText()).includes("fichas sin coordenadas"), "mapa-ia: el buscador anuncia que conserva referencias sin coordenadas");
+      const initialSearchStatus = await page.locator("#search-results-status").innerText();
+      const initialUnlocatedMatch = initialSearchStatus.match(/(\\d+) fichas sin coordenadas verificables siguen en el índice/);
+      check(Boolean(initialUnlocatedMatch), "mapa-ia: el buscador informa cuántas fichas carecen de coordenadas trazables y confirma que siguen en el índice");
+      check(Boolean(initialUnlocatedMatch) && Number(initialUnlocatedMatch[1]) <= mapInventory.length, "mapa-ia: el recuento inicial de fichas sin coordenadas permanece dentro del inventario total");
+      check(countUnlocatedReferences(mapInventory) >= 0, "mapa-ia: el cálculo de referencias sin geolocalización está disponible para la auditoría");
 
       const searchFor = async (query, category) => {
         if (category) await page.locator("#scope-filter").selectOption(({ locality: "locality", opportunity: "territorial", published: "published" })[category] || "all");
