@@ -858,6 +858,19 @@ assert.equal(withCoordinates.length + withoutCoordinates.length, all.length, "lo
 assert.ok(withoutCoordinates.some(item => item.id === "rp25"), "RP25 sigue accesible en el índice aunque no tenga punto cartográfico");
 assert.ok(withoutCoordinates.some(item => item.type === "published"), "las publicaciones sin geolocalización siguen accesibles en el índice");
 assert.deepEqual(filterReferences(all, { query: "RP25 Darwin Passaponti", category: "opportunity", evidence: "documented", geolocation: "unverified" }).map(item => item.id), ["rp25"], "la geolocalización se intersecta con texto, tipo y evidencia");
+const routeSearchFixtures = [
+  { type: "opportunity", id: "route-24", stage: "documented", name: "Ruta Provincial 24" },
+  { type: "opportunity", id: "route-25", stage: "documented", name: "Ruta Provincial 25" },
+  { type: "opportunity", id: "route-25-corridor", stage: "documented", name: "Corredor RP24/RP25" },
+  { type: "opportunity", id: "national-route-25", stage: "documented", name: "Ruta Nacional 25" }
+];
+const routeSearchIds = query => filterReferences(routeSearchFixtures, { query }).map(item => item.id).sort();
+assert.deepEqual(routeSearchIds("RP25"), ["route-25", "route-25-corridor"], "RP25 conserva el número y no coincide con RP24 ni RN25");
+assert.deepEqual(routeSearchIds("RP 25"), ["route-25", "route-25-corridor"], "RP 25 y RP25 comparten la misma normalización sin perder el número");
+assert.deepEqual(routeSearchIds("rp-25"), ["route-25", "route-25-corridor"], "la puntuación no altera la identidad numérica de la ruta");
+assert.deepEqual(routeSearchIds("RP24"), ["route-24", "route-25-corridor"], "RP24 recupera solo la ruta 24 y las referencias que mencionan explícitamente ambas rutas");
+assert.deepEqual(routeSearchIds("RN25"), ["national-route-25"], "la búsqueda distingue rutas nacionales y provinciales");
+
 assert.ok(filterReferences(all, { query: "Derqui 5890", category: "published", geolocation: "unverified" }).some(item => item.id === "sumio-lote-338"), "una publicación sin coordenadas se recupera al combinar dirección, capa publicada y ausencia de punto");
 assert.equal(filterReferences(all, { geolocation: "unknown" }).length, all.length, "un valor de geolocalización desconocido no excluye fichas");
 
