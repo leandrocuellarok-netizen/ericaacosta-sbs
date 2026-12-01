@@ -9403,7 +9403,7 @@ function mergeReviewStates(localState, importedState, items) {
   return { state: normalizeReviewState(merged, allowedItems), addedRecords, combinedRecords, conflicts };
 }
 
-const MAP_VIEW_QUERY_KEYS = ["q", "tipo", "sector", "localidad", "actividad", "proximo", "evidencia", "vigencia", "diligencia", "ref"];
+const MAP_VIEW_QUERY_KEYS = ["q", "tipo", "sector", "localidad", "actividad", "proximo", "evidencia", "vigencia", "diligencia", "geolocalizacion", "ref"];
 const MAP_VIEW_CATEGORIES = ["all", "locality", "opportunity", "published"];
 const MAP_VIEW_KINDS = ["all", "industrial", "commercial", "tourism", "land", "infrastructure"];
 const MAP_VIEW_LOCALITIES = ["all", "moreno", "paso", "lareja", "alvarez", "trujui", "cuartel", "unassigned"];
@@ -9412,6 +9412,7 @@ const MAP_VIEW_NEXT_STEPS = ["all", "cadastral", "planning", "publication", "con
 const MAP_VIEW_EVIDENCE = ["all", "documented", "hypothesis", "published-source"];
 const MAP_VIEW_AVAILABILITY = ["all", "no-confirmada", "pendiente-revalidacion", "no-vigente", "no-es-oferta"];
 const MAP_VIEW_DILIGENCE = ["all", "complete", "pending"];
+const MAP_VIEW_GEOLOCATION = ["all", "verified", "unverified"];
 
 function mapScopeFromFilters(category, evidence) {
   const type = MAP_VIEW_CATEGORIES.includes(category) ? category : "all";
@@ -9693,13 +9694,14 @@ function normalizeMapViewState(state, items) {
   const locality=MAP_VIEW_LOCALITIES.includes(s.locality)?s.locality:"all",activity=MAP_VIEW_ACTIVITIES.includes(s.activity)?s.activity:"all";
   const nextStep=MAP_VIEW_NEXT_STEPS.includes(s.nextStep)?s.nextStep:"all",evidence=MAP_VIEW_EVIDENCE.includes(s.evidence)?s.evidence:"all";
   const availability=MAP_VIEW_AVAILABILITY.includes(s.availability)?s.availability:"all",diligence=MAP_VIEW_DILIGENCE.includes(s.diligence)?s.diligence:"all";
+  const geolocation=MAP_VIEW_GEOLOCATION.includes(s.geolocation)?s.geolocation:"all";
   const candidate=String(s.ref||""),ref=(items||[]).some(item=>item.id===candidate)?candidate:null;
-  return {query,category,kind,locality,activity,nextStep,evidence,availability,diligence,ref};
+  return {query,category,kind,locality,activity,nextStep,evidence,availability,diligence,geolocation,ref};
 }
 
 function parseMapViewState(search, items) {
   const p=new URLSearchParams(String(search||""));
-  return normalizeMapViewState({query:p.get("q")||"",category:p.get("tipo")||"all",kind:p.get("sector")||"all",locality:p.get("localidad")||"all",activity:p.get("actividad")||"all",nextStep:p.get("proximo")||"all",evidence:p.get("evidencia")||"all",availability:p.get("vigencia")||"all",diligence:p.get("diligencia")||"all",ref:p.get("ref")},items);
+  return normalizeMapViewState({query:p.get("q")||"",category:p.get("tipo")||"all",kind:p.get("sector")||"all",locality:p.get("localidad")||"all",activity:p.get("actividad")||"all",nextStep:p.get("proximo")||"all",evidence:p.get("evidencia")||"all",availability:p.get("vigencia")||"all",diligence:p.get("diligencia")||"all",geolocation:p.get("geolocalizacion")||"all",ref:p.get("ref")},items);
 }
 
 function buildMapViewUrl(baseUrl, state, items) {
@@ -9714,6 +9716,7 @@ function buildMapViewUrl(baseUrl, state, items) {
   if(n.evidence!=="all")url.searchParams.set("evidencia",n.evidence);
   if(n.availability!=="all")url.searchParams.set("vigencia",n.availability);
   if(n.diligence!=="all")url.searchParams.set("diligencia",n.diligence);
+  if(n.geolocation!=="all")url.searchParams.set("geolocalizacion",n.geolocation);
   if(n.ref)url.searchParams.set("ref",n.ref);
   return url.toString();
 }
@@ -10011,7 +10014,7 @@ function evidenceMetadata(item){
 function filterReferences(items,options){
  const s=options||{},q=String(s.query||"").trim(),normalizedQuery=normalizeSearchText(q),queryTokens=normalizedQuery?normalizedQuery.split(" ").filter(Boolean):[],category=s.category||"all",kind=s.kind||"all";
  const locality=MAP_VIEW_LOCALITIES.includes(s.locality)?s.locality:"all",activity=MAP_VIEW_ACTIVITIES.includes(s.activity)?s.activity:"all",nextStep=MAP_VIEW_NEXT_STEPS.includes(s.nextStep)?s.nextStep:"all";
- const evidence=MAP_VIEW_EVIDENCE.includes(s.evidence)?s.evidence:"all",availability=MAP_VIEW_AVAILABILITY.includes(s.availability)?s.availability:"all",diligence=MAP_VIEW_DILIGENCE.includes(s.diligence)?s.diligence:"all";
+ const evidence=MAP_VIEW_EVIDENCE.includes(s.evidence)?s.evidence:"all",availability=MAP_VIEW_AVAILABILITY.includes(s.availability)?s.availability:"all",diligence=MAP_VIEW_DILIGENCE.includes(s.diligence)?s.diligence:"all",geolocation=MAP_VIEW_GEOLOCATION.includes(s.geolocation)?s.geolocation:"all";
  const filtered=[];
  const scored=[];
  items.forEach((item,index)=>{
@@ -10033,6 +10036,8 @@ function filterReferences(items,options){
     const d=item.type==="published"?publishedDiligenceSummary(item):null;
     if(!(item.type==="published"&&d&&(d.complete?"complete":"pending")===diligence))return;
   }
+  if(geolocation==="verified"&&!hasCoordinates(item))return;
+  if(geolocation==="unverified"&&hasCoordinates(item))return;
   if(!normalizedQuery){
     filtered.push(item);
     return;
@@ -11015,6 +11020,7 @@ function initMapPage(doc) {
   const evidenceInput = doc.getElementById("evidence-filter");
   const availabilityInput = doc.getElementById("availability-filter");
   const diligenceInput = doc.getElementById("diligence-filter");
+  const geolocationInput = doc.getElementById("geolocation-filter");
   const advancedFiltersButton = doc.getElementById("open-advanced-filters");
   const advancedFiltersDialog = doc.getElementById("map-advanced-filters");
   const advancedFiltersCloseButton = doc.getElementById("close-advanced-filters");
@@ -11090,6 +11096,7 @@ function initMapPage(doc) {
   }
   availabilityInput.value = initialViewState.availability;
   diligenceInput.value = initialViewState.diligence;
+  geolocationInput.value = initialViewState.geolocation;
   let selectedReferenceId = initialViewState.ref;
   let userHasNavigated = false;
 
@@ -11531,6 +11538,7 @@ function initMapPage(doc) {
       evidence: evidenceInput.value,
       availability: availabilityInput.value,
       diligence: diligenceInput.value,
+      geolocation: geolocationInput.value,
       ref: typeof referenceId === "undefined" ? selectedReferenceId : referenceId
     };
   }
@@ -12087,7 +12095,7 @@ function initMapPage(doc) {
 
   function render() {
     if (advancedFilterCount && advancedFiltersButton) {
-      const activeAdvancedCount = [availabilityInput.value !== "all", diligenceInput.value !== "all"].filter(Boolean).length;
+      const activeAdvancedCount = [availabilityInput.value !== "all", diligenceInput.value !== "all", geolocationInput.value !== "all"].filter(Boolean).length;
       advancedFilterCount.textContent = activeAdvancedCount ? activeAdvancedCount + " activos" : "Opcional";
       advancedFiltersButton.setAttribute("aria-label", activeAdvancedCount ? "Más criterios, " + activeAdvancedCount + " activos" : "Más criterios");
       advancedFiltersButton.classList.toggle("has-active-filters", activeAdvancedCount > 0);
@@ -12102,10 +12110,11 @@ function initMapPage(doc) {
       nextStep: nextStepInput.value,
       evidence: evidenceInput.value,
       availability: availabilityInput.value,
-      diligence: diligenceInput.value
+      diligence: diligenceInput.value,
+      geolocation: geolocationInput.value
     });
     visibleItems = shown;
-    const noActiveFilters = !searchInput.value.trim() && categoryInput.value === "all" && kindInput.value === "all" && localityInput.value === "all" && activityInput.value === "all" && nextStepInput.value === "all" && evidenceInput.value === "all" && availabilityInput.value === "all" && diligenceInput.value === "all";
+    const noActiveFilters = !searchInput.value.trim() && categoryInput.value === "all" && kindInput.value === "all" && localityInput.value === "all" && activityInput.value === "all" && nextStepInput.value === "all" && evidenceInput.value === "all" && availabilityInput.value === "all" && diligenceInput.value === "all" && geolocationInput.value === "all";
     const summary = summarizeVisibleReferences(shown, { includeUnlocated: !noActiveFilters });
     if (searchResultsStatus) {
       if (noActiveFilters) {
@@ -12478,6 +12487,7 @@ function initMapPage(doc) {
     if (advancedFiltersResetButton) advancedFiltersResetButton.addEventListener("click", () => {
       availabilityInput.value = "all";
       diligenceInput.value = "all";
+      geolocationInput.value = "all";
       resetPublishedPaginationAndRender();
     });
     advancedFiltersDialog.addEventListener("close", () => advancedFiltersButton.setAttribute("aria-expanded", "false"));
@@ -12493,6 +12503,7 @@ function initMapPage(doc) {
   evidenceInput.addEventListener("change", resetPublishedPaginationAndRender);
   availabilityInput.addEventListener("change", resetPublishedPaginationAndRender);
   diligenceInput.addEventListener("change", resetPublishedPaginationAndRender);
+  geolocationInput.addEventListener("change", resetPublishedPaginationAndRender);
   shareViewButton.addEventListener("click", shareCurrentView);
   if (zoomInButton) zoomInButton.addEventListener("click", () => {
     if (map) map.zoomIn({ duration: prefersReducedMotion(doc.defaultView) ? 0 : 180 });
@@ -12515,6 +12526,7 @@ function initMapPage(doc) {
     evidenceInput.value = "all";
     availabilityInput.value = "all";
     diligenceInput.value = "all";
+    geolocationInput.value = "all";
     publishedCardsLimit = PUBLISHED_CARD_PAGE_SIZE;
     selectedReferenceId = null;
     updateShareUrl(null);
