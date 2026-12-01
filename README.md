@@ -79,8 +79,8 @@ Sitio personal de Erica M. Acosta en evolución, con cuatro destinos principales
 ### Indexación y enlaces canónicos
 
 - `robots.txt` permite el rastreo público y declara el sitemap.
-- `sitemap.xml` enumera únicamente las cuatro páginas públicas: Inicio, VILANOVA AI MAP, Sobre Erica y Oportunidades.
-- Las cuatro páginas incluyen canonical y metadatos Open Graph/Twitter en español argentino.
+- `sitemap.xml` enumera únicamente las cinco páginas públicas: Inicio, VILANOVA AI MAP, Originación, Sobre Erica e INFO PYME MORENO.
+- Las cinco páginas incluyen canonical y metadatos Open Graph/Twitter en español argentino.
 - La URL base actual es la de GitHub Pages (`https://leandrocuellarok-netizen.github.io/morenodesarrollos/`). Si se configura un dominio propio o cambia el nombre del repositorio, actualizar `PUBLIC_BASE` en `scripts/validate_site.py`, los canonical, `robots.txt` y `sitemap.xml` en el mismo cambio.
 - El workflow valida que canonical, metadatos sociales, robots y sitemap coincidan antes de publicar.
 
@@ -152,7 +152,7 @@ Sitio personal de Erica M. Acosta en evolución, con cuatro destinos principales
 ### Control automático antes de publicar
 
 - GitHub Actions ejecuta `scripts/validate_site.py` en cada pull request hacia `main` y antes de publicar; el despliegue de Pages queda reservado a `main` y a la ejecución manual.
-- El control comprueba que existan las cuatro páginas públicas, que tengan idioma, título y descripción, y que no haya IDs duplicados ni imágenes sin texto alternativo.
+- El control comprueba que existan las cinco páginas públicas, que tengan idioma, título y descripción, y que no haya IDs duplicados ni imágenes sin texto alternativo.
 - Comprueba referencias internas, archivos locales, fragmentos de navegación y JSON-LD.
 - Si Node.js está disponible en el runner, valida la sintaxis de los módulos JavaScript y de los bloques inline, y ejecuta `scripts/test_opportunity_tools.js`, `scripts/test_site_navigation.js` y `scripts/test_mapa_ia.js`. Las pruebas del VILANOVA AI MAP cubren datos, filtros, evidencias, CSV y GeoJSON (orden longitud/latitud y advertencias de no parcelario).
 - Si una comprobación falla, el despliegue se detiene para evitar publicar una versión rota.
@@ -195,7 +195,7 @@ La vista de Inicio muestra un esquema SVG construido a partir de las coordenadas
 
 ## Navegación móvil accesible
 
-Las cuatro páginas públicas comparten un menú móvil desplegable, controlable por teclado y compatible con lectores de pantalla:
+Las cinco páginas públicas comparten un menú móvil desplegable, controlable por teclado y compatible con lectores de pantalla:
 
 - El botón informa su estado mediante `aria-expanded` y controla la navegación mediante `aria-controls`.
 - La tecla Escape cierra el menú y devuelve el foco al botón.
