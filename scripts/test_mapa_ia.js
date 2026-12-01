@@ -185,6 +185,14 @@ const sanitizedOffer = publishedOfferText({
 }, "La inmobiliaria informa USD 16.000. Contacto: +54 9 11 7001-7411; ventas@example.com. Más detalles en https://pabloaquinoinmobiliaria.com.ar/propiedades/venta-lotemoreno/.");
 assert.match(sanitizedOffer, /la publicación informa USD 16\.000/i);
 assert.doesNotMatch(sanitizedOffer, /Pablo Aquino|7001-7411|ventas@|https:|inmobiliaria/i, "la descripción pública omite identidad, canales de contacto y URL");
+const sanitizedPir25 = publishedOfferText({
+  agency: "PIR 25; comercialización publicada por Torres Propiedades. El Municipio identifica Impacto Inmobiliaria como contacto.",
+  contact: "Municipio: Impacto Inmobiliaria, +54 11 7600 4000. Torres Propiedades: +54 9 11 7187-7878 · inmobiliaria@torrespropiedades.info.",
+  source: "https://torrespropiedades0.tuinmobiliaria.com.ar/d/63604-PIR-25"
+}, "PIR 25 · Parque Industrial · 27 ha. El comercializador Torres Propiedades informa entrega enero de 2023.");
+assert.match(sanitizedPir25, /PIR 25 · Parque Industrial · 27 ha/i, "la sanitización conserva el nombre del emprendimiento");
+assert.match(sanitizedPir25, /la publicación informa entrega enero de 2023/i, "la sanitización conserva las características ofrecidas");
+assert.doesNotMatch(sanitizedPir25, /Torres Propiedades|Impacto Inmobiliaria|7187-7878|7600 4000|inmobiliaria@|https:|comercializador/i, "la sanitización omite comercializador, inmobiliaria, contacto y URL");
 assert.equal(publishedPublicationDate({ publicationDate: "Publicado el 30/06/2026" }), "Publicado el 30/06/2026");
 assert.equal(publishedPublicationDate({ publicationDate: "Ficha directa accesible el 27/11/2026" }), "", "la fecha de consulta no se publica");
 const completeDiligenceItems = filterReferences(all, { diligence: "complete" });
