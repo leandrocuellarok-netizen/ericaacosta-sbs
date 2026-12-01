@@ -9511,7 +9511,7 @@ function publishedOfferText(item, value) {
       if (value.length >= 4) privateValues.push(value);
     });
   });
-  [item && item.source, ...(Array.isArray(item && item.sourceAlternates) ? item.sourceAlternates.map(source => source && source.url) : [])]
+  [item && item.source]
     .forEach(raw => {
       try {
         const hostname = new URL(String(raw || "")).hostname.toLocaleLowerCase("en-US").replace(/^www\./, "");
