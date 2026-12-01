@@ -326,12 +326,11 @@ El validador del sitio comprueba la presencia de la lámina accesible, las cinco
 
 ## Recorridos comerciales desde la portada
 
-La portada prioriza dos entradas para iniciar una conversación:
-- **Propietarios:** `/originacion/?perfil=propietario`, con el perfil correspondiente preseleccionado.
+La portada prioriza la originación como entrada comercial y el VILANOVA AI MAP como recorrido de investigación complementario:
+- **Propietarios:** `/originacion/?perfil=propietario&interes=terreno`, con perfil e intención preseleccionados.
 - **Inversores:** `/originacion/?perfil=inversor&interes=inversion`, con perfil e intención preseleccionados.
-- **Desarrolladores:** `/originacion/?perfil=desarrollador&interes=desarrollo`, con perfil e intención preseleccionados.
-
-El acceso al VILANOVA AI MAP queda como recorrido de investigación complementario. El primer contacto es exploratorio: no constituye tasación, oferta, confirmación de disponibilidad ni compromiso de inversión. El contenido no afirma operaciones cerradas ni resultados comerciales que no estén documentados.
+- **Desarrolladores:** `/originacion/?perfil=desarrollador&interes=proyecto`, con perfil e intención preseleccionados.
+- **Profesionales:** `/originacion/?perfil=profesional&interes=servicios`, con perfil e intención preseleccionados. El primer contacto es exploratorio: no constituye tasación, oferta, confirmación de disponibilidad ni compromiso de inversión. El contenido no afirma operaciones cerradas ni resultados comerciales que no estén documentados.
 
 
 ### Ficha editorial de prospección territorial
