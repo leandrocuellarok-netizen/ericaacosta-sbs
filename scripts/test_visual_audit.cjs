@@ -18,6 +18,7 @@ const BASE_URL = `http://127.0.0.1:${PORT}`;
 const ROUTES = [
   { slug: "inicio", path: "/", navigation: true },
   { slug: "mapa-ia", path: "/mapa-ia/", navigation: false },
+  { slug: "originacion", path: "/originacion/", navigation: true },
   { slug: "sobre-erica", path: "/erica-acosta/", navigation: true },
   { slug: "oportunidades", path: "/oportunidades/", navigation: true },
   { slug: "mesa-operativa", path: "/mesa-operativa/", navigation: false }
@@ -140,6 +141,7 @@ async function auditRoute(browser, route) {
     check(h1Count === 1, `${route.slug}: se esperaba un H1 dentro de main y se encontraron ${h1Count}`);
     if (route.slug === "inicio") {
       check(await page.locator('a[href="./mapa-ia/"]').count() >= 1, "inicio: el acceso al Mapa IA está presente");
+      check(await page.locator('a[href="./originacion/"]').count() >= 1, "inicio: el acceso a originación está presente");
       check(await page.locator('a[href="./erica-acosta/"]').count() >= 1, "inicio: el acceso a SOY MORENO está presente");
       check(await page.locator('a[href="./oportunidades/"]').count() >= 1, "inicio: el acceso a INFO PYME MORENO está presente");
       check(await page.locator(".hero-commercial-actions").isVisible(), "inicio: las acciones comerciales actuales están visibles");
@@ -149,6 +151,7 @@ async function auditRoute(browser, route) {
       check(await page.locator(".soy-moreno-hero").isVisible(), "SOY MORENO: la presentación principal está visible");
       check((await page.locator("h1").innerText()).toLowerCase().includes("soy moreno"), "SOY MORENO: el título identifica la sección vigente");
       check(await page.locator('a[href="../mapa-ia/"]').count() >= 1, "SOY MORENO: conserva el acceso al Mapa IA");
+      check(await page.locator('a[href="../originacion/"]').count() >= 1, "SOY MORENO: conserva el acceso a originación");
       check(await page.locator('a[href="../oportunidades/"]').count() >= 1, "SOY MORENO: conserva el acceso a INFO PYME MORENO");
     }
     check(await page.locator(".skip-link[href='#main-content']").count() === 1, `${route.slug}: falta el enlace único para saltar al contenido`);
@@ -713,16 +716,15 @@ await page.locator("#reset-map").click();
       if (!(await thesisCard.evaluate(element => element.open))) await thesisCard.locator("summary").click();
       const thesisContact = thesisCard.locator(".map-item-actions .map-contact-link");
       check(await thesisContact.isVisible(), "mapa-ia: la consulta comercial de la referencia no queda al inicio de la ficha");
-      check((await thesisContact.innerText()).includes("Consultar esta referencia con MORENO"), "mapa-ia: la acción comercial identifica el destino de consulta vigente");
+      check((await thesisContact.innerText()).includes("Iniciar consulta sobre esta referencia"), "mapa-ia: la acción comercial identifica el destino de consulta vigente");
       check(await thesisCard.locator(".map-item-actions .map-brief-button").isVisible(), "mapa-ia: la descarga de ficha no queda accesible junto a la acción comercial");
       const actionOrder = await thesisCard.locator(".map-item-actions, .map-review-panel").evaluateAll(elements => elements.map(element => element.className));
       check(actionOrder.indexOf("map-item-actions") >= 0 && actionOrder.indexOf("map-review-panel") > actionOrder.indexOf("map-item-actions"), "mapa-ia: las acciones comerciales y la ficha aparecen antes de la bitácora extensa");
 
       const contactHref = await thesisContact.getAttribute("href");
-      const contactUrl = new URL(contactHref);
-      const contactMessage = contactUrl.searchParams.get("text") || "";
-      check(contactUrl.hostname === "wa.me" && contactUrl.pathname === "/5491141671674", "mapa-ia: la consulta sale al WhatsApp público de MORENO, no al portal INFO PYME");
-      check(contactMessage.includes("RP25") && contactMessage.includes("rp25"), "mapa-ia: el enlace de WhatsApp conserva la referencia seleccionada");
+      const contactUrl = new URL(contactHref, BASE_URL);
+      check(contactUrl.origin === BASE_URL && contactUrl.pathname === "/originacion/", "mapa-ia: la consulta abre el formulario público de originación, no el portal editorial");
+      check(contactUrl.searchParams.get("map_ref") === "rp25", "mapa-ia: el enlace conserva el ID canónico de la referencia seleccionada");
 
 
       const offerOnlyPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -789,6 +791,59 @@ await page.locator("#reset-map").click();
     console.log(`PASS: ${route.slug} — escritorio, móvil, teclado y recursos`);
   } catch (error) {
     check(false, `${route.slug}: auditoría interrumpida: ${error.message}`);
+  } finally {
+    await page.close();
+  }
+}
+
+async function auditOriginacionFlow(browser) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  try {
+    const response = await page.goto(BASE_URL + "/originacion/", { waitUntil: "domcontentloaded" });
+    check(Boolean(response && response.ok()), "originación: la página pública responde correctamente");
+    check(await page.locator("#opportunity-form").isVisible(), "originación: el formulario público está visible");
+    check(await page.locator("#opportunity-form").getAttribute("method") === "dialog", "originación: un fallo de JavaScript no puede convertir el formulario en un envío GET/POST");
+    check(await page.locator(".opportunity-path").count() === 4, "originación: existen cuatro recorridos comerciales");
+    check(await page.locator("#contact-profile option[value='Desarrollador/a']").count() === 1, "originación: el perfil desarrollador está disponible");
+    check(await page.locator(".opportunity-path-link").count() === 4, "originación: cada recorrido tiene una acción explícita");
+    check((await page.locator(".opportunity-form-aside").innerText()).includes("No hay backend conectado"), "originación: explica que el sitio no almacena ni transmite el formulario");
+
+    await page.locator(".opportunity-path-link[href*='perfil=desarrollador']").click();
+    check(await page.locator("#contact-profile").inputValue() === "Desarrollador/a", "originación: el acceso de desarrolladores preselecciona su perfil");
+    check(await page.locator("#contact-interest").inputValue() === "Analizar un proyecto en marcha", "originación: el acceso de desarrolladores preselecciona el interés");
+
+    await page.goto(BASE_URL + "/originacion/?map_ref=rp25", { waitUntil: "domcontentloaded" });
+    check(await page.locator("#map-reference-context").isVisible(), "originación: la referencia del mapa se muestra al llegar desde una ficha");
+    check((await page.locator("#map-reference-context").innerText()).includes("RP25"), "originación: el ID canónico recupera el nombre de RP25");
+    check((await page.locator("#map-reference-value").inputValue()).includes("rp25"), "originación: el borrador conserva la referencia del mapa");
+
+    await page.locator("#contact-name").fill("Auditoría automatizada");
+    await page.locator("#contact-profile").selectOption("Propietario/a");
+    await page.locator("#contact-interest").selectOption("Presentar un terreno o inmueble");
+    await page.locator("#contact-zone").fill("La Reja");
+    await page.locator("#opportunity-form button[type='submit']").click();
+    check(await page.locator("#contact-preview").isVisible(), "originación: se genera una vista previa antes de abrir WhatsApp");
+    const draft = await page.locator("#contact-message-preview").inputValue();
+    check(draft.includes("RP25") && draft.includes("La Reja"), "originación: el borrador contiene la referencia y la zona declarada");
+    const whatsapp = new URL(await page.locator("#open-whatsapp").getAttribute("href"));
+    check(whatsapp.hostname === "wa.me" && whatsapp.pathname === "/5491141671674", "originación: el destino final es el WhatsApp público verificado");
+    check(whatsapp.searchParams.get("text") === draft, "originación: el mensaje revisable coincide con el borrador de WhatsApp");
+    check(await page.locator("#open-whatsapp").getAttribute("target") === "_blank", "originación: WhatsApp requiere una acción explícita del visitante");
+    check(page.url().includes("/originacion/?map_ref=rp25"), "originación: preparar el borrador no envía ni navega automáticamente");
+
+    const noJsContext = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+    const noJsPage = await noJsContext.newPage();
+    await noJsPage.goto(BASE_URL + "/originacion/", { waitUntil: "domcontentloaded" });
+    check(!(await noJsPage.locator("#opportunity-form").isVisible()), "originación: sin JavaScript el formulario no permite enviar datos por GET");
+    check(await noJsPage.locator("noscript a[href^='https://wa.me/']").isVisible(), "originación: sin JavaScript queda disponible el contacto directo sin datos precargados");
+    await noJsContext.close();
+
+    check(pageErrors.length === 0, "originación: errores JavaScript: " + pageErrors.join(" | "));
+    console.log("PASS: originación — cuatro perfiles, preselección, referencia del mapa, borrador WhatsApp y fallback sin JavaScript");
+  } catch (error) {
+    check(false, "originación: auditoría interrumpida: " + error.message);
   } finally {
     await page.close();
   }
@@ -939,6 +994,7 @@ async function auditLegacyMapRedirect(browser) {
     for (const route of ROUTES) {
       await auditRoute(browser, route);
     }
+    await auditOriginacionFlow(browser);
     await auditOpportunityFlow(browser);
     await auditOpportunityFaq(browser);
     await auditMapFallback(browser);

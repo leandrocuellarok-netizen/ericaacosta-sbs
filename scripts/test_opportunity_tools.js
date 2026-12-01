@@ -416,5 +416,6 @@ const contactExclusion = tools.buildContactMessage({
   calculationInput: {}
 });
 assert.match(contactExclusion, /campos internos de originación, negociación y honorarios no forman parte/);
+assert.match(contactExclusion, /Preparado desde el formulario de originación de MORENO/);
 
 console.log("OK: cálculo, ficha preliminar, expediente v3, fuentes, diligencia, honorarios, importación v1/v2/v3, combinación con conflictos y validación de seguridad.");

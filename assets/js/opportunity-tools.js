@@ -531,7 +531,7 @@
     });
     const note = buildLeadNote(calculationInput);
     if (!note.empty) lines.push("", ...note.lines);
-    lines.push("", "Las selecciones de documentación y consultas son declaraciones de quien completa; no constituyen verificación independiente.", "Los campos internos de originación, negociación y honorarios no forman parte de este mensaje.", "", "Enviado desde el formulario de oportunidades del sitio MORENO.");
+    lines.push("", "Las selecciones de documentación y consultas son declaraciones de quien completa; no constituyen verificación independiente.", "Los campos internos de originación, negociación y honorarios no forman parte de este mensaje.", "", "Preparado desde el formulario de originación de MORENO.");
     return lines.join("\n");
   }
 

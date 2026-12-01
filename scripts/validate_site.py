@@ -18,6 +18,7 @@ PUBLIC_BASE = "https://leandrocuellarok-netizen.github.io/morenodesarrollos/"
 SITE_PAGES = (
     Path("index.html"),
     Path("mapa-ia/index.html"),
+    Path("originacion/index.html"),
     Path("erica-acosta/index.html"),
     Path("oportunidades/index.html"),
 )
@@ -25,6 +26,7 @@ INTERNAL_PAGE = Path("mesa-operativa/index.html")
 PAGE_URLS = {
     Path("index.html"): PUBLIC_BASE,
     Path("mapa-ia/index.html"): PUBLIC_BASE + "mapa-ia/",
+    Path("originacion/index.html"): PUBLIC_BASE + "originacion/",
     Path("erica-acosta/index.html"): PUBLIC_BASE + "erica-acosta/",
     Path("oportunidades/index.html"): PUBLIC_BASE + "oportunidades/",
 }
@@ -450,7 +452,8 @@ def main() -> None:
                     "buildTerritorialDossier(visibleItems",
                     "dossierExportButton.addEventListener(\"click\", downloadTerritorialDossier)",
                     "function buildOpportunityContactUrl(baseUrl, item)",
-                    "https://wa.me/5491141671674",
+                    'new URL("../originacion/", String(baseUrl))',
+                    'url.searchParams.set("map_ref", referenceId)',
                     "function referenceContactLabel(item)",
                     "link.textContent = referenceContactLabel(item)",
                     'actions.className = "map-item-actions"',

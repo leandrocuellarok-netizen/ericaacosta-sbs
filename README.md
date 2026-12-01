@@ -54,32 +54,33 @@ El inventario territorial reúne trece referencias: doce contextos documentados 
 
 ## Sitio de marca personal — Erica M. Acosta
 
-Sitio personal de Erica M. Acosta en evolución, con cuatro destinos principales:
+Sitio personal de Erica M. Acosta en evolución, con cinco destinos públicos principales:
 
 - / — Inicio: presentación del proyecto, desarrollo inmobiliario, inteligencia territorial e IA aplicada.
 - /mapa-ia/ — VILANOVA AI MAP: mapa interactivo del Partido de Moreno, seis localidades y trece referencias territoriales (doce contextos documentados y una hipótesis).
 - El índice editorial del VILANOVA AI MAP cuenta dinámicamente las localidades, los contextos con fuente pública, las hipótesis y el total visible tras cada filtro. Es un recuento de fichas, no de inmuebles disponibles.
 - La cartografía usa símbolos monocromáticos por forma (círculo, cuadrado y rombo) para distinguir clases sin depender del color; las coordenadas siguen siendo referencias territoriales aproximadas.
 - /erica-acosta/ — Sobre Erica: perfil personal y enfoque de trabajo, con énfasis en residencia local, iniciativa emprendedora y alianzas.
-- /oportunidades/ — Captación inicial con recorridos diferenciados para propietarios, inversores y desarrolladores; el formulario conserva zona, datos opcionales y referencias declaradas.
+- /originacion/ — Captación inicial con recorridos diferenciados para propietarios, inversores, desarrolladores y profesionales; el formulario conserva zona, datos opcionales y referencias declaradas.
+- /oportunidades/ — INFO PYME MORENO: índice editorial de noticias y actividad productiva; no es el formulario de originación.
 - El formulario prioriza nombre, perfil, interés y zona; ofrece email y teléfono alternativos opcionales, que se incluyen únicamente en el borrador revisable y en el PDF/JSON descargado si la persona decide guardarlo. No hay envío automático ni almacenamiento en el sitio. La calculadora FOS/FOT, los datos del inmueble, la documentación, las verificaciones y el contexto permanecen opcionales.
 - Al importar un expediente, se abren automáticamente las secciones opcionales que contienen datos recuperados (inmueble, documentación, contexto o cálculo) y se cierra el panel de importación. Así se evita que la información cargada quede oculta para quien continúa el formulario.
-- El encabezado de `/oportunidades/` ofrece un acceso directo al formulario, con desplazamiento compensado por la navegación fija y foco trasladado al formulario; la calculadora FOS/FOT queda como recorrido secundario.
+- El encabezado de `/originacion/` ofrece un acceso directo al formulario, con desplazamiento compensado por la navegación fija y foco trasladado al formulario; la calculadora FOS/FOT queda como recorrido secundario.
 - La Mesa Operativa permite filtrar el pipeline por seguimientos vencidos, próximos siete días, oportunidades activas sin fecha y oportunidades activas sin próxima acción; los conteos se calculan sobre el CSV importado en la sesión y excluyen etapas cerradas de los filtros de seguimiento.
 
 ### Identidad visual y contenido
 
 - Paleta: marfil, grafito, piedra, ocre y naranja quemado.
 - Lenguaje gráfico: ilustración arquitectónica editorial dibujada en SVG, retícula sutil, líneas de plano y cartografía monocromática.
-- Diseño responsive y navegación común entre las cuatro páginas.
+- Diseño responsive y navegación común entre las cinco páginas públicas.
 - Metadatos SEO en español argentino con términos locales: desarrollos inmobiliarios en Moreno, oportunidades de inversión, inteligencia territorial e inteligencia artificial aplicada.
 - Copy de marca personal conversacional, claro y persuasivo; no se imita literalmente la voz de otra profesional.
 
 ### Indexación y enlaces canónicos
 
 - `robots.txt` permite el rastreo público y declara el sitemap.
-- `sitemap.xml` enumera únicamente las cuatro páginas públicas: Inicio, VILANOVA AI MAP, Sobre Erica y Oportunidades.
-- Las cuatro páginas incluyen canonical y metadatos Open Graph/Twitter en español argentino.
+- `sitemap.xml` enumera únicamente las cinco páginas públicas: Inicio, VILANOVA AI MAP, Originación, Sobre Erica e INFO PYME MORENO.
+- Las cinco páginas incluyen canonical y metadatos Open Graph/Twitter en español argentino.
 - La URL base actual es la de GitHub Pages (`https://leandrocuellarok-netizen.github.io/morenodesarrollos/`). Si se configura un dominio propio o cambia el nombre del repositorio, actualizar `PUBLIC_BASE` en `scripts/validate_site.py`, los canonical, `robots.txt` y `sitemap.xml` en el mismo cambio.
 - El workflow valida que canonical, metadatos sociales, robots y sitemap coincidan antes de publicar.
 
@@ -151,7 +152,7 @@ Sitio personal de Erica M. Acosta en evolución, con cuatro destinos principales
 ### Control automático antes de publicar
 
 - GitHub Actions ejecuta `scripts/validate_site.py` en cada pull request hacia `main` y antes de publicar; el despliegue de Pages queda reservado a `main` y a la ejecución manual.
-- El control comprueba que existan las cuatro páginas públicas, que tengan idioma, título y descripción, y que no haya IDs duplicados ni imágenes sin texto alternativo.
+- El control comprueba que existan las cinco páginas públicas, que tengan idioma, título y descripción, y que no haya IDs duplicados ni imágenes sin texto alternativo.
 - Comprueba referencias internas, archivos locales, fragmentos de navegación y JSON-LD.
 - Si Node.js está disponible en el runner, valida la sintaxis de los módulos JavaScript y de los bloques inline, y ejecuta `scripts/test_opportunity_tools.js`, `scripts/test_site_navigation.js` y `scripts/test_mapa_ia.js`. Las pruebas del VILANOVA AI MAP cubren datos, filtros, evidencias, CSV y GeoJSON (orden longitud/latitud y advertencias de no parcelario).
 - Si una comprobación falla, el despliegue se detiene para evitar publicar una versión rota.
@@ -159,8 +160,8 @@ Sitio personal de Erica M. Acosta en evolución, con cuatro destinos principales
 
 ## Captación de oportunidades y primer contacto
 
-- [Presentar un terreno, proyecto o interés de inversión](https://leandrocuellarok-netizen.github.io/morenodesarrollos/oportunidades/)
-- La página presenta tres recorridos explícitos —propietarios, inversores y desarrolladores— y preselecciona perfil e intención en el formulario sin enviar datos automáticamente.
+- [Presentar un terreno, proyecto o interés de inversión](https://leandrocuellarok-netizen.github.io/morenodesarrollos/originacion/)
+- La página presenta cuatro recorridos explícitos —propietarios, inversores, desarrolladores y profesionales— y preselecciona perfil e intención en el formulario sin enviar datos automáticamente.
 - El formulario muestra primero una vista previa de solo lectura del borrador de WhatsApp. La persona puede copiarlo o abrir WhatsApp desde un botón explícito; para corregir datos, vuelve al formulario y genera una nueva vista previa. No hay backend, envío automático ni almacenamiento de datos en el sitio.
 - No se solicitan escrituras, DNI, datos bancarios ni documentación confidencial en el primer contacto.
 - Las consultas no constituyen tasaciones, ofertas, compromisos de inversión ni confirmaciones de disponibilidad.
@@ -168,7 +169,7 @@ Sitio personal de Erica M. Acosta en evolución, con cuatro destinos principales
 
 ## Calculadora preliminar FOS/FOT
 
-La página `oportunidades/` incluye una herramienta opcional que calcula referencias matemáticas a partir de datos ingresados por el visitante:
+La página `originacion/` incluye una herramienta opcional que calcula referencias matemáticas a partir de datos ingresados por el visitante:
 
 - **FOS:** superficie del lote × FOS ingresado = referencia teórica de ocupación en planta.
 - **FOT:** superficie del lote × FOT ingresado = referencia teórica de superficie total computable.
@@ -180,12 +181,12 @@ Si la persona decide continuar, el resumen de los datos y el cálculo se incorpo
 
 ## Ficha inicial de oportunidad inmobiliaria
 
-La página pública `/oportunidades/` permite iniciar un contacto mediante un borrador editable de WhatsApp. Para mejorar la identificación preliminar de un inmueble, el formulario admite de manera opcional una ubicación más precisa y la partida o nomenclatura catastral. No requiere adjuntar escrituras ni documentación sensible. Los datos se preparan en el navegador y no se almacenan en el sitio. La identificación parcelaria, la titularidad y la normativa deben verificarse por separado antes de evaluar una operación.
+La página pública `/originacion/` permite iniciar un contacto mediante un borrador editable de WhatsApp. Para mejorar la identificación preliminar de un inmueble, el formulario admite de manera opcional una ubicación más precisa y la partida o nomenclatura catastral. No requiere adjuntar escrituras ni documentación sensible. Los datos se preparan en el navegador y no se almacenan en el sitio. La identificación parcelaria, la titularidad y la normativa deben verificarse por separado antes de evaluar una operación.
 
 
 ## Clasificación inicial de documentación y consultas
 
-El formulario de `/oportunidades/` permite marcar varias referencias disponibles (ubicación, nomenclatura, plano/mensura, certificado urbanístico, antecedentes dominiales e información de servicios) y varias consultas que el contacto declara haber realizado (catastro, zonificación, dominio, servicios, restricciones y consultas municipales). Las selecciones se incorporan al borrador de WhatsApp como declaraciones del contacto, no como hechos verificados. No se solicitan adjuntos ni documentación sensible y el sitio no almacena los datos.
+El formulario de `/originacion/` permite marcar varias referencias disponibles (ubicación, nomenclatura, plano/mensura, certificado urbanístico, antecedentes dominiales e información de servicios) y varias consultas que el contacto declara haber realizado (catastro, zonificación, dominio, servicios, restricciones y consultas municipales). Las selecciones se incorporan al borrador de WhatsApp como declaraciones del contacto, no como hechos verificados. No se solicitan adjuntos ni documentación sensible y el sitio no almacena los datos.
 
 ## Esquema cartográfico editorial en Inicio
 
@@ -194,7 +195,7 @@ La vista de Inicio muestra un esquema SVG construido a partir de las coordenadas
 
 ## Navegación móvil accesible
 
-Las cuatro páginas públicas comparten un menú móvil desplegable, controlable por teclado y compatible con lectores de pantalla:
+Las cinco páginas públicas comparten un menú móvil desplegable, controlable por teclado y compatible con lectores de pantalla:
 
 - El botón informa su estado mediante `aria-expanded` y controla la navegación mediante `aria-controls`.
 - La tecla Escape cierra el menú y devuelve el foco al botón.
@@ -236,7 +237,7 @@ La secuencia de control exige nomenclatura catastral y plano de mensura, certifi
 
 ### Ficha preliminar imprimible de oportunidades
 
-- Desde la vista previa del formulario de `/oportunidades/`, la persona puede generar una ficha para imprimir o guardar como PDF desde el navegador.
+- Desde la vista previa del formulario de `/originacion/`, la persona puede generar una ficha para imprimir o guardar como PDF desde el navegador.
 - La ficha reúne únicamente los campos aportados, las listas declaradas y, cuando corresponde, el resultado aritmético preliminar de FOS/FOT.
 - Incluye un estado visible de **borrador / datos no verificados** y una lista general de aspectos que requieren revisión independiente.
 - La salida se construye en el navegador mediante nodos de texto; no se inserta contenido del formulario como HTML, no se transmite información al sitio y no se crea un expediente en el servidor.
@@ -246,7 +247,7 @@ La secuencia de control exige nomenclatura catastral y plano de mensura, certifi
 
 ### Importación local y combinación de expedientes de oportunidades
 
-- La página `/oportunidades/` permite seleccionar un expediente JSON descargado previamente y validarlo antes de modificar el formulario.
+- La página `/originacion/` permite seleccionar un expediente JSON descargado previamente y validarlo antes de modificar el formulario.
 - Se admiten los esquemas `moreno.opportunity-dossier` versiones 3, 2 y 1. La versión 3 conserva en `internalData` el registro de fuentes, los controles de diligencia, el próximo paso comercial y los honorarios; las versiones 1 y 2 se importan con la mesa interna vacía. La versión 2 conserva los campos estructurados originales en `sourceData`; la versión 1 se recupera desde las filas legibles de la ficha y muestra una advertencia porque algunas listas antiguas podían haberse exportado como texto.
 - El archivo está limitado a 1 MB. Se validan esquema, versión, estado preliminar, estructura de la ficha, tipos de datos y longitudes. Los valores de listas y selectores se contrastan con las opciones conocidas del formulario; los valores desconocidos se omiten con advertencia.
 - **Completar campos vacíos** conserva todos los valores actuales y solo incorpora los datos que faltan. Si dos valores no vacíos difieren, el sistema registra el conflicto y mantiene el dato local.
@@ -272,7 +273,7 @@ La misma página incorpora una sección plegable para el trabajo interno de orig
 
 ## Seguimiento comercial de oportunidades
 
-La página pública de Oportunidades ofrece una [plantilla CSV vacía](docs/plantilla-seguimiento-comercial.csv) para organizar el seguimiento fuera del sitio. Contiene una fila de encabezados y no incorpora contactos, inmuebles, precios ni operaciones ficticias.
+La plantilla CSV vacía de [seguimiento comercial](docs/plantilla-seguimiento-comercial.csv) permite organizar el trabajo fuera del sitio. Contiene una fila de encabezados y no incorpora contactos, inmuebles, precios ni operaciones ficticias.
 
 - Una fila representa una oportunidad u operación; el identificador interno no reemplaza la nomenclatura catastral ni el ID de una referencia del mapa.
 - Las etapas comerciales se registran separadas del estado documental. Una negociación o un cierre no prueban titularidad, disponibilidad ni factibilidad.
@@ -284,7 +285,7 @@ La página pública de Oportunidades ofrece una [plantilla CSV vacía](docs/plan
 
 ### Tablero local de seguimiento comercial
 
-La sección desplegable de /oportunidades/ permite importar la plantilla CSV completada y revisar el estado de la cartera en el navegador.
+La sección desplegable de /mesa-operativa/ permite importar la plantilla CSV completada y revisar el estado de la cartera en el navegador.
 
 - Solo admite los 20 encabezados de docs/plantilla-seguimiento-comercial.csv; rechaza columnas faltantes, duplicadas o adicionales. Así evita importar accidentalmente campos de contacto u otras columnas no previstas.
 - El archivo está limitado a 2 MB y 10.000 oportunidades. Cada registro requiere un ID interno único; las fechas deben ser fechas reales AAAA-MM-DD, y los honorarios deben ser números sin separador de miles, con hasta dos decimales.
@@ -318,19 +319,18 @@ La Mesa Operativa de `/mesa-operativa/` permite descargar una agenda CSV separad
 
 La página `erica-acosta/` presenta el perfil de Erica M. Acosta con una jerarquía editorial, el retrato existente y una lámina SVG monocromática de cinco etapas del desarrollo inmobiliario. La lámina es conceptual: no representa un inmueble, parcela, obra, factibilidad ni oportunidad identificada.
 
-Los accesos para propietarios, inversores y desarrolladores enlazan a `/oportunidades/?perfil=propietario&interes=terreno`, `/oportunidades/?perfil=inversor&interes=inversion` y `/oportunidades/?perfil=desarrollador&interes=desarrollo`. El formulario reconoce los parámetros, preselecciona perfil e intención y deja la decisión de abrir WhatsApp en manos de la persona.
+Los accesos para propietarios, inversores, desarrolladores y profesionales enlazan a `/originacion/?perfil=propietario&interes=terreno`, `/originacion/?perfil=inversor&interes=inversion`, `/originacion/?perfil=desarrollador&interes=proyecto` y `/originacion/?perfil=profesional&interes=servicios`. El formulario reconoce los parámetros, preselecciona perfil e intención y deja la decisión de abrir WhatsApp en manos de la persona.
 
 El validador del sitio comprueba la presencia de la lámina accesible, las cinco etapas, los estilos del perfil y los dos recorridos de contacto.
 
 
 ## Recorridos comerciales desde la portada
 
-La portada prioriza dos entradas para iniciar una conversación:
-- **Propietarios:** `/oportunidades/?perfil=propietario`, con el perfil correspondiente preseleccionado.
-- **Inversores:** `/oportunidades/?perfil=inversor&interes=inversion`, con perfil e intención preseleccionados.
-- **Desarrolladores:** `/oportunidades/?perfil=desarrollador&interes=desarrollo`, con perfil e intención preseleccionados.
-
-El acceso al VILANOVA AI MAP queda como recorrido de investigación complementario. El primer contacto es exploratorio: no constituye tasación, oferta, confirmación de disponibilidad ni compromiso de inversión. El contenido no afirma operaciones cerradas ni resultados comerciales que no estén documentados.
+La portada prioriza la originación como entrada comercial y el VILANOVA AI MAP como recorrido de investigación complementario:
+- **Propietarios:** `/originacion/?perfil=propietario&interes=terreno`, con perfil e intención preseleccionados.
+- **Inversores:** `/originacion/?perfil=inversor&interes=inversion`, con perfil e intención preseleccionados.
+- **Desarrolladores:** `/originacion/?perfil=desarrollador&interes=proyecto`, con perfil e intención preseleccionados.
+- **Profesionales:** `/originacion/?perfil=profesional&interes=servicios`, con perfil e intención preseleccionados. El primer contacto es exploratorio: no constituye tasación, oferta, confirmación de disponibilidad ni compromiso de inversión. El contenido no afirma operaciones cerradas ni resultados comerciales que no estén documentados.
 
 
 ### Ficha editorial de prospección territorial
@@ -357,7 +357,7 @@ La barra del VILANOVA AI MAP permite compartir una vista del inventario con su b
 - Si el portapapeles está bloqueado, el enlace queda seleccionado en un campo para copiar manualmente.
 - La vista compartida no incluye la bitácora local de diligencia, datos de navegador ni expedientes internos. Los parámetros desconocidos de la URL se conservan.
 - Los enlaces de ficha individual mantienen los filtros activos para que una contraparte reciba el mismo contexto territorial.
-- Cada tarjeta muestra sus acciones principales antes de la bitácora extensa: consulta comercial contextual, ficha editorial descargable para la referencia y enlace compartible. La consulta abre `/oportunidades/?map_ref=<id>`; el formulario recupera el nombre de la referencia en un bloque visible y en el borrador revisable de WhatsApp.
+- Cada tarjeta muestra sus acciones principales antes de la bitácora extensa: consulta comercial contextual, ficha editorial descargable para la referencia y enlace compartible. La consulta abre `/originacion/?map_ref=<id>`; el formulario recupera el nombre de la referencia en un bloque visible y en el borrador revisable de WhatsApp.
 - Las etiquetas comerciales distinguen referencias territoriales de localidades. No implican que exista una parcela, disponibilidad ni un proyecto confirmado.
 - Las exportaciones CSV y GeoJSON se agrupan en un acceso secundario. En móvil el panel inicia cerrado; al abrirlo explica que CSV sirve para hojas de cálculo y GeoJSON para QGIS/GIS. Ambos archivos incluyen solo las referencias visibles y mantienen las advertencias sobre coordenadas aproximadas.
 - `scripts/test_mapa_ia.js` verifica restauración, validación de parámetros, longitud máxima, conservación de UTM y fragmentos, limpieza de filtros, etiquetas comerciales, agrupación de exportaciones y exclusión de la bitácora.
