@@ -188,6 +188,10 @@ const completeDiligenceSample = publishedDiligenceSummary({
   agency: "Inmobiliaria de prueba", contact: "Formulario público"
 });
 assert.deepEqual(completeDiligenceSample, { reported: 5, total: 5, missing: [], complete: true }, "la ficha descriptiva no depende de datos del oferente ni del contacto");
+const diligenceOptionStart = mapPage.indexOf("<option value=\"complete\">");
+const diligenceOptionEnd = mapPage.indexOf("</option>", diligenceOptionStart);
+const diligenceCompleteLabel = diligenceOptionStart >= 0 && diligenceOptionEnd > diligenceOptionStart ? mapPage.slice(diligenceOptionStart + "<option value=\"complete\">".length, diligenceOptionEnd) : "";
+assert.equal(diligenceCompleteLabel, completeDiligenceSample.total + " datos informados", "la etiqueta del filtro coincide con los cinco campos descriptivos reales");
 const incompleteDiligenceSample = publishedDiligenceSummary({
   type: "published", recordType: "Terreno individual", name: "Lote de prueba",
   price: "", surfaceNote: "", observations: "",
