@@ -2053,3 +2053,12 @@ body > noscript {
     padding: 7px;
   }
 }
+
+
+/* En móvil, reservar el área de los controles táctiles para que no tapen el panel. */
+@media (max-width: 760px) {
+  .map-sidebar:not(.is-collapsed) {
+    max-height: calc(100vh - 124px);
+    max-height: calc(100dvh - 124px);
+  }
+}
