@@ -78,18 +78,18 @@
     <button id="open-advanced-filters" type="button" aria-haspopup="dialog" aria-controls="map-advanced-filters" aria-expanded="false">
       Más criterios <span id="advanced-filter-count">Opcional</span>
     </button>
-    <small>Estado registrado de publicación y completitud de ficha.</small>
+    <small>Geolocalización trazable, estado de publicación y completitud de ficha.</small>
   </div>
   <dialog id="map-advanced-filters" class="map-advanced-filters" aria-labelledby="advanced-filters-title" aria-describedby="advanced-filters-description">
     <form class="map-advanced-filters-form">
       <header class="map-advanced-filters-heading">
         <div>
           <span class="eyebrow">MORENO / CRITERIOS DE REVISIÓN</span>
-          <h2 id="advanced-filters-title">Refinar publicaciones</h2>
+          <h2 id="advanced-filters-title">Refinar referencias</h2>
         </div>
         <button id="close-advanced-filters" class="map-advanced-close" type="button" aria-label="Cerrar criterios avanzados">×</button>
       </header>
-      <p id="advanced-filters-description">Estos criterios se combinan con la búsqueda, localidad, actividad, próximo paso y capa seleccionada. No certifican disponibilidad ni exactitud de los datos.</p>
+      <p id="advanced-filters-description">La geolocalización se aplica a todas las capas; los otros criterios refinan publicaciones. Un punto trazable no acredita una parcela ni reemplaza la verificación territorial.</p>
       <div class="map-advanced-filter-grid">
         <label class="map-filter-field map-filter-status" for="availability-filter">
           <span>Estado registrado de publicación</span>
@@ -108,6 +108,15 @@
             <option value="complete">5 datos informados</option>
             <option value="pending">Con datos pendientes</option>
           </select>
+        </label>
+        <label class="map-filter-field map-filter-geolocation" for="geolocation-filter">
+          <span>Geolocalización de la referencia</span>
+          <select id="geolocation-filter" aria-label="Filtrar referencias por coordenadas trazables">
+            <option value="all">Con y sin coordenadas</option>
+            <option value="verified">Con coordenadas trazables</option>
+            <option value="unverified">Sin coordenadas trazables</option>
+          </select>
+          <small class="map-search-hint">Las fichas sin coordenadas permanecen en el índice; no se les asigna un punto estimado.</small>
         </label>
       </div>
       <footer class="map-advanced-filters-actions">
