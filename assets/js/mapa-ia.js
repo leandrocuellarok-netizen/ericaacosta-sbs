@@ -9548,6 +9548,11 @@ function publishedOfferStatus(item) {
   return publishedOfferText(item, item && item.availabilityStatus || "Estado no informado");
 }
 
+function referenceDisplayName(item) {
+  if (!item) return "";
+  return item.type === "published" ? publishedOfferText(item, item.name) : String(item.name || "");
+}
+
 const PUBLISHED_DILIGENCE_FIELDS = [
   { label: "Tipo de oportunidad", present: item => hasDiligenceText(publishedOfferText(item, item.recordType || item.name)) },
   { label: "Ubicación", present: item => hasDiligenceText(publishedOfferText(item, item.address)) && hasDiligenceText(publishedOfferText(item, item.locality)) },
@@ -10064,6 +10069,37 @@ function hasCoordinates(item) {
     longitude >= -180 &&
     longitude <= 180
   );
+}
+
+function summarizeVisibleReferences(items, options) {
+  const includeUnlocated = !options || options.includeUnlocated !== false;
+  const summary = {
+    ids: new Set(),
+    localities: [],
+    opportunities: [],
+    published: [],
+    unlocated: 0,
+    counts: { localities: 0, documented: 0, hypotheses: 0, published: 0, total: 0 }
+  };
+  const list = Array.isArray(items) ? items : [];
+  list.forEach(item => {
+    if (!item || typeof item !== "object") return;
+    summary.counts.total += 1;
+    if (item.id != null) summary.ids.add(item.id);
+    if (item.type === "locality") {
+      summary.localities.push(item);
+      summary.counts.localities += 1;
+    } else if (item.type === "opportunity") {
+      summary.opportunities.push(item);
+      if (item.stage === "documented") summary.counts.documented += 1;
+      else if (item.stage === "hypothesis") summary.counts.hypotheses += 1;
+    } else if (item.type === "published") {
+      summary.published.push(item);
+      summary.counts.published += 1;
+    }
+    if (includeUnlocated && !hasCoordinates(item)) summary.unlocated += 1;
+  });
+  return summary;
 }
 
 function normalizeAddressText(value) {
@@ -11136,7 +11172,7 @@ function initMapPage(doc) {
       const markerTitle = doc.createElementNS(svgNamespace, "title");
       const index = all.findIndex(entry => entry.id === item.id) + 1;
       const number = String(index).padStart(2, "0");
-      markerTitle.textContent = number + " · " + (item.type === "published" ? publishedOfferText(item, item.name) : item.name);
+      markerTitle.textContent = number + " · " + (referenceDisplayName(item));
       group.append(markerTitle);
 
       if (item.type === "locality") {
@@ -11202,7 +11238,7 @@ function initMapPage(doc) {
       number.className = "map-static-index-number";
       number.textContent = String(all.findIndex(entry => entry.id === item.id) + 1).padStart(2, "0");
       const name = doc.createElement("strong");
-      name.textContent = item.type === "published" ? publishedOfferText(item, item.name) : item.name;
+      name.textContent = referenceDisplayName(item);
       const meta = doc.createElement("small");
       meta.textContent = item.type === "locality"
         ? "Localidad · referencia territorial"
@@ -11211,7 +11247,7 @@ function initMapPage(doc) {
           : ((item.stage === "hypothesis" ? "Hipótesis de prospección" : "Contexto con fuente pública") +
             " · " + (kindLabel[item.kind] || "Tesis territorial")));
       button.append(number, name, meta);
-      button.setAttribute("aria-label", "Seleccionar referencia " + (item.type === "published" ? publishedOfferText(item, item.name) : item.name));
+      button.setAttribute("aria-label", "Seleccionar referencia " + (referenceDisplayName(item)));
       button.addEventListener("click", () => setActiveReference(item, { reveal: true, scroll: true }));
       listItem.append(button);
       index.append(listItem);
@@ -11280,7 +11316,7 @@ function initMapPage(doc) {
       box.append(paragraph);
     };
     const title = doc.createElement("h3");
-    title.textContent = item.type === "published" ? publishedOfferText(item, item.name) : item.name;
+    title.textContent = referenceDisplayName(item);
     box.append(title);
     if (item.type === "locality") {
       addLine("Lectura:", item.info);
@@ -11375,7 +11411,7 @@ function initMapPage(doc) {
       ? "map-pin-locality"
       : (item.type === "published" ? "map-pin-published" :
         (item.stage === "hypothesis" ? "map-pin-hypothesis" : "map-pin-documented")));
-    const markerName = item.type === "published" ? publishedOfferText(item, item.name) : item.name;
+    const markerName = referenceDisplayName(item);
     element.setAttribute("aria-label", "Ver " + markerName + " en el mapa");
     element.dataset.mapReference = item.id;
     element.title = markerName;
@@ -11567,7 +11603,7 @@ function initMapPage(doc) {
         }
       });
     });
-    statusElement.textContent = "Referencia seleccionada: " + (item.type === "published" ? publishedOfferText(item, item.name) : item.name);
+    statusElement.textContent = "Referencia seleccionada: " + (referenceDisplayName(item));
   }
 
   function focusItem(item) {
@@ -11985,8 +12021,8 @@ function initMapPage(doc) {
     });
   }
 
-  function updateAtlasIndex(items) {
-    const counts = countInventory(items);
+  function updateAtlasIndex(items, precomputedCounts) {
+    const counts = precomputedCounts || countInventory(items);
     if (atlasCounts.localities) atlasCounts.localities.textContent = String(counts.localities).padStart(2, "0");
     if (atlasCounts.documented) atlasCounts.documented.textContent = String(counts.documented).padStart(2, "0");
     if (atlasCounts.hypotheses) atlasCounts.hypotheses.textContent = String(counts.hypotheses).padStart(2, "0");
@@ -12026,15 +12062,16 @@ function initMapPage(doc) {
       diligence: diligenceInput.value
     });
     visibleItems = shown;
+    const noActiveFilters = !searchInput.value.trim() && categoryInput.value === "all" && kindInput.value === "all" && localityInput.value === "all" && activityInput.value === "all" && nextStepInput.value === "all" && evidenceInput.value === "all" && availabilityInput.value === "all" && diligenceInput.value === "all";
+    const summary = summarizeVisibleReferences(shown, { includeUnlocated: !noActiveFilters });
     if (searchResultsStatus) {
-      const noActiveFilters = !searchInput.value.trim() && categoryInput.value === "all" && kindInput.value === "all" && localityInput.value === "all" && activityInput.value === "all" && nextStepInput.value === "all" && evidenceInput.value === "all" && availabilityInput.value === "all" && diligenceInput.value === "all";
       if (noActiveFilters) {
         searchResultsStatus.textContent = all.length + " referencias cargadas. Buscá localidad, calle, actividad, evidencia, fuente, superficie o próximo paso. Las fichas sin coordenadas siguen en el índice.";
       } else if (shown.length) {
-        const publishedCount = shown.filter(item => item.type === "published").length;
-        const opportunityCount = shown.filter(item => item.type === "opportunity").length;
-        const localityCount = shown.filter(item => item.type === "locality").length;
-        const unlocatedCount = shown.filter(item => !hasCoordinates(item)).length;
+        const publishedCount = summary.counts.published;
+        const opportunityCount = summary.opportunities.length;
+        const localityCount = summary.localities.length;
+        const unlocatedCount = summary.unlocated;
         const matchLabel = shown.length === 1 ? "coincidencia" : "coincidencias";
         searchResultsStatus.textContent = shown.length + " " + matchLabel + ": " + publishedCount + " publicaciones, " + opportunityCount + " referencias territoriales y " + localityCount + " localidades; " + unlocatedCount + " fichas sin coordenadas verificables siguen en el índice.";
       } else {
@@ -12042,29 +12079,29 @@ function initMapPage(doc) {
       }
     }
     if (emptyState) emptyState.hidden = shown.length > 0;
-    updateAtlasIndex(shown);
+    updateAtlasIndex(shown, summary.counts);
     exportButton.disabled = shown.length === 0;
     geoJsonExportButton.disabled = shown.length === 0;
     dossierExportButton.disabled = shown.length === 0;
-    reviewExportButton.disabled = !shown.some(item => item.type === "opportunity");
-    if (selectedReferenceId && !shown.some(item => item.id === selectedReferenceId)) {
+    reviewExportButton.disabled = summary.opportunities.length === 0;
+    if (selectedReferenceId && !summary.ids.has(selectedReferenceId)) {
       selectedReferenceId = null;
       updateShareUrl(null);
       markers.forEach(marker => marker.getElement().classList.remove("is-selected"));
     }
     markers.forEach((marker, id) => {
-      const shouldShow = shown.some(item => item.id === id);
+      const shouldShow = summary.ids.has(id);
       const attached = marker.getElement().isConnected;
       if (shouldShow && !attached) marker.addTo(map);
       if (!shouldShow && attached) marker.remove();
     });
-    makeCards(shown.filter(item => item.type === "locality"), localityList);
-    makeCards(shown.filter(item => item.type === "opportunity"), opportunityList);
-    makePublishedCards(shown.filter(item => item.type === "published"), publishedList);
+    makeCards(summary.localities, localityList);
+    makeCards(summary.opportunities, opportunityList);
+    makePublishedCards(summary.published, publishedList);
     if (staticFallbackActive) renderStaticFallback(shown);
     const selectedItem = all.find(item => item.id === selectedReferenceId);
     statusElement.textContent = selectedItem
-      ? "Enlace directo · " + selectedItem.name
+      ? "Enlace directo · " + referenceDisplayName(selectedItem)
       : shown.length + " referencias visibles · capa exploratoria";
     updateShareUrl();
   }
@@ -12451,7 +12488,7 @@ function initMapPage(doc) {
 
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
-    localities, opportunities, publishedProperties, all, countInventory, filterReferences, invalidateReferenceSearchIndex, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches,
+    localities, opportunities, publishedProperties, all, countInventory, summarizeVisibleReferences, referenceDisplayName, filterReferences, invalidateReferenceSearchIndex, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches,
     mapScopeFromFilters, mapFiltersFromScope,
     availabilityFilterKey, formatSourceReviewDate, publishedDiligenceSummary, publishedOfferText, publishedPublicationDate, collectPotentialDuplicatePairs,
     paginatePublishedCards, PUBLISHED_CARD_PAGE_SIZE,

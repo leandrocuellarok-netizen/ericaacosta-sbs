@@ -7,7 +7,7 @@ const modulePath = path.join(__dirname, "../assets/js/mapa-ia.js");
 const source = fs.readFileSync(modulePath, "utf8");
 const stylePath = path.join(__dirname, "../assets/css/mapa-ia.css");
 const styles = fs.readFileSync(stylePath, "utf8");
-const { localities, opportunities, publishedProperties, all, countInventory, filterReferences, invalidateReferenceSearchIndex, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches, resolvePublishedGeoreferences, resolvePublishedGeoreferencesCached, GEOREF_CACHE_KEY, GEOREF_CACHE_TTL_MS, GEOREF_MAX_CONCURRENCY, buildTerritorialBrief, buildTerritorialBriefHtml, MAX_TERRITORIAL_DOSSIER_REFERENCES, buildTerritorialDossier, buildTerritorialDossierDiagram, buildTerritorialDossierHtml, getSharedReferenceId, referenceContactLabel, normalizeMapViewState, parseMapViewState, buildMapViewUrl, mapScopeFromFilters, mapFiltersFromScope, buildReferenceUrl, buildOpportunityContactUrl, availabilityFilterKey, formatSourceReviewDate, publishedDiligenceSummary, publishedOfferText, publishedPublicationDate, collectPotentialDuplicatePairs, paginatePublishedCards, PUBLISHED_CARD_PAGE_SIZE, shouldFitMunicipalBounds, prefersReducedMotion, reviewTasks, REVIEW_STORAGE_KEY, normalizeReviewState, readReviewState, writeReviewState, clearReviewState, updateReviewState, getReviewSummary, buildReviewExport, parseReviewImport, mergeReviewStates, isValidReviewDate, LEGACY_REVIEW_STORAGE_KEY } = require(modulePath);
+const { localities, opportunities, publishedProperties, all, countInventory, summarizeVisibleReferences, referenceDisplayName, filterReferences, invalidateReferenceSearchIndex, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches, resolvePublishedGeoreferences, resolvePublishedGeoreferencesCached, GEOREF_CACHE_KEY, GEOREF_CACHE_TTL_MS, GEOREF_MAX_CONCURRENCY, buildTerritorialBrief, buildTerritorialBriefHtml, MAX_TERRITORIAL_DOSSIER_REFERENCES, buildTerritorialDossier, buildTerritorialDossierDiagram, buildTerritorialDossierHtml, getSharedReferenceId, referenceContactLabel, normalizeMapViewState, parseMapViewState, buildMapViewUrl, mapScopeFromFilters, mapFiltersFromScope, buildReferenceUrl, buildOpportunityContactUrl, availabilityFilterKey, formatSourceReviewDate, publishedDiligenceSummary, publishedOfferText, publishedPublicationDate, collectPotentialDuplicatePairs, paginatePublishedCards, PUBLISHED_CARD_PAGE_SIZE, shouldFitMunicipalBounds, prefersReducedMotion, reviewTasks, REVIEW_STORAGE_KEY, normalizeReviewState, readReviewState, writeReviewState, clearReviewState, updateReviewState, getReviewSummary, buildReviewExport, parseReviewImport, mergeReviewStates, isValidReviewDate, LEGACY_REVIEW_STORAGE_KEY } = require(modulePath);
 assert.ok(source.indexOf("mapElement.replaceChildren();") < source.indexOf("new maplibregl.Map("), "el contenedor se vacía antes de crear el mapa");
 assert.ok(source.includes("maplibregl.Marker"), "los puntos usan marcadores MapLibre");
 assert.ok(source.includes("https://tile.openstreetmap.org/{z}/{x}/{y}.png"), "la capa base usa teselas OSM");
@@ -130,6 +130,31 @@ assert.equal(invalidCoordinateGeoJson.features.length, 1, "la referencia inváli
 assert.equal(invalidCoordinateGeoJson.features[0].geometry, null, "una coordenada fuera de rango conserva geometry:null");
 
 assert.ok(["rp25", "ribera", "roggero", "norte"].every(id => !hasCoordinates(opportunities.find(item => item.id === id))), "los corredores y la hipótesis sin punto cartográfico permanecen sin coordenadas");
+
+const renderSummaryFixtures = [
+  { type: "locality", id: "located-locality", name: "Moreno Centro", lat: -34.6397, lng: -58.7898, coordinateSource: "https://www.openstreetmap.org/node/1215663604", coordinateCheckedAt: "2026-11-27" },
+  { type: "opportunity", id: "unlocated-context", name: "RP25", stage: "documented" },
+  { type: "opportunity", id: "unlocated-hypothesis", name: "Prospección norte", stage: "hypothesis" },
+  { type: "published", id: "unlocated-publication", name: "Lote publicado" }
+];
+const renderSummary = summarizeVisibleReferences(renderSummaryFixtures);
+assert.deepEqual(renderSummary.localities.map(item => item.id), ["located-locality"], "el resumen de render separa las localidades visibles");
+assert.deepEqual(renderSummary.opportunities.map(item => item.id), ["unlocated-context", "unlocated-hypothesis"], "el resumen de render conserva todas las referencias territoriales");
+assert.deepEqual(renderSummary.published.map(item => item.id), ["unlocated-publication"], "el resumen de render separa las publicaciones visibles");
+assert.deepEqual([...renderSummary.ids], renderSummaryFixtures.map(item => item.id), "el conjunto de IDs permite sincronizar marcadores sin búsquedas anidadas");
+assert.deepEqual(renderSummary.counts, { localities: 1, documented: 1, hypotheses: 1, published: 1, total: 4 }, "el resumen conserva los recuentos por tipo y evidencia");
+assert.equal(renderSummary.unlocated, 3, "las referencias sin coordenadas se cuentan sin excluirlas del índice");
+const fullRenderSummary = summarizeVisibleReferences(all, { includeUnlocated: false });
+assert.deepEqual(fullRenderSummary.counts, countInventory(all), "el resumen de render conserva exactamente los recuentos del inventario real");
+assert.equal(fullRenderSummary.ids.size, all.length, "cada ficha del inventario tiene un ID utilizable para sincronizar marcadores");
+const unfilteredCoordinateGuard = new Proxy({ type: "opportunity", id: "unfiltered-coordinate-guard", stage: "documented" }, {
+  get(target, property, receiver) {
+    if (["coordinateSource", "geolocationSource", "coordinateCheckedAt", "geolocationCheckedAt", "lat", "lng"].includes(property)) throw new Error("no debe validar coordenadas en la vista inicial sin filtros");
+    return Reflect.get(target, property, receiver);
+  }
+});
+assert.equal(summarizeVisibleReferences([unfilteredCoordinateGuard], { includeUnlocated: false }).counts.total, 1, "la vista inicial evita validar coordenadas cuando no necesita el recuento de fichas sin punto");
+assert.ok(source.includes("const summary = summarizeVisibleReferences(shown, { includeUnlocated: !noActiveFilters })") && source.includes("summary.ids.has(id)") && source.includes("summary.ids.has(selectedReferenceId)") && !source.includes("const shouldShow = shown.some(item => item.id === id)"), "la renderización usa un resumen y un conjunto de IDs en lugar de recorrer resultados por cada marcador");
 assert.ok(opportunities.find(item => item.id === "norte").stage === "hypothesis" && !hasCoordinates(opportunities.find(item => item.id === "norte")), "la hipótesis agregada no recibe un marcador geográfico ficticio");
 assert.ok(source.includes("geolocationSource") && source.includes("geolocationCheckedAt") && source.includes("coordinateSourceLink"), "la georreferencia dinámica también conserva fuente y fecha");
 
@@ -186,6 +211,16 @@ const sanitizedOffer = publishedOfferText({
 }, "La inmobiliaria informa USD 16.000. Contacto: +54 9 11 7001-7411; ventas@example.com. Más detalles en https://pabloaquinoinmobiliaria.com.ar/propiedades/venta-lotemoreno/.");
 assert.match(sanitizedOffer, /la publicación informa USD 16\.000/i);
 assert.doesNotMatch(sanitizedOffer, /Pablo Aquino|7001-7411|ventas@|https:|inmobiliaria/i, "la descripción pública omite identidad, canales de contacto y URL");
+const sanitizedDisplayName = referenceDisplayName({
+  type: "published",
+  name: "Lote industrial · Pablo Aquino Inmobiliaria",
+  agency: "Pablo Aquino Inmobiliaria",
+  contact: "Tel. +54 9 11 7001-7411",
+  source: "https://pabloaquinoinmobiliaria.com.ar/propiedades/lote-industrial/"
+});
+assert.match(sanitizedDisplayName, /Lote industrial/i, "el nombre público conserva la descripción del activo");
+assert.doesNotMatch(sanitizedDisplayName, /Pablo Aquino|7001-7411|pabloaquinoinmobiliaria/i, "el nombre público también elimina datos del oferente");
+assert.ok(source.includes("referenceDisplayName(selectedItem)"), "el estado de selección utiliza el nombre público sanitizado");
 const sanitizedPir25 = publishedOfferText({
   agency: "PIR 25; comercialización publicada por Torres Propiedades. El Municipio identifica Impacto Inmobiliaria como contacto.",
   contact: "Municipio: Impacto Inmobiliaria, +54 11 7600 4000. Torres Propiedades: +54 9 11 7187-7878 · inmobiliaria@torrespropiedades.info.",
@@ -283,8 +318,8 @@ assert.ok(mapPage.includes('id="kind-filter" type="hidden"') && !mapPage.include
 assert.ok(styles.includes(".map-touch-controls") && styles.includes("min-height: 48px"), "los controles tienen objetivos táctiles amplios");
 assert.ok(source.includes("function reframeMap()") && source.includes("map.zoomIn(") && source.includes("map.zoomOut(") && source.includes("map.fitBounds(bounds"), "el zoom y el reencuadre están conectados al motor cartográfico");
 assert.ok(source.includes('mapTouchControls.hidden = true'), "los controles se ocultan si se activa el esquema estático");
-assert.ok(source.includes('makeCards(shown.filter(item => item.type === "opportunity"), opportunityList)'), "las referencias territoriales sin coordenadas permanecen en el índice");
-assert.ok(source.includes('makePublishedCards(shown.filter(item => item.type === "published"), publishedList)'), "las publicaciones sin coordenadas permanecen en el índice");
+assert.ok(source.includes("makeCards(summary.opportunities, opportunityList)"), "las referencias territoriales sin coordenadas permanecen en el índice mediante el resumen visible");
+assert.ok(source.includes("makePublishedCards(summary.published, publishedList)"), "las publicaciones sin coordenadas permanecen en el índice mediante el resumen visible");
 assert.ok(source.includes('if (!bounds.isEmpty() && shouldFitMunicipalBounds(selectedReferenceId, userHasNavigated))'), "el límite municipal no reemplaza una vista elegida o manipulada");
 assert.ok(source.includes("function shouldFitMunicipalBounds(selectedReferenceId, userHasNavigated)"), "la política de encuadre municipal es comprobable");
 assert.equal(shouldFitMunicipalBounds(null, false), true, "sin selección ni interacción el límite puede encuadrar el mapa");
