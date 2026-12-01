@@ -9799,7 +9799,9 @@ function normalizeSearchText(value) {
   for(let index=0;index<tokens.length;index+=1){
     const token=tokens[index];
     if((token==="rp"||token==="rn")&&/^\d+$/.test(tokens[index+1]||"")){
-      expanded.push("ruta",token==="rp"?"provincial":"nacional");
+      // Preserve the route number: RP25 must not collapse into a match for every provincial route.
+      expanded.push("ruta",token==="rp"?"provincial":"nacional",tokens[index+1]);
+      index+=1;
       continue;
     }
     expanded.push(searchAliases[token]||token);
