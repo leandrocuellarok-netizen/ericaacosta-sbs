@@ -79,6 +79,7 @@ assert.ok(source.includes('getElementById("kind-filter")'), "el motor conecta el
 assert.ok(source.includes("kind: kindInput.value"), "la renderización utiliza el sector seleccionado");
 assert.ok(source.includes("locality: localityInput.value") && source.includes("activity: activityInput.value") && source.includes("nextStep: nextStepInput.value"), "la renderización combina localidad, actividad y próximo paso");
 assert.ok(source.includes("function searchQueryMatches(query,searchable)") && source.includes("function normalizeSearchText(value)"), "el buscador normaliza acentos, tokens y pequeñas erratas");
+assert.ok(source.includes("const referenceFilterIndexCache = new WeakMap()") && source.includes("referenceFilterIndexCache.delete(item)"), "los filtros reutilizan índices normalizados e invalidan la caché al cambiar una referencia");
 assert.ok(source.includes("function mapScopeFromFilters(category, evidence)") && source.includes("function mapFiltersFromScope(scope)"), "el selector compacto conserva el modelo de filtros heredado");
 assert.ok(source.includes("scopeInput.addEventListener(\"change\"") && source.includes("advancedFiltersDialog.addEventListener(\"close\""), "los filtros compactos y el diálogo actualizan la búsqueda y su estado accesible");
 assert.ok(!source.includes("function initResponsiveDisclosures(doc)"), "no quedan controladores de páginas desplegables que ya no existen");
@@ -1033,6 +1034,32 @@ assert.deepEqual(
 );
 const combinedFilters = filterReferences(all, { query: "cuartel v", locality: "cuartel", activity: "industrial", nextStep: "contact", evidence: "documented" });
 assert.deepEqual(combinedFilters.map(item => item.id), ["base-aerea-moreno-norte"], "la búsqueda y los filtros de localidad, actividad, próximo paso y evidencia se combinan");
+
+const filterCacheReads = Object.create(null);
+const filterCacheTrackedFields = new Set(["locality","name","address","activity","kind","recordType","business","next","availabilityStatus"]);
+const filterCacheRecord = {
+  type:"opportunity",id:"filter-cache",name:"Referencia de prueba",address:"Ruta 23",locality:"Trujui",
+  activity:"Industria",kind:"industrial",business:"Depósito",recordType:"Contexto productivo",
+  next:"Solicitar zonificación y factibilidad",stage:"documented",evidence:"Normativa publicada"
+};
+const filterCacheProxy = new Proxy(filterCacheRecord,{
+  get(target,property,receiver){
+    if(filterCacheTrackedFields.has(property))filterCacheReads[property]=(filterCacheReads[property]||0)+1;
+    return Reflect.get(target,property,receiver);
+  }
+});
+const filterCacheOptions = {locality:"trujui",activity:"industrial",nextStep:"planning",evidence:"documented"};
+assert.deepEqual(filterReferences([filterCacheProxy],filterCacheOptions).map(item=>item.id),["filter-cache"],"el índice de filtros devuelve la referencia antes de invalidarse");
+const filterCacheReadsAfterFirstPass = {...filterCacheReads};
+assert.deepEqual(filterReferences([filterCacheProxy],filterCacheOptions).map(item=>item.id),["filter-cache"],"la reutilización conserva los resultados de filtros combinados");
+assert.deepEqual(filterCacheReads,filterCacheReadsAfterFirstPass,"las consultas repetidas reutilizan los campos normalizados sin volver a leerlos");
+filterCacheRecord.locality = "Cuartel V";
+filterCacheRecord.activity = "Turismo";
+filterCacheRecord.kind = "tourism";
+filterCacheRecord.next = "Relevar campo y accesos";
+invalidateReferenceSearchIndex(filterCacheProxy);
+assert.deepEqual(filterReferences([filterCacheProxy],filterCacheOptions),[],"la invalidación actualiza localidad, actividad y próximo paso tras modificar una referencia");
+assert.ok(filterCacheReads.locality>filterCacheReadsAfterFirstPass.locality && filterCacheReads.activity>filterCacheReadsAfterFirstPass.activity && filterCacheReads.next>filterCacheReadsAfterFirstPass.next,"la invalidación reconstruye los campos que cambiaron");
 
 const shortTokenFixtures = [
   { type: "opportunity", id: "cuartel-v-exact", name: "Cuartel V", stage: "documented" },
