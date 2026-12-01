@@ -154,7 +154,7 @@ const unfilteredCoordinateGuard = new Proxy({ type: "opportunity", id: "unfilter
   }
 });
 assert.equal(summarizeVisibleReferences([unfilteredCoordinateGuard], { includeUnlocated: false }).counts.total, 1, "la vista inicial evita validar coordenadas cuando no necesita el recuento de fichas sin punto");
-assert.ok(source.includes("const summary = summarizeVisibleReferences(shown)") && source.includes("summary.ids.has(id)") && !source.includes("const shouldShow = shown.some(item => item.id === id)"), "la renderización usa un conjunto de IDs en lugar de recorrer resultados por cada marcador");
+assert.ok(source.includes("const summary = summarizeVisibleReferences(shown, { includeUnlocated: !noActiveFilters })") && source.includes("summary.ids.has(id)") && source.includes("summary.ids.has(selectedReferenceId)") && !source.includes("const shouldShow = shown.some(item => item.id === id)"), "la renderización usa un resumen y un conjunto de IDs en lugar de recorrer resultados por cada marcador");
 assert.ok(opportunities.find(item => item.id === "norte").stage === "hypothesis" && !hasCoordinates(opportunities.find(item => item.id === "norte")), "la hipótesis agregada no recibe un marcador geográfico ficticio");
 assert.ok(source.includes("geolocationSource") && source.includes("geolocationCheckedAt") && source.includes("coordinateSourceLink"), "la georreferencia dinámica también conserva fuente y fecha");
 
