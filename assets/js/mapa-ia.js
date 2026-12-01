@@ -9830,6 +9830,12 @@ function invalidateReferenceSearchIndex(item){
     referenceFilterIndexCache.delete(item);
   }
 }
+function publishedNextStepSearchValues(item) {
+  return ["no-confirmada", "pendiente-revalidacion"].includes(availabilityFilterKey(item && item.availabilityStatus))
+    ? ["revalidar publicacion vigencia precio stock"]
+    : [];
+}
+
 function referenceSearchFields(item){
   if(!item||typeof item!=="object")return [];
   const cached=referenceSearchIndexCache.get(item);
@@ -9846,7 +9852,7 @@ function referenceSearchFields(item){
   const activitySearchValues = isPublished
     ? [publishedOfferText(item, item.activity), item && item.kind, kindLabel[item && item.kind], publishedOfferText(item, item.recordType)]
     : [item && item.activity, item && item.kind, kindLabel[item && item.kind], item && item.business, item && item.recordType];
-  const nextSearchValues = isPublished ? [] : [item && item.next];
+  const nextSearchValues = isPublished ? publishedNextStepSearchValues(item) : [item && item.next];
   const evidenceSearchValues = isPublished
     ? [publishedOfferText(item, item.observations), item && item.evidenceType, item && item.confidence, publishedOfferStatus(item)]
     : [item && item.evidence, item && item.evidenceType, item && item.confidence, item && item.status];
@@ -9894,10 +9900,7 @@ function referenceFilterIndex(item){
   const activityValues=isPublished
     ? [publishedOfferText(item,item.activity),item.kind,kindLabel[item.kind],publishedOfferText(item,item.recordType),publishedOfferText(item,item.name)]
     : [item.activity,item.kind,kindLabel[item.kind],item.recordType,item.business];
-  const nextStepValues=isPublished
-    ? (["no-confirmada","pendiente-revalidacion"].includes(availabilityFilterKey(item.availabilityStatus))
-      ? ["revalidar publicacion vigencia precio stock"] : [])
-    : [item.next];
+  const nextStepValues=isPublished ? publishedNextStepSearchValues(item) : [item.next];
   const index={
     isPublished,
     kind:item.kind,

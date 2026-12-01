@@ -947,6 +947,24 @@ assert.ok(filterReferences(all, { query: "veredas cuartel", category: "opportuni
 assert.ok(filterReferences(all, { query: "cuartel v promeba veredas", category: "opportunity" }).some(item => item.id === "promeba-cuartel-v"), "la búsqueda compuesta relaciona localidad, actividad y evidencia");
 assert.ok(filterReferences(all, { query: "iduar 400.000 m²", category: "opportunity" }).some(item => item.id === "base-aerea-moreno-norte"), "la búsqueda reconoce la fuente y una superficie expresada en m²");
 assert.ok(filterReferences(all, { query: "solicitar planos", category: "opportunity" }).some(item => item.id === "base-aerea-moreno-norte"), "la búsqueda indexa el próximo paso");
+const pendingPublishedReference = all.find(item => item.id === "sumio-lote-338");
+const inactivePublishedReference = all.find(item => item.id === "sumio-lote-450");
+assert.ok(pendingPublishedReference && inactivePublishedReference, "las pruebas utilizan dos publicaciones reales con estados distintos");
+assert.deepEqual(
+  filterReferences([pendingPublishedReference], { query: "revalidar publicación", category: "published" }).map(item => item.id),
+  ["sumio-lote-338"],
+  "la búsqueda libre recupera una publicación no confirmada por su próximo paso genérico de revalidación"
+);
+assert.deepEqual(
+  filterReferences([pendingPublishedReference], { query: "revalidar publicación", category: "published", nextStep: "publication", availability: "no-confirmada" }).map(item => item.id),
+  ["sumio-lote-338"],
+  "el próximo paso derivado se combina con categoría y estado sin perder la referencia"
+);
+assert.equal(
+  filterReferences([inactivePublishedReference], { query: "revalidar publicación", category: "published" }).length,
+  0,
+  "una publicación registrada como no vigente no recibe la acción genérica de revalidación"
+);
 assert.ok(filterReferences(all, { query: "logística cuartel v", category: "opportunity" }).some(item => item.id === "base-aerea-moreno-norte"), "la búsqueda indexa actividad y localidad");
 assert.ok(filterReferences(all, { query: "sibom 7443/25", category: "opportunity" }).some(item => item.id === "rp25"), "la búsqueda indexa la fuente normativa");
 const abbreviatedDerquiIds = filterReferences(all, { query: "Av. Derqui 5890", category: "published" }).map(item => item.id).sort();
