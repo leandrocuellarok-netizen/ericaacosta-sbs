@@ -1052,7 +1052,7 @@ const filterCacheOptions = {locality:"trujui",activity:"industrial",nextStep:"pl
 assert.deepEqual(filterReferences([filterCacheProxy],filterCacheOptions).map(item=>item.id),["filter-cache"],"el índice de filtros devuelve la referencia antes de invalidarse");
 const filterCacheReadsAfterFirstPass = {...filterCacheReads};
 assert.deepEqual(filterReferences([filterCacheProxy],filterCacheOptions).map(item=>item.id),["filter-cache"],"la reutilización conserva los resultados de filtros combinados");
-assert.deepEqual(filterCacheReads,filterCacheReadsAfterFirstPass,"las consultas repetidas reutilizan los campos normalizados sin volver a leerlos");
+assert.deepEqual({...filterCacheReads},filterCacheReadsAfterFirstPass,"las consultas repetidas reutilizan los campos normalizados sin volver a leerlos");
 filterCacheRecord.locality = "Cuartel V";
 filterCacheRecord.activity = "Turismo";
 filterCacheRecord.kind = "tourism";
