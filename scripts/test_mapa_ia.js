@@ -154,6 +154,8 @@ assert.equal(missingPrecisionSummary.unlocated, 1, "la referencia sin precisión
 const invalidCoordinateGeoJson = buildGeoJson([{ ...coordinateValidationSample, lat: 91 }]);
 assert.equal(invalidCoordinateGeoJson.features.length, 1, "la referencia inválida se conserva en la exportación");
 assert.equal(invalidCoordinateGeoJson.features[0].geometry, null, "una coordenada fuera de rango conserva geometry:null");
+const missingPrecisionGeoJson = buildGeoJson([missingPrecisionReference]);
+assert.equal(missingPrecisionGeoJson.features[0].geometry, null, "una coordenada sin precisión conserva geometry:null en la exportación");
 
 assert.ok(["rp25", "ribera", "roggero", "norte"].every(id => !hasCoordinates(opportunities.find(item => item.id === id))), "los corredores y la hipótesis sin punto cartográfico permanecen sin coordenadas");
 
@@ -1395,6 +1397,7 @@ const spreadsheetSafetyCsv = buildCsv([{
   lng: -58.8,
   geolocationSource: "https://apis.datos.gob.ar/georef/api/v2.0/direcciones?direccion=Moreno",
   geolocationCheckedAt: "2026-11-27",
+  geolocationStatus: "Coincidencia inequívoca de dirección obtenida mediante Georef; no parcelaria.",
   source: "https://example.invalid",
   price: "-1+1",
   surfaceNote: "\r=1+1",
