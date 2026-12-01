@@ -107,6 +107,18 @@ const coordinateValidationSample = {
   coordinatePrecision: "Punto de referencia con fuente cartográfica identificada; no parcelario."
 };
 assert.equal(hasCoordinates(coordinateValidationSample), true, "una coordenada con fuente HTTPS, fecha real y rango válido se acepta");
+for (const precisionNote of [
+  "Nodo OSM de localidad; no identifica una parcela ni una dirección particular.",
+  "Pin de referencia publicado por el operador; no identifica una parcela individual.",
+  "Ubicación orientativa de acceso; no parcelaria.",
+  "Parcela catastral individualizada por una fuente oficial."
+]) {
+  assert.equal(
+    hasCoordinates({ ...coordinateValidationSample, coordinatePrecision: precisionNote }),
+    true,
+    "se acepta una descripción explícita de alcance: " + precisionNote
+  );
+}
 for (const [field, value] of [
   ["lat", 91],
   ["lat", -91],
@@ -120,6 +132,11 @@ for (const [field, value] of [
   ["coordinatePrecision", "Pendiente de verificación cartográfica."],
   ["coordinatePrecision", "No aplica"],
   ["coordinatePrecision", "Lorem ipsum dolor sit amet."],
+  ["coordinatePrecision", "Ubicación"],
+  ["coordinatePrecision", "Referencia general"],
+  ["coordinatePrecision", "Dirección no verificada"],
+  ["coordinatePrecision", "Punto pendiente de confirmar"],
+  ["coordinatePrecision", "Ubicación sin precisar"],
   ["coordinateSource", "https://"],
   ["coordinateSource", "http://www.openstreetmap.org/node/1"],
   ["coordinateSource", "https://usuario:clave@www.openstreetmap.org/node/1"]
