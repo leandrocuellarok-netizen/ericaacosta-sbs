@@ -9497,13 +9497,21 @@ function publishedOfferText(item, value) {
   if (!text.trim()) return "";
   text = text.replace(/https?:\/\/[^\s)]+/gi, " ");
   const privateValues = [];
-  [item && item.agency, item && item.contact, item && item.phone, item && item.email].forEach(raw => {
+  const sellerMarker = /\b(?:inmobiliaria|propiedades|desarrolladora|constructora|comercializaci[oó]n|comercializador(?:a)?|corredor(?:a)?|martillero|anunciante|broker|vendedor(?:a)?|titular|propietario(?:a)?|contacto)\b/i;
+  String(item && item.agency || "").split(/[;|·]/).forEach(part => {
+    const value = part.trim();
+    if (value.length < 4 || !sellerMarker.test(value)) return;
+    privateValues.push(value);
+    const companyNames = value.match(/(?:[A-ZÁÉÍÓÚÑ][A-Za-zÁÉÍÓÚÑáéíóúñ0-9&.'-]*\s+){0,3}(?:Inmobiliaria|Propiedades|Desarrolladora|Constructora|Comercializadora|Broker)/g) || [];
+    privateValues.push(...companyNames);
+  });
+  [item && item.contact, item && item.phone, item && item.email].forEach(raw => {
     String(raw || "").split(/[;|·]/).forEach(part => {
       const value = part.trim();
       if (value.length >= 4) privateValues.push(value);
     });
   });
-  [item && item.source, ...(Array.isArray(item && item.sourceAlternates) ? item.sourceAlternates.flatMap(source => [source && source.label, source && source.url]) : [])]
+  [item && item.source, ...(Array.isArray(item && item.sourceAlternates) ? item.sourceAlternates.map(source => source && source.url) : [])]
     .forEach(raw => {
       try {
         const hostname = new URL(String(raw || "")).hostname.toLocaleLowerCase("en-US").replace(/^www\./, "");
@@ -9522,8 +9530,8 @@ function publishedOfferText(item, value) {
     .replace(/https?:\/\/[^\s)]+/gi, " ")
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, " ")
     .replace(/\+54\s*(?:9\s*)?(?:\(?\d{2,4}\)?[\s.-]*){1,2}\d{3,4}|\(?0(?:11|237|2320|2324|810)\)?[\s.-]?\d{3,4}[\s.-]?\d{3,4}/gi, " ")
-    .replace(/\b(?:la|el|una|un)\s+(?:inmobiliaria|anunciante|desarrolladora|corredor(?:a)?|martillero)\b/gi, "la publicación")
-    .replace(/\b(?:inmobiliaria|anunciante|desarrolladora|corredor(?:a)? inmobiliari[oa]|martillero)\b/gi, "publicación")
+    .replace(/\b(?:la|el|una|un)\s+(?:inmobiliaria|anunciante|desarrolladora|corredor(?:a)?|martillero|comercializador(?:a)?|vendedor(?:a)?|titular|propietario(?:a)?)\b/gi, "la publicación")
+    .replace(/\b(?:inmobiliaria|anunciante|desarrolladora|corredor(?:a)? inmobiliari[oa]|martillero|comercializador(?:a)?|vendedor(?:a)?)\b/gi, "publicación")
     .replace(/\s+/g, " ")
     .replace(/\s+([,.;:])/g, "$1")
     .trim();
