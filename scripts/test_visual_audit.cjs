@@ -376,6 +376,11 @@ async function auditRoute(browser, route) {
       await searchFor("Derqui 5890", "published");
       await page.locator('#published-list [data-map-item="sumio-lote-338"]').waitFor({ state: "attached", timeout: 5000 });
       check(Number.parseInt(await page.locator("#search-results-status").innerText(), 10) > 0, "mapa-ia: los criterios avanzados combinados conservan coincidencias reales");
+      await searchFor("Av. Derqui 5890", "published");
+      const abbreviatedStreetIds = await page.locator("#published-list [data-map-item]").evaluateAll(elements => elements.map(element => element.dataset.mapItem).sort());
+      await searchFor("Avenida Derqui 5890", "published");
+      const expandedStreetIds = await page.locator("#published-list [data-map-item]").evaluateAll(elements => elements.map(element => element.dataset.mapItem).sort());
+      check(abbreviatedStreetIds.includes("sumio-lote-338") && JSON.stringify(expandedStreetIds) === JSON.stringify(abbreviatedStreetIds), "mapa-ia: Avenida y Av. recuperan la misma publicación real por calle y altura");
       await page.locator("#reset-map").click();
 
       await searchFor("FRANCISCO ÁLVAREZ", "locality");
