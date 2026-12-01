@@ -892,6 +892,7 @@
   border-top: 1px solid #d7d3c7;
   border-bottom: 1px solid #d7d3c7;
 }
+.map-filter-geolocation { grid-column: 1 / -1; }
 .map-advanced-filters-actions {
   display: flex;
   justify-content: flex-end;

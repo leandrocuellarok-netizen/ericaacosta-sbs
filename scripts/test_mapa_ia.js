@@ -38,7 +38,7 @@ assert.ok(mapPage.includes("evidencia, observaciones y tesis de negocio se consu
 assert.ok(mapPage.includes("los avisos no confirmados o pendientes aparecen en Revalidar publicación"), "la interfaz explica la acción derivada para publicaciones no confirmadas");
 assert.ok(mapPage.includes('id="scope-filter"'), "el atlas combina tipo de referencia y evidencia en un único control principal");
 assert.ok(mapPage.includes('id="category" type="hidden"') && mapPage.includes('id="evidence-filter" type="hidden"'), "la vista conserva los filtros heredados para enlaces compartidos");
-assert.ok(mapPage.includes('<dialog id="map-advanced-filters"') && mapPage.includes('id="availability-filter"') && mapPage.includes('id="diligence-filter"'), "los criterios de publicación permanecen disponibles en un diálogo accesible");
+assert.ok(mapPage.includes('<dialog id="map-advanced-filters"') && mapPage.includes('id="availability-filter"') && mapPage.includes('id="diligence-filter"') && mapPage.includes('id="geolocation-filter"'), "los criterios de publicación y geolocalización permanecen disponibles en un diálogo accesible");
 assert.ok(mapPage.includes('id="open-advanced-filters"') && mapPage.includes('id="advanced-filter-count"'), "la interfaz informa cuántos criterios avanzados están activos");
 assert.ok(!mapPage.includes('id="map-data-export-disclosure"'), "se elimina el bloque explicativo redundante de exportación; las acciones siguen en la barra del mapa");
 const sidebarStart = mapPage.indexOf('<aside class="map-sidebar">');
@@ -350,7 +350,7 @@ assert.equal(getSharedReferenceId("?ref=rp25", all), "rp25", "se reconoce una re
 assert.equal(getSharedReferenceId("?ref=no-existe", all), null, "se descarta una referencia desconocida");
 assert.equal(getSharedReferenceId("", all), null, "sin parámetro no se fuerza una selección");
 const parsedMapView = parseMapViewState(
-  "?q=log%C3%ADstica&tipo=opportunity&sector=industrial&localidad=cuartel&actividad=industrial&proximo=planning&evidencia=documented&vigencia=no-vigente&diligencia=pending&ref=rp25",
+  "?q=log%C3%ADstica&tipo=opportunity&sector=industrial&localidad=cuartel&actividad=industrial&proximo=planning&evidencia=documented&vigencia=no-vigente&diligencia=pending&geolocalizacion=unverified&ref=rp25",
   all
 );
 assert.deepEqual(parsedMapView, {
@@ -363,6 +363,7 @@ assert.deepEqual(parsedMapView, {
   evidence: "documented",
   availability: "no-vigente",
   diligence: "pending",
+  geolocation: "unverified",
   ref: "rp25"
 }, "la URL restaura búsqueda, tipo, sector, evidencia, estado de publicación y referencia");
 assert.equal(mapScopeFromFilters("all", "all"), "all", "la vista general se representa con el filtro compacto");
@@ -375,8 +376,8 @@ assert.equal(mapScopeFromFilters("locality", "documented"), "custom", "una combi
 assert.deepEqual(mapFiltersFromScope("documented"), { category: "opportunity", evidence: "documented" }, "el filtro compacto restaura ambos criterios de forma determinista");
 assert.deepEqual(mapFiltersFromScope("published"), { category: "published", evidence: "published-source" }, "la capa publicada aplica su clasificación de evidencia");
 assert.equal(mapFiltersFromScope("custom"), null, "una combinación heredada personalizada no se sobrescribe sin intervención");
-assert.deepEqual(parseMapViewState("?tipo=desconocido&sector=ilegal&evidencia=pendiente&vigencia=ilegal&diligencia=ilegal&ref=falso", all), {
-  query: "", category: "all", kind: "all", locality: "all", activity: "all", nextStep: "all", evidence: "all", availability: "all", diligence: "all", ref: null
+assert.deepEqual(parseMapViewState("?tipo=desconocido&sector=ilegal&evidencia=pendiente&vigencia=ilegal&diligencia=ilegal&geolocalizacion=ilegal&ref=falso", all), {
+  query: "", category: "all", kind: "all", locality: "all", activity: "all", nextStep: "all", evidence: "all", availability: "all", diligence: "all", geolocation: "all", ref: null
 }, "los parámetros no permitidos vuelven a valores seguros");
 assert.equal(parseMapViewState("?q=" + "x".repeat(140), all).query.length, 100, "la búsqueda compartida se limita a cien caracteres");
 const normalizedMapView = normalizeMapViewState({
@@ -389,6 +390,7 @@ const normalizedMapView = normalizeMapViewState({
   evidence: "hypothesis",
   availability: "pendiente-revalidacion",
   diligence: "complete",
+  geolocation: "unverified",
   ref: "cuartel"
 }, all);
 assert.equal(normalizedMapView.query, "suelo");
@@ -397,6 +399,7 @@ assert.equal(normalizedMapView.activity, "land");
 assert.equal(normalizedMapView.nextStep, "cadastral");
 assert.equal(normalizedMapView.availability, "pendiente-revalidacion");
 assert.equal(normalizedMapView.diligence, "complete");
+assert.equal(normalizedMapView.geolocation, "unverified");
 const mapViewUrl = new URL(buildMapViewUrl(
   "https://example.org/mapa-ia/?utm_source=mail&q=viejo&sector=tourism#inventario",
   parsedMapView,
@@ -412,6 +415,7 @@ assert.equal(mapViewUrl.searchParams.get("proximo"), "planning");
 assert.equal(mapViewUrl.searchParams.get("evidencia"), "documented");
 assert.equal(mapViewUrl.searchParams.get("vigencia"), "no-vigente");
 assert.equal(mapViewUrl.searchParams.get("diligencia"), "pending");
+assert.equal(mapViewUrl.searchParams.get("geolocalizacion"), "unverified");
 assert.equal(mapViewUrl.searchParams.get("ref"), "rp25");
 assert.equal(mapViewUrl.hash, "#inventario", "la URL compartida conserva el fragmento");
 const defaultMapViewUrl = new URL(buildMapViewUrl(
@@ -419,13 +423,14 @@ const defaultMapViewUrl = new URL(buildMapViewUrl(
   {},
   all
 ));
-assert.equal(["q", "tipo", "sector", "localidad", "actividad", "proximo", "evidencia", "vigencia", "diligencia", "ref"].some(key => defaultMapViewUrl.searchParams.has(key)), false, "restablecer elimina todos los parámetros del mapa");
-const sharedUrl = new URL(buildReferenceUrl("https://example.org/mapa-ia/?layer=all&sector=industrial&q=dep%C3%B3sitos&vigencia=no-confirmada#inventario", "rp25"));
+assert.equal(["q", "tipo", "sector", "localidad", "actividad", "proximo", "evidencia", "vigencia", "diligencia", "geolocalizacion", "ref"].some(key => defaultMapViewUrl.searchParams.has(key)), false, "restablecer elimina todos los parámetros del mapa");
+const sharedUrl = new URL(buildReferenceUrl("https://example.org/mapa-ia/?layer=all&sector=industrial&q=dep%C3%B3sitos&vigencia=no-confirmada&geolocalizacion=unverified#inventario", "rp25"));
 assert.equal(sharedUrl.searchParams.get("ref"), "rp25", "la URL compartible identifica la referencia");
 assert.equal(sharedUrl.searchParams.get("layer"), "all", "la URL compartible conserva otros parámetros");
 assert.equal(sharedUrl.searchParams.get("sector"), "industrial", "la ficha compartible conserva los filtros activos");
 assert.equal(sharedUrl.searchParams.get("q"), "depósitos", "la ficha compartible conserva la búsqueda activa");
 assert.equal(sharedUrl.searchParams.get("vigencia"), "no-confirmada", "la ficha compartible conserva el filtro de estado registrado");
+assert.equal(sharedUrl.searchParams.get("geolocalizacion"), "unverified", "la ficha compartible conserva el filtro de geolocalización");
 assert.equal(sharedUrl.hash, "#inventario", "la URL compartible conserva el fragmento existente");
 assert.ok(mapPage.includes('id="export-csv"') && mapPage.includes('id="export-geojson"'), "las exportaciones cartográficas permanecen integradas en la barra visible del mapa");
 assert.ok(mapPage.includes("CSV para hojas de cálculo"), "la descarga CSV explica su uso");
@@ -798,6 +803,18 @@ for (const [status, key] of [
 assert.equal(filterReferences(all, { availability: "no-confirmada", category: "locality" }).length, 0, "el estado comercial no convierte localidades en publicaciones");
 assert.equal(filterReferences(all, { availability: "no-confirmada", query: "no confirmada" }).length, publishedProperties.filter(item => item.availabilityStatus === "No confirmada").length, "la búsqueda reconoce el estado comercial registrado");
 assert.equal(filterReferences(all, { availability: "estado-invalido" }).length, all.length, "un filtro de estado desconocido vuelve a la vista completa");
+const withCoordinates = filterReferences(all, { geolocation: "verified" });
+const withoutCoordinates = filterReferences(all, { geolocation: "unverified" });
+assert.ok(withCoordinates.length > 0 && withoutCoordinates.length > 0, "el inventario contiene referencias con y sin coordenadas trazables");
+assert.ok(withCoordinates.every(hasCoordinates), "el filtro de geolocalización solo devuelve fichas con fuente, fecha y coordenadas válidas");
+assert.ok(withoutCoordinates.every(item => !hasCoordinates(item)), "el filtro sin coordenadas conserva únicamente fichas sin geolocalización trazable");
+assert.equal(withCoordinates.length + withoutCoordinates.length, all.length, "los dos estados de geolocalización particionan el inventario sin perder fichas");
+assert.ok(withoutCoordinates.some(item => item.id === "rp25"), "RP25 sigue accesible en el índice aunque no tenga punto cartográfico");
+assert.ok(withoutCoordinates.some(item => item.type === "published"), "las publicaciones sin geolocalización siguen accesibles en el índice");
+assert.deepEqual(filterReferences(all, { query: "RP25 Darwin Passaponti", category: "opportunity", evidence: "documented", geolocation: "unverified" }).map(item => item.id), ["rp25"], "la geolocalización se intersecta con texto, tipo y evidencia");
+assert.ok(filterReferences(all, { query: "Derqui 5890", category: "published", geolocation: "unverified" }).some(item => item.id === "sumio-lote-338"), "una publicación sin coordenadas se recupera al combinar dirección, capa publicada y ausencia de punto");
+assert.equal(filterReferences(all, { geolocation: "unknown" }).length, all.length, "un valor de geolocalización desconocido no excluye fichas");
+
 assert.equal(availabilityFilterKey("Pendiente de revalidación"), "pendiente-revalidacion");
 assert.equal(availabilityFilterKey("No vigente"), "no-vigente");
 assert.equal(availabilityFilterKey("No es una oferta de parcela"), "no-es-oferta");
