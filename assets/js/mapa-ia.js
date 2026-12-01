@@ -9874,8 +9874,8 @@ function referenceFilterIndex(item){
   if(cached)return cached;
   const isPublished=item.type==="published";
   const localityValues=isPublished
-    ? [publishedOfferText(item,item.locality),publishedOfferText(item,item.name),publishedOfferText(item,item.address)]
-    : [item.locality,item.name,item.address];
+    ? [publishedOfferText(item,item.locality),publishedOfferText(item,item.address),publishedOfferText(item,item.name)]
+    : [item.locality,item.address,item.name];
   const activityValues=isPublished
     ? [publishedOfferText(item,item.activity),item.kind,kindLabel[item.kind],publishedOfferText(item,item.recordType),publishedOfferText(item,item.name)]
     : [item.activity,item.kind,kindLabel[item.kind],item.recordType,item.business];
