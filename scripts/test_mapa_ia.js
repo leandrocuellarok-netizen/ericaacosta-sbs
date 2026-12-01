@@ -118,6 +118,8 @@ for (const [field, value] of [
   ["coordinateCheckedAt", "2026-02-30"],
   ["coordinatePrecision", ""],
   ["coordinatePrecision", "Pendiente de verificación cartográfica."],
+  ["coordinatePrecision", "No aplica"],
+  ["coordinatePrecision", "Lorem ipsum dolor sit amet."],
   ["coordinateSource", "https://"],
   ["coordinateSource", "http://www.openstreetmap.org/node/1"],
   ["coordinateSource", "https://usuario:clave@www.openstreetmap.org/node/1"]
