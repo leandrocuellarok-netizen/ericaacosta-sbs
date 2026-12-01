@@ -193,6 +193,12 @@ const sanitizedPir25 = publishedOfferText({
 assert.match(sanitizedPir25, /PIR 25 · Parque Industrial · 27 ha/i, "la sanitización conserva el nombre del emprendimiento");
 assert.match(sanitizedPir25, /la publicación informa entrega enero de 2023/i, "la sanitización conserva las características ofrecidas");
 assert.doesNotMatch(sanitizedPir25, /Torres Propiedades|Impacto Inmobiliaria|7187-7878|7600 4000|inmobiliaria@|https:|comercializador/i, "la sanitización omite comercializador, inmobiliaria, contacto y URL");
+const preservedMoreno = publishedOfferText({
+  agency: "PIR 25; comercialización publicada por Torres Propiedades.",
+  source: "https://torrespropiedades0.tuinmobiliaria.com.ar/d/63604-PIR-25",
+  sourceAlternates: [{ url: "https://moreno.gob.ar/industrias-parques-web.php", label: "Listado municipal de parques industriales" }]
+}, "Parque Industrial PIR 25, Moreno · Ruta Provincial 25.");
+assert.match(preservedMoreno, /Moreno · Ruta Provincial 25/i, "un dominio municipal alternativo no elimina localidad ni dirección");
 assert.equal(publishedPublicationDate({ publicationDate: "Publicado el 30/06/2026" }), "Publicado el 30/06/2026");
 assert.equal(publishedPublicationDate({ publicationDate: "Ficha directa accesible el 27/11/2026" }), "", "la fecha de consulta no se publica");
 const completeDiligenceItems = filterReferences(all, { diligence: "complete" });
