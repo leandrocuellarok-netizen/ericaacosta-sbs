@@ -635,6 +635,12 @@ await page.locator("#reset-map").click();
       await page.locator("#map-panel-toggle").click();
       check(await page.locator("#search").isVisible() && await page.locator(".map-navigation-help").isVisible(), "mapa-ia: reabrir el panel restaura buscador e instrucciones en móvil");
       const expandedMobilePanelBox = await page.locator(".map-sidebar").boundingBox();
+      const expandedMobilePanelScroll = await page.locator(".map-sidebar").evaluate(element => ({
+        overflowY: getComputedStyle(element).overflowY,
+        scrollHeight: element.scrollHeight,
+        clientHeight: element.clientHeight
+      }));
+      check(expandedMobilePanelScroll.overflowY === "auto" && expandedMobilePanelScroll.scrollHeight > expandedMobilePanelScroll.clientHeight, "mapa-ia: el contenido del panel expandido se desplaza dentro de sus límites en móvil");
       const mobileTouchControls = page.locator("#map-touch-controls");
       check(await mobileTouchControls.isVisible(), "mapa-ia: los controles táctiles siguen visibles con el panel abierto en móvil");
       const mobileTouchControlsBox = await mobileTouchControls.boundingBox();
