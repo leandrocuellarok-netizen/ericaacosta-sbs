@@ -716,16 +716,15 @@ await page.locator("#reset-map").click();
       if (!(await thesisCard.evaluate(element => element.open))) await thesisCard.locator("summary").click();
       const thesisContact = thesisCard.locator(".map-item-actions .map-contact-link");
       check(await thesisContact.isVisible(), "mapa-ia: la consulta comercial de la referencia no queda al inicio de la ficha");
-      check((await thesisContact.innerText()).includes("Consultar esta referencia con MORENO"), "mapa-ia: la acción comercial identifica el destino de consulta vigente");
+      check((await thesisContact.innerText()).includes("Iniciar consulta sobre esta referencia"), "mapa-ia: la acción comercial identifica el destino de consulta vigente");
       check(await thesisCard.locator(".map-item-actions .map-brief-button").isVisible(), "mapa-ia: la descarga de ficha no queda accesible junto a la acción comercial");
       const actionOrder = await thesisCard.locator(".map-item-actions, .map-review-panel").evaluateAll(elements => elements.map(element => element.className));
       check(actionOrder.indexOf("map-item-actions") >= 0 && actionOrder.indexOf("map-review-panel") > actionOrder.indexOf("map-item-actions"), "mapa-ia: las acciones comerciales y la ficha aparecen antes de la bitácora extensa");
 
       const contactHref = await thesisContact.getAttribute("href");
-      const contactUrl = new URL(contactHref);
-      const contactMessage = contactUrl.searchParams.get("text") || "";
-      check(contactUrl.hostname === "wa.me" && contactUrl.pathname === "/5491141671674", "mapa-ia: la consulta sale al WhatsApp público de MORENO, no al portal INFO PYME");
-      check(contactMessage.includes("RP25") && contactMessage.includes("rp25"), "mapa-ia: el enlace de WhatsApp conserva la referencia seleccionada");
+      const contactUrl = new URL(contactHref, BASE_URL);
+      check(contactUrl.origin === BASE_URL && contactUrl.pathname === "/originacion/", "mapa-ia: la consulta abre el formulario público de originación, no el portal editorial");
+      check(contactUrl.searchParams.get("map_ref") === "rp25", "mapa-ia: el enlace conserva el ID canónico de la referencia seleccionada");
 
 
       const offerOnlyPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
