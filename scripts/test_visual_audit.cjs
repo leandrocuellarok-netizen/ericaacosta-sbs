@@ -360,10 +360,10 @@ async function auditRoute(browser, route) {
       const initialCount = await page.locator("#atlas-total-count").innerText();
       check(initialCount.startsWith(mapInventory.length + " /"), "mapa-ia: el índice informa el inventario completo al abrir");
       const initialSearchStatus = await page.locator("#search-results-status").innerText();
-      const initialUnlocatedMatch = initialSearchStatus.match(/(\\d+) fichas sin coordenadas verificables siguen en el índice/);
+      const initialUnlocatedMatch = initialSearchStatus.match(/(\d+) fichas sin coordenadas verificables siguen en el índice/);
       check(Boolean(initialUnlocatedMatch), "mapa-ia: el buscador informa cuántas fichas carecen de coordenadas trazables y confirma que siguen en el índice");
       check(Boolean(initialUnlocatedMatch) && Number(initialUnlocatedMatch[1]) <= mapInventory.length, "mapa-ia: el recuento inicial de fichas sin coordenadas permanece dentro del inventario total");
-      check(countUnlocatedReferences(mapInventory) >= 0, "mapa-ia: el cálculo de referencias sin geolocalización está disponible para la auditoría");
+      check(Boolean(initialUnlocatedMatch) && Number(initialUnlocatedMatch[1]) <= countUnlocatedReferences(mapInventory), "mapa-ia: el recuento visible no supera las referencias sin coordenadas del inventario de origen");
 
       const searchFor = async (query, category) => {
         if (category) await page.locator("#scope-filter").selectOption(({ locality: "locality", opportunity: "territorial", published: "published" })[category] || "all");
