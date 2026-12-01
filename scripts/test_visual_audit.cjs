@@ -6,7 +6,9 @@ const { spawn } = require("node:child_process");
 const { chromium } = require("playwright");
 
 const ROOT = path.resolve(__dirname, "..");
-const { all: mapInventory, filterReferences } = require("../assets/js/mapa-ia.js");
+const { all: mapInventory, filterReferences, publishedDiligenceSummary } = require("../assets/js/mapa-ia.js");
+const firstPublishedRecord = mapInventory.find(record => record && record.type === "published");
+const expectedDiligenceTotal = firstPublishedRecord ? publishedDiligenceSummary(firstPublishedRecord).total : 0;
 const expectedDiligenceCounts = {
   complete: filterReferences(mapInventory, { diligence: "complete" }).length,
   pending: filterReferences(mapInventory, { diligence: "pending" }).length
@@ -371,6 +373,7 @@ async function auditRoute(browser, route) {
       await page.locator("#open-advanced-filters").click();
       await page.locator("#availability-filter").selectOption("no-confirmada");
       await page.locator("#diligence-filter").selectOption("complete");
+      check(await page.locator("#diligence-filter option").nth(1).innerText() === expectedDiligenceTotal + " datos informados", "mapa-ia: la etiqueta de ficha completa coincide con los campos descriptivos evaluados");
       check((await page.locator("#open-advanced-filters").innerText()).includes("2 activos"), "mapa-ia: el botón resume la cantidad de criterios avanzados activos");
       await page.locator("#apply-advanced-filters").click();
       await searchFor("Derqui 5890", "published");
