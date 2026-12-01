@@ -9790,8 +9790,18 @@ function normalizeSearchText(value) {
   // Keep the internal decimal marker attached to both numeric parts while still separating units and cadastral suffixes.
   text=text.replace(/(\d)(?=[a-ce-z])/g,"$1 ").replace(/([a-ce-z])(?=\d)/g,"$1 ");
   const normalized=text.replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ");
-  const cadastralAliases={circ:"circunscripcion",sec:"seccion",secc:"seccion",qta:"quinta",mz:"manzana",mza:"manzana",parc:"parcela",frac:"fraccion",fracc:"fraccion"};
-  return normalized.split(" ").map(token=>cadastralAliases[token]||token).join(" ");
+  const searchAliases={circ:"circunscripcion",sec:"seccion",secc:"seccion",qta:"quinta",mz:"manzana",mza:"manzana",parc:"parcela",frac:"fraccion",fracc:"fraccion",av:"avenida",avda:"avenida",pje:"pasaje",psje:"pasaje",bv:"boulevard",blvd:"boulevard",cno:"camino"};
+  const tokens=normalized.split(" ");
+  const expanded=[];
+  for(let index=0;index<tokens.length;index+=1){
+    const token=tokens[index];
+    if((token==="rp"||token==="rn")&&/^\\d+$/.test(tokens[index+1]||"")){
+      expanded.push("ruta",token==="rp"?"provincial":"nacional");
+      continue;
+    }
+    expanded.push(searchAliases[token]||token);
+  }
+  return expanded.join(" ");
 }
 function editDistanceAtMostOne(a,b){if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,e=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue;}if(++e>1)return false;if(a.length===b.length){i++;j++;}else if(a.length>b.length)i++;else j++;}if(i<a.length||j<b.length)e++;return e<=1;}
 function searchTokenMatchStrength(token,word){
