@@ -54,7 +54,7 @@ El inventario territorial reúne trece referencias: doce contextos documentados 
 
 ## Sitio de marca personal — Erica M. Acosta
 
-Sitio personal de Erica M. Acosta en evolución, con cuatro destinos principales:
+Sitio personal de Erica M. Acosta en evolución, con cinco destinos públicos principales:
 
 - / — Inicio: presentación del proyecto, desarrollo inmobiliario, inteligencia territorial e IA aplicada.
 - /mapa-ia/ — VILANOVA AI MAP: mapa interactivo del Partido de Moreno, seis localidades y trece referencias territoriales (doce contextos documentados y una hipótesis).
@@ -161,7 +161,7 @@ Sitio personal de Erica M. Acosta en evolución, con cuatro destinos principales
 ## Captación de oportunidades y primer contacto
 
 - [Presentar un terreno, proyecto o interés de inversión](https://leandrocuellarok-netizen.github.io/morenodesarrollos/originacion/)
-- La página presenta tres recorridos explícitos —propietarios, inversores y desarrolladores— y preselecciona perfil e intención en el formulario sin enviar datos automáticamente.
+- La página presenta cuatro recorridos explícitos —propietarios, inversores, desarrolladores y profesionales— y preselecciona perfil e intención en el formulario sin enviar datos automáticamente.
 - El formulario muestra primero una vista previa de solo lectura del borrador de WhatsApp. La persona puede copiarlo o abrir WhatsApp desde un botón explícito; para corregir datos, vuelve al formulario y genera una nueva vista previa. No hay backend, envío automático ni almacenamiento de datos en el sitio.
 - No se solicitan escrituras, DNI, datos bancarios ni documentación confidencial en el primer contacto.
 - Las consultas no constituyen tasaciones, ofertas, compromisos de inversión ni confirmaciones de disponibilidad.
@@ -273,7 +273,7 @@ La misma página incorpora una sección plegable para el trabajo interno de orig
 
 ## Seguimiento comercial de oportunidades
 
-La página pública de Oportunidades ofrece una [plantilla CSV vacía](docs/plantilla-seguimiento-comercial.csv) para organizar el seguimiento fuera del sitio. Contiene una fila de encabezados y no incorpora contactos, inmuebles, precios ni operaciones ficticias.
+La plantilla CSV vacía de [seguimiento comercial](docs/plantilla-seguimiento-comercial.csv) permite organizar el trabajo fuera del sitio. Contiene una fila de encabezados y no incorpora contactos, inmuebles, precios ni operaciones ficticias.
 
 - Una fila representa una oportunidad u operación; el identificador interno no reemplaza la nomenclatura catastral ni el ID de una referencia del mapa.
 - Las etapas comerciales se registran separadas del estado documental. Una negociación o un cierre no prueban titularidad, disponibilidad ni factibilidad.
@@ -319,7 +319,7 @@ La Mesa Operativa de `/mesa-operativa/` permite descargar una agenda CSV separad
 
 La página `erica-acosta/` presenta el perfil de Erica M. Acosta con una jerarquía editorial, el retrato existente y una lámina SVG monocromática de cinco etapas del desarrollo inmobiliario. La lámina es conceptual: no representa un inmueble, parcela, obra, factibilidad ni oportunidad identificada.
 
-Los accesos para propietarios, inversores y desarrolladores enlazan a `/originacion/?perfil=propietario&interes=terreno`, `/originacion/?perfil=inversor&interes=inversion` y `/originacion/?perfil=desarrollador&interes=desarrollo`. El formulario reconoce los parámetros, preselecciona perfil e intención y deja la decisión de abrir WhatsApp en manos de la persona.
+Los accesos para propietarios, inversores, desarrolladores y profesionales enlazan a `/originacion/?perfil=propietario&interes=terreno`, `/originacion/?perfil=inversor&interes=inversion`, `/originacion/?perfil=desarrollador&interes=proyecto` y `/originacion/?perfil=profesional&interes=servicios`. El formulario reconoce los parámetros, preselecciona perfil e intención y deja la decisión de abrir WhatsApp en manos de la persona.
 
 El validador del sitio comprueba la presencia de la lámina accesible, las cinco etapas, los estilos del perfil y los dos recorridos de contacto.
 
