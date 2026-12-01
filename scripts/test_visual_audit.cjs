@@ -438,22 +438,37 @@ async function auditRoute(browser, route) {
       check(!/Pablo Aquino|inmobiliaria|anunciante|7001-7411|ventas@/i.test(streetCardText), "mapa-ia: la ficha publicada muestra el activo sin identidad ni datos del oferente");
       check(!/https?:\/\/|revisión de fuente|última consulta registrada|fecha de georreferencia/i.test(streetCardText), "mapa-ia: la ficha no muestra URL ni fecha de consulta");
       check(await streetCard.locator('a[href^="tel:"], a[href^="mailto:"], a[href*="pabloaquinoinmobiliaria.com.ar"]').count() === 0, "mapa-ia: la ficha no crea enlaces de contacto ni al aviso original");
+      const streetMatchFields = await streetCard.locator(".map-search-match-fields").innerText();
+      check(streetMatchFields.includes("Identificación / ubicación"), "mapa-ia: la ficha explica que la consulta de calle coincidió con la identificación/ubicación");
 
       await searchFor("338 m²", "published");
       await page.locator('#published-list [data-map-item="sumio-lote-338"]').waitFor({ state: "attached", timeout: 5000 });
       const surfaceResultCount = Number.parseInt(await page.locator("#search-results-status").innerText(), 10);
       check(Number.isInteger(surfaceResultCount) && surfaceResultCount > 0, "mapa-ia: la búsqueda reconoce superficies expresadas en m² y cuenta el resultado");
+      const surfaceCard = page.locator('#published-list [data-map-item="sumio-lote-338"]');
+      if (!(await surfaceCard.evaluate(element => element.open))) await surfaceCard.locator("summary").click();
+      check((await surfaceCard.locator(".map-search-match-fields").innerText()).includes("Precio / superficie"), "mapa-ia: la ficha explica que la coincidencia de 338 m² proviene del campo precio/superficie");
 
       await searchFor("IDUAR 400.000 m²", "opportunity");
       await page.locator('#opportunity-list [data-map-item="base-aerea-moreno-norte"]').waitFor({ state: "attached", timeout: 5000 });
       const sourceSurfaceCard = page.locator('#opportunity-list [data-map-item="base-aerea-moreno-norte"]');
       if (!(await sourceSurfaceCard.evaluate(element => element.open))) await sourceSurfaceCard.locator("summary").click();
       check((await sourceSurfaceCard.innerText()).includes("400.000 m²"), "mapa-ia: la búsqueda compuesta cruza fuente pública y superficie documentada");
+      const sourceSurfaceMatchFields = await sourceSurfaceCard.locator(".map-search-match-fields").innerText();
+      check(sourceSurfaceMatchFields.includes("Fuente / fecha") && sourceSurfaceMatchFields.includes("Evidencia"), "mapa-ia: la ficha distingue la URL de origen de la superficie mencionada dentro de la evidencia");
+      await searchFor("gob.ar", "opportunity");
+      await page.locator('#opportunity-list [data-map-item="base-aerea-moreno-norte"]').waitFor({ state: "attached", timeout: 5000 });
+      const sourceOnlyCard = page.locator('#opportunity-list [data-map-item="base-aerea-moreno-norte"]');
+      if (!(await sourceOnlyCard.evaluate(element => element.open))) await sourceOnlyCard.locator("summary").click();
+      check((await sourceOnlyCard.locator(".map-search-match-fields").innerText()).includes("Fuente / fecha"), "mapa-ia: una búsqueda por el dominio institucional explica la coincidencia en fuente");
 
       await searchFor("solicitar planos", "opportunity");
       await page.locator('#opportunity-list [data-map-item="base-aerea-moreno-norte"]').waitFor({ state: "attached", timeout: 5000 });
       const nextStepCount = Number.parseInt(await page.locator("#search-results-status").innerText(), 10);
       check(Number.isInteger(nextStepCount) && nextStepCount > 0, "mapa-ia: la búsqueda indexa el próximo paso registrado y devuelve coincidencias");
+      const nextStepCard = page.locator('#opportunity-list [data-map-item="base-aerea-moreno-norte"]');
+      if (!(await nextStepCard.evaluate(element => element.open))) await nextStepCard.locator("summary").click();
+      check((await nextStepCard.locator(".map-search-match-fields").innerText()).includes("Próximo paso"), "mapa-ia: la ficha identifica el campo que aportó la coincidencia del próximo paso");
 await page.locator("#reset-map").click();
       await page.locator("#scope-filter").selectOption("territorial");
       await page.locator("#activity-filter").selectOption("industrial");

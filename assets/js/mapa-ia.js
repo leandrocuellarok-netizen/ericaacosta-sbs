@@ -9871,20 +9871,27 @@ function referenceSearchFields(item){
   addSurfaceSearch(item&&item.landSurfaceM2,"terreno");
   addSurfaceSearch(item&&item.coveredSurfaceM2,"cubierta");
   const fields = [
-    {weight:100,values:identitySearchValues},
-    {weight:82,values:activitySearchValues},
-    {weight:78,values:nextSearchValues},
-    {weight:72,values:evidenceSearchValues},
-    {weight:68,values:sourceSearchValues},
-    {weight:64,values:[...priceSurfaceSearchValues,...surfaceSearch]},
-    {weight:48,values:[...(isPublished ? [] : [item && item.info]),...statusSearchValues]}
+    {label:"Identificación / ubicación",weight:100,values:identitySearchValues},
+    {label:"Actividad / sector",weight:82,values:activitySearchValues},
+    {label:"Próximo paso",weight:78,values:nextSearchValues},
+    {label:"Evidencia",weight:72,values:evidenceSearchValues},
+    {label:isPublished?"Fecha del aviso":"Fuente / fecha",weight:68,values:sourceSearchValues},
+    {label:"Precio / superficie",weight:64,values:[...priceSurfaceSearchValues,...surfaceSearch]},
+    {label:isPublished?"Estado / características":"Estado / contexto",weight:48,values:[...(isPublished ? [] : [item && item.info]),...statusSearchValues]}
   ].map(group=>{
     const text=group.values.filter(value=>value!=null&&String(value).trim()!=="").join(" ");
     const normalized=normalizeSearchText(text);
-    return {weight:group.weight,text,normalized,words:normalized.split(" ").filter(Boolean)};
+    return {label:group.label,weight:group.weight,text,normalized,words:normalized.split(" ").filter(Boolean)};
   }).filter(group=>group.text);
   referenceSearchIndexCache.set(item,fields);
   return fields;
+}
+function searchMatchFieldLabels(query,item){
+  const tokens=normalizeSearchText(query).split(" ").filter(Boolean);
+  if(!tokens.length||!item||typeof item!=="object")return [];
+  return referenceSearchFields(item)
+    .filter(field=>tokens.some(token=>field.words.some(word=>searchTokenMatchStrength(token,word)>0)))
+    .map(field=>field.label);
 }
 function referenceFilterTokens(values){
   return normalizeSearchText(values.filter(value=>value!=null&&String(value).trim()!=="").join(" ")).split(" ").filter(Boolean);
@@ -11749,6 +11756,25 @@ function initMapPage(doc) {
     return panel;
   }
 
+  function searchMatchFieldsNode(item) {
+    const labels = searchMatchFieldLabels(searchInput.value, item);
+    if (!labels.length) return null;
+    const wrapper = doc.createElement("div");
+    wrapper.className = "map-search-match-fields";
+    wrapper.setAttribute("aria-label", "Campos que aportan términos a la búsqueda");
+    const heading = doc.createElement("strong");
+    heading.textContent = "Términos encontrados en";
+    const chips = doc.createElement("span");
+    chips.className = "map-search-match-chips";
+    labels.forEach(label => {
+      const chip = doc.createElement("span");
+      chip.textContent = label;
+      chips.append(chip);
+    });
+    wrapper.append(heading, chips);
+    return wrapper;
+  }
+
   function makeCards(items, target) {
     target.replaceChildren();
     items.forEach(item => {
@@ -11773,6 +11799,8 @@ function initMapPage(doc) {
 
       const body = doc.createElement("div");
       body.className = "map-item-body";
+      const matchFields = searchMatchFieldsNode(item);
+      if (matchFields) body.append(matchFields);
       const actions = doc.createElement("div");
       actions.className = "map-item-actions";
       actions.append(contactLinkNode(item, "map-contact-link map-contact-primary"));
@@ -11900,6 +11928,8 @@ function initMapPage(doc) {
       card.append(summary);
       const body = doc.createElement("div");
       body.className = "map-item-body";
+      const matchFields = searchMatchFieldsNode(item);
+      if (matchFields) body.append(matchFields);
       const actions = doc.createElement("div");
       actions.className = "map-item-actions";
       // Seller identity, contact channels and listing URLs are intentionally not exposed in public opportunity cards.
@@ -12501,7 +12531,7 @@ function initMapPage(doc) {
 
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
-    localities, opportunities, publishedProperties, all, countInventory, summarizeVisibleReferences, referenceDisplayName, filterReferences, invalidateReferenceSearchIndex, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches,
+    localities, opportunities, publishedProperties, all, countInventory, summarizeVisibleReferences, referenceDisplayName, filterReferences, searchMatchFieldLabels, invalidateReferenceSearchIndex, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches,
     mapScopeFromFilters, mapFiltersFromScope,
     availabilityFilterKey, formatSourceReviewDate, publishedDiligenceSummary, publishedOfferText, publishedPublicationDate, collectPotentialDuplicatePairs,
     paginatePublishedCards, PUBLISHED_CARD_PAGE_SIZE,
