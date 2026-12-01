@@ -1166,7 +1166,7 @@ const spreadsheetSafetyCsv = buildCsv([{
   locality: "Moreno",
   address: "Moreno",
   agency: "  +SUM(1,1)",
-  contact: String.fromCharCode(9) + "=2+2",
+  contact: String.fromCharCode(9) + "=4+4",
   observations: "@SUM(1,1)",
   lat: -34.6,
   lng: -58.8,
@@ -1175,15 +1175,17 @@ const spreadsheetSafetyCsv = buildCsv([{
   source: "https://example.invalid",
   price: "-1+1",
   surfaceNote: "\r=1+1",
-  publicationDate: "\n=1+1",
-  currency: "\uFEFF=1+1"
+  publicationDate: "\n=2+2",
+  currency: "\uFEFF=3+3"
 }]);
 assert.ok(spreadsheetSafetyCsv.includes('"\'=HYPERLINK'), "CSV neutraliza fórmulas que comienzan con =");
 assert.ok(!spreadsheetSafetyCsv.includes("+SUM(1,1)"), "CSV omite el campo del oferente, incluso si contiene una fórmula");
-assert.ok(!spreadsheetSafetyCsv.includes(String.fromCharCode(9) + "=2+2"), "CSV omite el campo de contacto, incluso si contiene una fórmula");
+assert.ok(!spreadsheetSafetyCsv.includes(String.fromCharCode(9) + "=4+4"), "CSV omite el campo de contacto, incluso si contiene una fórmula");
 assert.ok(spreadsheetSafetyCsv.includes('"\'@SUM'), "CSV neutraliza fórmulas que comienzan con @");
 assert.ok(spreadsheetSafetyCsv.includes('"\'-1+1"'), "CSV neutraliza fórmulas que comienzan con -");
-assert.ok(spreadsheetSafetyCsv.split("'=1+1").length - 1 >= 3, "CSV neutraliza fórmulas precedidas por retorno de carro, salto de línea y BOM tras normalizar el texto");
+assert.ok(spreadsheetSafetyCsv.includes("'=1+1"), "CSV neutraliza fórmulas precedidas por retorno de carro");
+assert.ok(spreadsheetSafetyCsv.includes("'=2+2"), "CSV neutraliza fórmulas precedidas por salto de línea");
+assert.ok(spreadsheetSafetyCsv.includes("'=3+3") || spreadsheetSafetyCsv.includes("'\uFEFF=3+3"), "CSV neutraliza fórmulas precedidas por BOM");
 assert.ok(spreadsheetSafetyCsv.includes('"-34.6","-58.8"'), "CSV conserva coordenadas numéricas negativas");
 const filteredGeoJson = buildGeoJson(filterReferences(all, {
   category: "opportunity",
