@@ -1539,11 +1539,11 @@ assert.equal(publishedGeoFeature.properties.publication_review_threshold_days, 1
 assert.equal(publishedGeoFeature.properties.publication_http_status, null, "GeoJSON no inventa un estado HTTP cuando no está registrado");
 assert.equal(buildGeoJson([firstPublishedReference], "2026-12-01").publication_review_policy.max_age_days, 14, "GeoJSON documenta el alcance del umbral de revalidación");
 const exportReviewCases = [
-  { key: "recent", item: { ...firstPublishedRecord, lastCheckedAt: "2026-11-30", verificationStatus: "Fuente primaria accesible." }, age: 1, required: false, http: null },
-  { key: "stale", item: { ...firstPublishedRecord, lastCheckedAt: "2026-11-01", verificationStatus: "Fuente primaria accesible." }, age: 30, required: true, http: null },
-  { key: "inaccessible", item: { ...firstPublishedRecord, lastCheckedAt: "2026-11-27", verificationStatus: "Fuente primaria inaccesible (HTTP 410) en la revisión registrada." }, age: 4, required: true, http: 410 },
-  { key: "unknown", item: { ...firstPublishedRecord, lastCheckedAt: "", verificationStatus: "Fuente primaria accesible." }, age: null, required: true, http: null },
-  { key: "future", item: { ...firstPublishedRecord, lastCheckedAt: "2026-12-02", verificationStatus: "Fuente primaria accesible." }, age: -1, required: true, http: null }
+  { key: "recent", item: { ...firstPublishedRecord, type: "published", lastCheckedAt: "2026-11-30", verificationStatus: "Fuente primaria accesible." }, age: 1, required: false, http: null },
+  { key: "stale", item: { ...firstPublishedRecord, type: "published", lastCheckedAt: "2026-11-01", verificationStatus: "Fuente primaria accesible." }, age: 30, required: true, http: null },
+  { key: "inaccessible", item: { ...firstPublishedRecord, type: "published", lastCheckedAt: "2026-11-27", verificationStatus: "Fuente primaria inaccesible (HTTP 410) en la revisión registrada." }, age: 4, required: true, http: 410 },
+  { key: "unknown", item: { ...firstPublishedRecord, type: "published", lastCheckedAt: "", verificationStatus: "Fuente primaria accesible." }, age: null, required: true, http: null },
+  { key: "future", item: { ...firstPublishedRecord, type: "published", lastCheckedAt: "2026-12-02", verificationStatus: "Fuente primaria accesible." }, age: -1, required: true, http: null }
 ];
 for (const reviewCase of exportReviewCases) {
   const csvExport = buildCsv([reviewCase.item], "2026-12-01");
