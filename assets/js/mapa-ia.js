@@ -9454,6 +9454,113 @@ function formatSourceReviewDate(value) {
   return match ? match[3] + "/" + match[2] + "/" + match[1] : "No informada";
 }
 
+// Operational review window for third-party listings. It triggers revalidation, never an availability claim.
+const PUBLISHED_REVALIDATION_MAX_AGE_DAYS = 14;
+
+function reviewDateOrdinal(value) {
+  if (!isValidReviewDate(value)) return null;
+  const [year, month, day] = String(value).split("-").map(Number);
+  return Math.floor(Date.UTC(year, month - 1, day) / 86400000);
+}
+
+function localReviewDateOrdinal(value) {
+  if (value instanceof Date && Number.isFinite(value.getTime())) {
+    return Math.floor(Date.UTC(value.getFullYear(), value.getMonth(), value.getDate()) / 86400000);
+  }
+  return value == null ? localReviewDateOrdinal(new Date()) : reviewDateOrdinal(value);
+}
+
+function publishedRevalidationState(item, referenceDate) {
+  const reviewedAt = String(item && item.lastCheckedAt || "").trim();
+  const reviewedOrdinal = reviewDateOrdinal(reviewedAt);
+  const todayOrdinal = localReviewDateOrdinal(referenceDate);
+  const verificationStatus = String(item && item.verificationStatus || "");
+  const httpMatch = verificationStatus.match(/\bHTTP\s*(404|410)\b/i);
+  const inaccessible = Boolean(
+    httpMatch &&
+    /\b(?:fuente|p[aá]gina|sitio|ficha)\b.{0,80}\b(?:inaccesible|inactiva|retirad[oa]|no responde)\b/i.test(verificationStatus)
+  );
+  const daysSinceReview = reviewedOrdinal != null && todayOrdinal != null
+    ? todayOrdinal - reviewedOrdinal
+    : null;
+  const dateLabel = reviewedOrdinal == null ? "" : formatSourceReviewDate(reviewedAt);
+
+  if (inaccessible) {
+    return {
+      key: "inaccessible",
+      needsRevalidation: true,
+      daysSinceReview,
+      reviewedAt,
+      httpStatus: Number(httpMatch[1]),
+      searchText: "fuente primaria inaccesible revalidar enlace vigencia",
+      label: "Fuente primaria reportada como inaccesible (HTTP " + httpMatch[1] + ")" +
+        (dateLabel ? " en la revisión del " + dateLabel : "") +
+        "; revalidar antes de usar comercialmente."
+    };
+  }
+
+  if (reviewedOrdinal == null) {
+    return {
+      key: "unknown",
+      needsRevalidation: true,
+      daysSinceReview: null,
+      reviewedAt: "",
+      httpStatus: null,
+      searchText: "sin fecha revision revalidar fuente vigencia",
+      label: "Sin fecha de revisión válida; revalidar la fuente y la vigencia antes de considerar esta referencia comercialmente."
+    };
+  }
+
+  if (todayOrdinal == null) {
+    return {
+      key: "unknown",
+      needsRevalidation: true,
+      daysSinceReview: null,
+      reviewedAt,
+      httpStatus: null,
+      searchText: "fecha control no disponible revalidar",
+      label: "No se pudo calcular la antigüedad de la revisión; revalidar la fuente."
+    };
+  }
+
+  if (daysSinceReview < 0) {
+    return {
+      key: "future",
+      needsRevalidation: true,
+      daysSinceReview,
+      reviewedAt,
+      httpStatus: null,
+      searchText: "fecha revision futura corregir registro",
+      label: "La fecha de revisión registrada es posterior al día de control; corregir el registro antes de utilizar esta referencia."
+    };
+  }
+
+  if (daysSinceReview > PUBLISHED_REVALIDATION_MAX_AGE_DAYS) {
+    return {
+      key: "stale",
+      needsRevalidation: true,
+      daysSinceReview,
+      reviewedAt,
+      httpStatus: null,
+      searchText: "revision vencida revalidar publicacion fuente vigencia",
+      label: "Revalidar: última revisión registrada el " + dateLabel + " (" + daysSinceReview +
+        " días); supera el umbral interno de " + PUBLISHED_REVALIDATION_MAX_AGE_DAYS +
+        " días. No confirma disponibilidad."
+    };
+  }
+
+  const ageLabel = daysSinceReview === 0 ? "hoy" : "hace " + daysSinceReview + " días";
+  return {
+    key: "recent",
+    needsRevalidation: false,
+    daysSinceReview,
+    reviewedAt,
+    httpStatus: null,
+    searchText: "revision registrada fuente consultada",
+    label: "Última revisión registrada: " + dateLabel + " (" + ageLabel + "). La disponibilidad no está confirmada."
+  };
+}
+
 function normalizedDiligenceText(value) {
   return String(value || "").trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es-AR");
 }
@@ -9836,9 +9943,11 @@ function invalidateReferenceSearchIndex(item){
   }
 }
 function publishedNextStepSearchValues(item) {
-  return ["no-confirmada", "pendiente-revalidacion"].includes(availabilityFilterKey(item && item.availabilityStatus))
-    ? ["revalidar publicacion vigencia precio stock"]
-    : [];
+  const availability = availabilityFilterKey(item && item.availabilityStatus);
+  const review = publishedRevalidationState(item);
+  const needsRevalidation = availability !== "no-es-oferta" &&
+    (["no-confirmada", "pendiente-revalidacion"].includes(availability) || review.needsRevalidation);
+  return needsRevalidation ? ["revalidar publicacion vigencia precio stock fuente"] : [];
 }
 
 function referenceSearchFields(item){
@@ -9849,7 +9958,7 @@ function referenceSearchFields(item){
   const alternateSources = isPublished ? [] : (Array.isArray(item && item.sourceAlternates) ? item.sourceAlternates.flatMap(source => [source && source.label, source && source.url]) : []);
   const sourceSearchValues = isPublished ? [publishedPublicationDate(item)] : [item && item.source, item && item.sourceDate, item && item.publicationDate, ...alternateSources];
   const statusSearchValues = isPublished
-    ? [publishedOfferStatus(item), publishedOfferText(item, item.observations), publishedOfferText(item, item.geolocationStatus)]
+    ? [publishedOfferStatus(item), publishedOfferText(item, item.observations), publishedOfferText(item, item.geolocationStatus), item && item.lastCheckedAt, publishedRevalidationState(item).searchText]
     : [item && item.agency, item && item.contact, item && item.verificationStatus, item && item.availabilityStatus, item && item.lastCheckedAt, item && item.observations, item && item.geolocationStatus];
   const identitySearchValues = isPublished
     ? [publishedOfferText(item, item.name), publishedOfferText(item, item.address), publishedOfferText(item, item.locality)]
@@ -9882,7 +9991,7 @@ function referenceSearchFields(item){
     {label:"Evidencia",weight:72,values:evidenceSearchValues},
     {label:isPublished?"Fecha del aviso":"Fuente / fecha",weight:68,values:sourceSearchValues},
     {label:"Precio / superficie",weight:64,values:[...priceSurfaceSearchValues,...surfaceSearch]},
-    {label:isPublished?"Estado / características":"Estado / contexto",weight:48,values:[...(isPublished ? [] : [item && item.info]),...statusSearchValues]}
+    {label:isPublished?"Estado / última revisión":"Estado / contexto",weight:48,values:[...(isPublished ? [] : [item && item.info]),...statusSearchValues]}
   ].map(group=>{
     const text=group.values.filter(value=>value!=null&&String(value).trim()!=="").join(" ");
     const normalized=normalizeSearchText(text);
@@ -11955,6 +12064,8 @@ function initMapPage(doc) {
       const card = doc.createElement("details");
       card.className = "map-item map-item-published";
       card.dataset.mapItem = item.id;
+      const reviewState = publishedRevalidationState(item);
+      card.dataset.revalidation = reviewState.key;
       if (selectedReferenceId === item.id) { card.classList.add("is-active"); card.open = true; }
       const summary = doc.createElement("summary");
       summary.addEventListener("click", () => setActiveReference(item));
@@ -11966,7 +12077,11 @@ function initMapPage(doc) {
       const availability = doc.createElement("span");
       availability.className = "map-published-status map-published-status--" + availabilityFilterKey(item.availabilityStatus);
       availability.textContent = publishedOfferStatus(item);
-      summary.append(title, meta, availability);
+      const reviewDate = doc.createElement("span");
+      reviewDate.className = "map-published-review-date map-published-review-date--" + reviewState.key;
+      reviewDate.setAttribute("aria-label", "Estado de revisión de la fuente");
+      reviewDate.textContent = reviewState.label;
+      summary.append(title, meta, availability, reviewDate);
       card.append(summary);
       const body = doc.createElement("div");
       body.className = "map-item-body";
@@ -12579,7 +12694,7 @@ if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     localities, opportunities, publishedProperties, all, countInventory, summarizeVisibleReferences, countUnlocatedReferences, referenceDisplayName, filterReferences, searchMatchFieldLabels, invalidateReferenceSearchIndex, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches,
     mapScopeFromFilters, mapFiltersFromScope,
-    availabilityFilterKey, formatSourceReviewDate, publishedDiligenceSummary, publishedOfferText, publishedPublicationDate, collectPotentialDuplicatePairs,
+    availabilityFilterKey, formatSourceReviewDate, publishedRevalidationState, PUBLISHED_REVALIDATION_MAX_AGE_DAYS, publishedDiligenceSummary, publishedOfferText, publishedPublicationDate, collectPotentialDuplicatePairs,
     paginatePublishedCards, PUBLISHED_CARD_PAGE_SIZE,
     resolvePublishedGeoreferences, resolvePublishedGeoreferencesCached,
     readGeorefCache, writeGeorefCache, GEOREF_MAX_CONCURRENCY,

@@ -1292,8 +1292,27 @@
   color: #704c3d;
 }
 .map-item-published > summary .map-published-review-date {
-  color: #77796f;
-  font: 9px/1.45 var(--sans);
+  display: block;
+  max-width: 100%;
+  margin-top: 3px;
+  padding: 5px 7px;
+  border-left: 2px solid #8b897d;
+  background: rgba(232, 229, 217, .42);
+  color: #62645c;
+  font: 9px/1.5 var(--sans);
+}
+.map-item-published > summary .map-published-review-date--recent {
+  border-left-color: #87917c;
+  background: rgba(230, 233, 222, .58);
+  color: #58614f;
+}
+.map-item-published > summary .map-published-review-date--stale,
+.map-item-published > summary .map-published-review-date--inaccessible,
+.map-item-published > summary .map-published-review-date--unknown,
+.map-item-published > summary .map-published-review-date--future {
+  border-left-color: #a66b42;
+  background: rgba(243, 233, 220, .82);
+  color: #704a30;
 }
 .map-published-intro {
   margin: 8px 0 14px;

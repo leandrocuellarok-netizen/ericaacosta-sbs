@@ -6,7 +6,7 @@ const { spawn } = require("node:child_process");
 const { chromium } = require("playwright");
 
 const ROOT = path.resolve(__dirname, "..");
-const { all: mapInventory, filterReferences, publishedDiligenceSummary, countUnlocatedReferences, hasCoordinates } = require("../assets/js/mapa-ia.js");
+const { all: mapInventory, filterReferences, publishedDiligenceSummary, publishedRevalidationState, countUnlocatedReferences, hasCoordinates } = require("../assets/js/mapa-ia.js");
 const firstPublishedRecord = mapInventory.find(record => record && record.type === "published");
 const expectedDiligenceTotal = firstPublishedRecord ? publishedDiligenceSummary(firstPublishedRecord).total : 0;
 const expectedDiligenceCounts = {
@@ -747,6 +747,29 @@ await page.locator("#reset-map").click();
       check(await deepReferenceCard.evaluate(element => element.open && element.classList.contains("is-active")), "mapa-ia: un enlace directo abre la ficha seleccionada aunque esté fuera del primer tramo");
       check(await deepReferencePage.locator("#published-list .map-published-pagination-status").innerText().then(text => text.includes("referencia seleccionada fuera de este tramo")), "mapa-ia: la paginación explica la ficha profunda seleccionada");
       await deepReferencePage.close();
+
+      const inaccessibleId = "casa-ecuador-2300-241-no-vigente";
+      const inaccessibleReviewPage = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+      const inaccessibleReviewErrors = [];
+      inaccessibleReviewPage.on("pageerror", error => inaccessibleReviewErrors.push(error.message));
+      await inaccessibleReviewPage.goto(BASE_URL + "/mapa-ia/?ref=" + encodeURIComponent(inaccessibleId), { waitUntil: "domcontentloaded" });
+      const inaccessibleReviewCard = inaccessibleReviewPage.locator('#published-list [data-map-item="' + inaccessibleId + '"]');
+      await inaccessibleReviewCard.waitFor({ state: "attached", timeout: 5000 });
+      if (!(await inaccessibleReviewCard.evaluate(element => element.open))) await inaccessibleReviewCard.locator("summary").click();
+      const reviewBadge = inaccessibleReviewCard.locator(".map-published-review-date");
+      check(await reviewBadge.isVisible(), "mapa-ia: la fecha de revisión de la fuente se ve en móvil sin abrir enlaces de terceros");
+      const reviewBadgeText = await reviewBadge.innerText();
+      const inaccessibleRecord = mapInventory.find(item => item.id === inaccessibleId);
+      const expectedReviewLabel = publishedRevalidationState(inaccessibleRecord, "2026-12-01").label;
+      check(reviewBadgeText === expectedReviewLabel, "mapa-ia: el estado visible coincide con la regla determinista de revalidación");
+      check(reviewBadgeText.includes("HTTP 410") && /27\/11\/2026/.test(reviewBadgeText) && /revalidar/i.test(reviewBadgeText), "mapa-ia: una fuente reportada como HTTP 410 queda marcada para revalidación con su fecha registrada");
+      check(await inaccessibleReviewCard.getAttribute("data-revalidation") === "inaccessible", "mapa-ia: la ficha conserva un estado de revisión accesible para auditoría");
+      check(await inaccessibleReviewCard.locator('a[href*="zonaprop"], a[href*="proppies"]').count() === 0, "mapa-ia: la etiqueta de revalidación no expone enlaces directos de avisos");
+      await inaccessibleReviewPage.locator("#next-step-filter").selectOption("publication");
+      await inaccessibleReviewCard.waitFor({ state: "attached", timeout: 5000 });
+      check((await inaccessibleReviewPage.locator("#search-results-status").innerText()).includes("coincidencia"), "mapa-ia: una fuente inaccesible permanece accesible mediante el filtro Revalidar publicación");
+      check(inaccessibleReviewErrors.length === 0, "mapa-ia: la ficha de revalidación móvil no produce errores JavaScript");
+      await inaccessibleReviewPage.close();
     }
 
     const screenshotDir = path.join(ROOT, "test-results", "visual");
