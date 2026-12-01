@@ -2055,10 +2055,12 @@ body > noscript {
 }
 
 
-/* En móvil, reservar el área de los controles táctiles para que no tapen el panel. */
+/* En móvil, el panel debe desplazar su contenido y reservar el área de los controles táctiles. */
 @media (max-width: 760px) {
-  .map-sidebar:not(.is-collapsed) {
+  .map-layout .map-sidebar:not(.is-collapsed) {
     max-height: calc(100vh - 124px);
     max-height: calc(100dvh - 124px);
+    overflow-x: hidden;
+    overflow-y: auto;
   }
 }
