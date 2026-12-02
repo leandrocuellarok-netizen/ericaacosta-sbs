@@ -509,6 +509,7 @@
       ["Nombre", "nombre"],
       ["Perfil", "perfil"],
       ["Interés", "interes"],
+      ["Horizonte de decisión declarado", "horizonte_decision"],
       ["Zona", "zona"],
       ["Email de contacto", "email_contacto"],
       ["Teléfono de contacto", "telefono_contacto"],
@@ -561,6 +562,7 @@
           ["Teléfono de contacto", fields.telefono_contacto],
           ["Perfil declarado", fields.perfil],
           ["Interés declarado", fields.interes],
+          ["Horizonte de decisión declarado", fields.horizonte_decision],
           ["Referencia territorial de origen (no parcelaria)", fields.referencia_mapa]
         ]),
         makeSection("Inmueble o proyecto", [
@@ -703,13 +705,13 @@
   }
 
 const dossierFieldLimits = Object.freeze({
-    nombre: 90, perfil: 60, interes: 90, zona: 120,
+    nombre: 90, perfil: 60, interes: 90, horizonte_decision: 60, zona: 120,
     email_contacto: 254, telefono_contacto: 40, tipo: 60,
     ubicacion: 180, nomenclatura: 120, superficie: 60,
     referencia_mapa: 180, detalle: 1200
   });
   const dossierFieldLabels = Object.freeze({
-    nombre: "nombre", perfil: "perfil", interes: "interés", zona: "zona",
+    nombre: "nombre", perfil: "perfil", interes: "interés", horizonte_decision: "horizonte de decisión", zona: "zona",
     email_contacto: "email de contacto", telefono_contacto: "teléfono de contacto",
     tipo: "tipo de oportunidad", ubicacion: "ubicación",
     nomenclatura: "nomenclatura catastral", superficie: "superficie",
@@ -718,7 +720,8 @@ const dossierFieldLimits = Object.freeze({
   const dossierSelectOptions = Object.freeze({
     perfil: ["Propietario/a", "Inversor/a", "Desarrollador/a", "Profesional o empresa", "Otro"],
     interes: ["Presentar un terreno o inmueble", "Analizar un proyecto en marcha", "Evaluar una oportunidad de desarrollo", "Explorar una inversión", "Buscar un socio o alianza", "Ofrecer servicios profesionales", "Todavía estoy explorando"],
-    tipo: ["No definido", "Terreno", "Inmueble existente", "Proyecto en desarrollo", "Inversión o alianza", "Servicios profesionales"]
+    tipo: ["No definido", "Terreno", "Inmueble existente", "Proyecto en desarrollo", "Inversión o alianza", "Servicios profesionales"],
+    horizonte_decision: ["Hasta 30 días", "Entre 1 y 3 meses", "Entre 3 y 6 meses", "Más de 6 meses", "Todavía no tengo un plazo"]
   });
   const dossierChecklistOptions = Object.freeze({
     documentacion: ["Ubicación o dirección", "Partida o nomenclatura catastral", "Plano o mensura", "Certificado urbanístico o zonificación", "Antecedentes dominiales (sin adjuntar)", "Información sobre servicios"],
@@ -939,6 +942,7 @@ const dossierFieldLimits = Object.freeze({
     const fieldRows = {
       "Origen y contacto": {
         "Nombre": "nombre", "Perfil declarado": "perfil", "Interés declarado": "interes",
+        "Horizonte de decisión declarado": "horizonte_decision",
         "Referencia territorial de origen (no parcelaria)": "referencia_mapa"
       },
       "Inmueble o proyecto": {
