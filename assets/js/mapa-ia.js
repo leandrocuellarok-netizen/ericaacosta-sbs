@@ -12305,18 +12305,20 @@ function initMapPage(doc) {
     if (atlasCounts.hypotheses) atlasCounts.hypotheses.textContent = String(counts.hypotheses).padStart(2, "0");
     if (atlasCounts.published) atlasCounts.published.textContent = String(counts.published).padStart(2, "0");
     if (atlasCounts.total) atlasCounts.total.textContent = counts.total + " / " + all.length;
+    const thirdPartyLabel = counts.thirdParty === 1 ? "declaración de tercero" : "declaraciones de terceros";
+    const unverifiedLabel = counts.unverified === 1 ? "afirmación sin corroborar" : "afirmaciones sin corroborar";
     if (atlasCounts.status) {
       atlasCounts.status.textContent = counts.total + " de " + all.length +
         " referencias visibles · " + counts.localities + " localidades, " +
         counts.documented + " evidencias institucionales, " + counts.thirdParty +
-        " declaraciones de terceros, " + counts.unverified + " afirmaciones sin corroborar, " +
+        " " + thirdPartyLabel + ", " + counts.unverified + " " + unverifiedLabel + ", " +
         counts.hypotheses + " hipótesis y " + counts.published + " publicaciones.";
     }
     if (atlasCounts.summary) {
       atlasCounts.summary.textContent = counts.total + " referencias · " +
         counts.localities + " localidades · " + counts.documented +
-        " evidencias institucionales · " + counts.thirdParty + " declaraciones de terceros · " +
-        counts.unverified + " afirmaciones sin corroborar · " + counts.hypotheses +
+        " evidencias institucionales · " + counts.thirdParty + " " + thirdPartyLabel + " · " +
+        counts.unverified + " " + unverifiedLabel + " · " + counts.hypotheses +
         " hipótesis · " + counts.published + " avisos y proyectos";
     }
   }
