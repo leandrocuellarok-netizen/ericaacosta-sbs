@@ -99,10 +99,11 @@
   }
 
   function findSensitivePersonalData(fields) {
-    for (let i = 0; i < PERSONAL_TEXT_FIELDS.length; i += 1) {
-      const fieldName = PERSONAL_TEXT_FIELDS[i];
+    for (let i = 0; i < HEADERS.length; i += 1) {
+      const fieldName = HEADERS[i];
       const value = String(fields[fieldName] || "");
       if (EMAIL_PATTERN.test(value)) return { field: fieldName, kind: "correo electrónico" };
+      if (!PERSONAL_TEXT_FIELDS.includes(fieldName)) continue;
       if (CUIT_CUIL_PATTERN.test(value)) return { field: fieldName, kind: "CUIT/CUIL" };
       if (DNI_PATTERN.test(value)) return { field: fieldName, kind: "DNI" };
       if (hasArgentinaPhone(value)) return { field: fieldName, kind: "teléfono argentino" };
