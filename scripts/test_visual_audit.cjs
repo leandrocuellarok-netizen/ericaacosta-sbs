@@ -857,6 +857,9 @@ async function auditOriginacionFlow(browser) {
     check(await page.locator("#opportunity-form").getAttribute("method") === "dialog", "originación: un fallo de JavaScript no puede convertir el formulario en un envío GET/POST");
     check(await page.locator(".opportunity-path").count() === 4, "originación: existen cuatro recorridos comerciales");
     check(await page.locator("#contact-profile option[value='Desarrollador/a']").count() === 1, "originación: el perfil desarrollador está disponible");
+    check(await page.locator("#contact-timing").isVisible(), "originación: el horizonte de decisión opcional está disponible");
+    check(await page.locator("#contact-timing").getAttribute("required") === null, "originación: el horizonte no agrega fricción obligatoria");
+    check(await page.locator("#contact-timing option[value='Entre 1 y 3 meses']").count() === 1, "originación: el horizonte ofrece un rango de decisión explícito");
     check(await page.locator(".opportunity-path-link").count() === 4, "originación: cada recorrido tiene una acción explícita");
     check((await page.locator(".opportunity-form-aside").innerText()).includes("No hay backend conectado"), "originación: explica que el sitio no almacena ni transmite el formulario");
 
@@ -873,10 +876,12 @@ async function auditOriginacionFlow(browser) {
     await page.locator("#contact-profile").selectOption("Propietario/a");
     await page.locator("#contact-interest").selectOption("Presentar un terreno o inmueble");
     await page.locator("#contact-zone").fill("La Reja");
+    await page.locator("#contact-timing").selectOption("Entre 1 y 3 meses");
     await page.locator("#opportunity-form button[type='submit']").click();
     check(await page.locator("#contact-preview").isVisible(), "originación: se genera una vista previa antes de abrir WhatsApp");
     const draft = await page.locator("#contact-message-preview").inputValue();
     check(draft.includes("RP25") && draft.includes("La Reja"), "originación: el borrador contiene la referencia y la zona declarada");
+    check(draft.includes("Horizonte de decisión declarado: Entre 1 y 3 meses"), "originación: el borrador transfiere el horizonte elegido para ordenar el seguimiento");
     const whatsapp = new URL(await page.locator("#open-whatsapp").getAttribute("href"));
     check(whatsapp.hostname === "wa.me" && whatsapp.pathname === "/5491141671674", "originación: el destino final es el WhatsApp público verificado");
     check(whatsapp.searchParams.get("text") === draft, "originación: el mensaje revisable coincide con el borrador de WhatsApp");

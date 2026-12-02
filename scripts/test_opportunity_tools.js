@@ -89,6 +89,7 @@ const contactMessage = tools.buildContactMessage({
     referencia_mapa: "RP25 · Darwin Passaponti (rp25)",
     perfil: "Propietario/a",
     interes: "Presentar un terreno o inmueble",
+    horizonte_decision: "Entre 1 y 3 meses",
     zona: "La Reja",
     tipo: "Terreno",
     ubicacion: "Cerca de la estación",
@@ -100,6 +101,7 @@ const contactMessage = tools.buildContactMessage({
   calculationInput: { areaRaw: "1200", referenceRaw: "Dato aportado" }
 });
 assert.match(contactMessage, /Referencia del VILANOVA AI MAP: RP25 · Darwin Passaponti \(rp25\)/);
+assert.match(contactMessage, /Horizonte de decisión declarado: Entre 1 y 3 meses/);
 assert.match(contactMessage, /Email de contacto: inversor@example\.com/);
 assert.match(contactMessage, /Teléfono de contacto: \+54 9 11 5555-0101/);
 assert.match(contactMessage, /Ubicación o referencia: Cerca de la estación/);
@@ -144,6 +146,7 @@ const dossier = tools.buildOpportunityDossier({
     nombre: "Contacto de prueba",
     perfil: "Propietario/a",
     interes: "Presentar un terreno o inmueble",
+    horizonte_decision: "Entre 1 y 3 meses",
     zona: "La Reja",
     tipo: "Terreno",
     ubicacion: "Cerca de la estación",
@@ -163,6 +166,7 @@ const dossier = tools.buildOpportunityDossier({
 assert.equal(dossier.title, "Ficha preliminar de oportunidad");
 assert.match(dossier.status, /NO VERIFICADOS/);
 assert.match(JSON.stringify(dossier), /Resultado aritmético preliminar/);
+assert.match(JSON.stringify(dossier), /Horizonte de decisión declarado.*Entre 1 y 3 meses/);
 assert.match(JSON.stringify(dossier), /720 m²/);
 assert.match(JSON.stringify(dossier), /Circ\. II, Secc\. B, Quinta 14/);
 assert.match(JSON.stringify(dossier), /Certificado aportado por el contacto/);
@@ -213,6 +217,7 @@ const dossierExport = tools.buildOpportunityDossierExport({
     telefono_contacto: "+54 11 4444-2222",
     perfil: "Propietario/a",
     interes: "Presentar un terreno o inmueble",
+    horizonte_decision: "Entre 1 y 3 meses",
     zona: "La Reja",
     tipo: "Terreno",
     ubicacion: "Cerca de la estación",
@@ -259,6 +264,7 @@ assert.equal(dossierExport.dossier.title, "Ficha preliminar de oportunidad");
 assert.equal(dossierExport.dossier.status, "BORRADOR · DATOS APORTADOS, NO VERIFICADOS");
 assert.equal(JSON.parse(JSON.stringify(dossierExport)).schemaVersion, 3);
 assert.deepEqual(dossierExport.sourceData.fields.documentacion, ["Plano o mensura"]);
+assert.equal(dossierExport.sourceData.fields.horizonte_decision, "Entre 1 y 3 meses");
 assert.equal(dossierExport.sourceData.fields.email_contacto, "propietario@example.com");
 assert.equal(dossierExport.sourceData.fields.telefono_contacto, "+54 11 4444-2222");
 assert.equal(dossierExport.sourceData.calculationInput.fosRaw, "0,60");
@@ -267,6 +273,7 @@ const importedDossier = tools.parseOpportunityDossierImport(JSON.stringify(dossi
 assert.equal(importedDossier.ok, true);
 assert.equal(importedDossier.version, 3);
 assert.equal(importedDossier.fields.nombre, "Contacto de exportación");
+assert.equal(importedDossier.fields.horizonte_decision, "Entre 1 y 3 meses");
 const developerDossier = JSON.parse(JSON.stringify(dossierExport));
 developerDossier.sourceData.fields.perfil = "Desarrollador/a";
 developerDossier.sourceData.fields.interes = "Evaluar una oportunidad de desarrollo";
@@ -283,6 +290,14 @@ assert.equal(importedDossier.internalData.reference, "MOR-2026-001");
 assert.equal(importedDossier.internalData.evidence.length, 2);
 assert.equal(importedDossier.internalData.checks.cadastral.status, "in_progress");
 assert.equal(importedDossier.internalData.fees.proposed, "1200000");
+
+const invalidDecisionHorizon = JSON.parse(JSON.stringify(dossierExport));
+invalidDecisionHorizon.sourceData.fields.horizonte_decision = "Mañana mismo";
+const sanitizedDecisionHorizon = tools.parseOpportunityDossierImport(invalidDecisionHorizon);
+assert.equal(sanitizedDecisionHorizon.ok, true);
+assert.equal(sanitizedDecisionHorizon.fields.horizonte_decision, undefined,
+  "la importación omite un horizonte de decisión que no pertenece a las opciones permitidas");
+assert.ok(sanitizedDecisionHorizon.warnings.some(warning => warning.includes("horizonte de decisión")));
 
 const invalidContactEmail = JSON.parse(JSON.stringify(dossierExport));
 invalidContactEmail.sourceData.fields.email_contacto = "no-es-un-email";
@@ -304,6 +319,7 @@ const mergedDossier = tools.mergeImportedOpportunityData({
 assert.equal(mergedDossier.fields.nombre, "Nombre local", "la combinación conserva el dato local en conflicto");
 assert.equal(mergedDossier.fields.zona, "Moreno", "la combinación no sobrescribe una zona local distinta");
 assert.equal(mergedDossier.fields.perfil, "Propietario/a", "la combinación completa campos vacíos");
+assert.equal(mergedDossier.fields.horizonte_decision, "Entre 1 y 3 meses", "la combinación recupera el horizonte de decisión");
 assert.equal(mergedDossier.fields.email_contacto, "propietario@example.com");
 assert.equal(mergedDossier.fields.telefono_contacto, "+54 11 4444-2222");
 assert.deepEqual(mergedDossier.fields.documentacion, ["Plano o mensura"]);
@@ -347,6 +363,7 @@ assert.equal(importedLegacy.ok, true);
 assert.equal(importedLegacy.version, 1);
 assert.equal(importedLegacy.fields.nombre, "Contacto de exportación");
 assert.equal(importedLegacy.fields.zona, "La Reja");
+assert.equal(importedLegacy.fields.horizonte_decision, "Entre 1 y 3 meses", "la ficha impresa v1 recupera el horizonte cuando está presente");
 assert.deepEqual(importedLegacy.fields.documentacion, ["Plano o mensura"]);
 assert.equal(importedLegacy.calculationInput.areaRaw, "1200");
 assert.equal(importedLegacy.warnings.length, 1);
