@@ -138,6 +138,18 @@
     <label for="contact-zone">Localidad o zona *</label>
     <input id="contact-zone" name="zona" required maxlength="120" placeholder="Ej.: Moreno Centro, La Reja o no lo sé todavía">
   </div>
+  <div class="form-field">
+    <label for="contact-timing">¿En qué plazo te gustaría avanzar? (opcional)</label>
+    <select id="contact-timing" name="horizonte_decision">
+      <option value="">Sin definir</option>
+      <option value="Hasta 30 días">Hasta 30 días</option>
+      <option value="Entre 1 y 3 meses">Entre 1 y 3 meses</option>
+      <option value="Entre 3 y 6 meses">Entre 3 y 6 meses</option>
+      <option value="Más de 6 meses">Más de 6 meses</option>
+      <option value="Todavía no tengo un plazo">Todavía no tengo un plazo</option>
+    </select>
+    <span class="field-hint">Opcional. Ayuda a ordenar el seguimiento; no te compromete a una fecha.</span>
+  </div>
 </div>
 
 <details class="form-disclosure" id="property-data-disclosure">
@@ -501,7 +513,7 @@ function applyDossierFormData(data){
   const calculationInput=data.calculationInput||{};
   const controlIds={
     nombre:"contact-name",perfil:"contact-profile",interes:"contact-interest",
-    zona:"contact-zone",tipo:"contact-type",ubicacion:"contact-address",
+    horizonte_decision:"contact-timing",zona:"contact-zone",tipo:"contact-type",ubicacion:"contact-address",
     nomenclatura:"contact-cadastral",superficie:"contact-area",
     referencia_mapa:"map-reference-value",detalle:"contact-message"
   };
