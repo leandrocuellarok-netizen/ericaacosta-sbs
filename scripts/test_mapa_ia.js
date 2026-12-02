@@ -26,7 +26,7 @@ const noScriptFallback = mapPage.match(/<noscript>([\s\S]*?)<\/noscript>/)?.[1] 
 const fallbackLists = [...noScriptFallback.matchAll(/<ul>([\s\S]*?)<\/ul>/g)];
 assert.equal((fallbackLists[1]?.[1].match(/<li>/g) || []).length, 14, "el fallback sin JavaScript conserva las catorce referencias territoriales");
 assert.ok(noScriptFallback.includes("catastro.php?c=contribuyentes") && noScriptFallback.includes("catastro.php?c=agrimensores"), "el fallback sin JavaScript conserva los enlaces oficiales de plancheta y mensura");
-assert.ok(homePage.includes("6 LOCALIDADES · 13 REFERENCIAS DOCUMENTADAS · 1 HIPÓTESIS"), "el esquema de Inicio muestra el total documental vigente");
+assert.ok(homePage.includes("6 LOCALIDADES · 12 EVIDENCIAS INSTITUCIONALES · 1 DECLARACIÓN DE TERCERO · 1 HIPÓTESIS"), "el esquema de Inicio muestra el total documental vigente");
 assert.ok(homePage.includes("13 referencias sin coordenada trazable: índice"), "el esquema de Inicio informa cuántas referencias siguen sin punto");
 assert.ok(homePage.includes("Las otras trece referencias territoriales permanecen en el índice sin marcador"), "el esquema de Inicio conserva el conteo de fichas sin geolocalización");
 assert.ok(mapPage.includes('id="kind-filter" type="hidden"'), "el atlas conserva compatibilidad con enlaces sectoriales heredados");
