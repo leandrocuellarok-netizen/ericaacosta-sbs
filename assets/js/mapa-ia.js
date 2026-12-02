@@ -9166,6 +9166,7 @@ const reviewTasks = Object.freeze([
   Object.freeze({ id: "planning", label: "Normativa vigente, usos e indicadores urbanísticos" }),
   Object.freeze({ id: "legal", label: "Titularidad, antecedentes y restricciones" }),
   Object.freeze({ id: "feasibility", label: "Servicios, accesos y condiciones ambientales e hidráulicas" }),
+  Object.freeze({ id: "market", label: "Mercado, demanda, comparables y condiciones económicas" }),
   Object.freeze({ id: "traceability", label: "Trazabilidad documental y fecha de consulta" })
 ]);
 const REVIEW_STORAGE_KEY = "moreno-map-review-v2";
@@ -9294,6 +9295,12 @@ function getReviewSummary(state, referenceId) {
   return { completed, total: reviewTasks.length, percent: Math.round((completed / reviewTasks.length) * 100) };
 }
 
+function getNextReviewTask(state, referenceId) {
+  const normalized = normalizeReviewState(state, opportunities);
+  const entry = normalized[referenceId] || {};
+  return reviewTasks.find(task => !(entry[task.id] && entry[task.id].completed === true)) || null;
+}
+
 function buildReviewExport(state, items, generatedAt) {
   const normalized = normalizeReviewState(state, opportunities);
   const visibleIds = new Set((items || opportunities).map(item => item.id));
@@ -9304,11 +9311,15 @@ function buildReviewExport(state, items, generatedAt) {
     references: opportunities.filter(item => visibleIds.has(item.id)).map(item => {
       const summary = getReviewSummary(normalized, item.id);
       const entry = normalized[item.id] || {};
+      const nextTask = getNextReviewTask(normalized, item.id);
+      const pendingTasks = reviewTasks.filter(task => !(entry[task.id] && entry[task.id].completed === true));
       return {
         id: item.id,
         name: item.name,
         completed_tasks: summary.completed,
         total_tasks: summary.total,
+        next_task: nextTask ? { id: nextTask.id, label: nextTask.label } : null,
+        pending_tasks: pendingTasks.map(task => ({ id: task.id, label: task.label })),
         tasks: reviewTasks.map(task => {
           const record = entry[task.id] || {};
           return {
@@ -11861,7 +11872,11 @@ function initMapPage(doc) {
 
   function updateReviewProgress(progressElement, item) {
     const summary = getReviewSummary(reviewState, item.id);
-    progressElement.textContent = summary.completed + " de " + summary.total + " revisiones documentadas";
+    const nextTask = getNextReviewTask(reviewState, item.id);
+    const status = summary.completed + " de " + summary.total + " controles con fuente y fecha registrados";
+    progressElement.textContent = nextTask
+      ? status + ". Próximo control pendiente: " + nextTask.label + "."
+      : status + ". Todos los controles tienen fuente y fecha; esto no constituye una certificación.";
   }
 
   function reviewPanelNode(item) {
@@ -12790,7 +12805,7 @@ if (typeof module !== "undefined" && module.exports) {
     buildReferenceUrl, buildOpportunityContactUrl, referenceContactLabel,
     shouldFitMunicipalBounds, prefersReducedMotion, reviewTasks, REVIEW_STORAGE_KEY, LEGACY_REVIEW_STORAGE_KEY,
     isValidReviewDate, normalizeReviewState, readReviewState, writeReviewState, clearReviewState, updateReviewState,
-    getReviewSummary, buildReviewExport, parseReviewImport, mergeReviewStates,
+    getReviewSummary, getNextReviewTask, buildReviewExport, parseReviewImport, mergeReviewStates,
     buildTerritorialBrief, buildTerritorialBriefHtml,
     MAX_TERRITORIAL_DOSSIER_REFERENCES, buildTerritorialDossier, buildTerritorialDossierDiagram, buildTerritorialDossierHtml
   };
