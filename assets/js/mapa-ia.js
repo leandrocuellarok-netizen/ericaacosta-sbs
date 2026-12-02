@@ -10143,6 +10143,16 @@ function evidenceMetadata(item){
   if(INSTITUTIONAL_EVIDENCE_TYPES.has(evidenceType))return {...base,classKey:"institutional-evidence",label:"Evidencia pública institucional",classification:"Hechos atribuidos a una fuente institucional; el documento acredita solo su contenido y alcance, no la situación de una parcela salvo identificación expresa."};
   return {...base,classKey:"unverified-claim",label:"Afirmación no corroborada",classification:"La fuente no está clasificada como institucional ni como declaración de un tercero identificable; requiere corroboración independiente antes de tratarse como hecho."};
 }
+function evidenceMarkerKind(item){
+  if(!item)return "unverified";
+  if(item.type==="locality")return "locality";
+  if(item.type==="published")return "published";
+  const classKey=evidenceMetadata(item).classKey;
+  if(classKey==="third-party-statement")return "third-party";
+  if(classKey==="unverified-claim")return "unverified";
+  if(classKey==="analytical-hypothesis")return "hypothesis";
+  return "documented";
+}
 function filterReferences(items,options){
  const s=options||{},q=String(s.query||"").trim(),normalizedQuery=normalizeSearchText(q),queryTokens=normalizedQuery?normalizedQuery.split(" ").filter(Boolean):[],category=s.category||"all",kind=s.kind||"all";
  const locality=MAP_VIEW_LOCALITIES.includes(s.locality)?s.locality:"all",activity=MAP_VIEW_ACTIVITIES.includes(s.activity)?s.activity:"all",nextStep=MAP_VIEW_NEXT_STEPS.includes(s.nextStep)?s.nextStep:"all";
@@ -11389,16 +11399,8 @@ function initMapPage(doc) {
       const x = 64 + ((Number(item.lng) - minLng) / lngRange) * 832;
       const y = 42 + ((maxLat - Number(item.lat)) / latRange) * 330;
       const group = doc.createElementNS(svgNamespace, "g");
-      const evidenceClass = evidenceMetadata(item).classKey;
-      const markerClass = item.type === "locality"
-        ? "map-static-marker map-static-marker-locality"
-        : (item.type === "published"
-          ? "map-static-marker map-static-marker-published"
-          : (evidenceClass === "third-party-statement"
-            ? "map-static-marker map-static-marker-third-party"
-            : (evidenceClass === "analytical-hypothesis"
-              ? "map-static-marker map-static-marker-hypothesis"
-              : "map-static-marker map-static-marker-documented")));
+      const markerKind = evidenceMarkerKind(item);
+      const markerClass = "map-static-marker map-static-marker-" + markerKind;
       group.setAttribute("class", markerClass);
       group.setAttribute("data-static-map-reference", item.id);
       group.classList.toggle("is-selected", selectedReferenceId === item.id);
@@ -11419,11 +11421,18 @@ function initMapPage(doc) {
         const shape = doc.createElementNS(svgNamespace, "path");
         shape.setAttribute("d", "M " + x + " " + (y - 13) + " L " + (x + 12) + " " + (y - 6) + " L " + (x + 12) + " " + (y + 6) + " L " + x + " " + (y + 13) + " L " + (x - 12) + " " + (y + 6) + " L " + (x - 12) + " " + (y - 6) + " Z");
         group.append(shape);
-      } else if (evidenceClass === "third-party-statement") {
+      } else if (markerKind === "third-party") {
         const shape = doc.createElementNS(svgNamespace, "path");
         shape.setAttribute("d", "M " + x + " " + (y - 14) + " L " + (x + 14) + " " + (y + 12) + " L " + (x - 14) + " " + (y + 12) + " Z");
         group.append(shape);
-      } else if (evidenceClass === "analytical-hypothesis") {
+      } else if (markerKind === "unverified") {
+        const shape = doc.createElementNS(svgNamespace, "rect");
+        shape.setAttribute("x", String(x - 10));
+        shape.setAttribute("y", String(y - 10));
+        shape.setAttribute("width", "20");
+        shape.setAttribute("height", "20");
+        group.append(shape);
+      } else if (markerKind === "hypothesis") {
         const shape = doc.createElementNS(svgNamespace, "path");
         shape.setAttribute("d", "M " + x + " " + (y - 14) + " L " + (x + 14) + " " + y + " L " + x + " " + (y + 14) + " L " + (x - 14) + " " + y + " Z");
         group.append(shape);
@@ -11639,12 +11648,7 @@ function initMapPage(doc) {
     if (!map || !hasCoordinates(item) || markers.has(item.id)) return null;
     const element = doc.createElement("button");
     element.type = "button";
-    const evidenceClass = evidenceMetadata(item).classKey;
-    element.className = "map-pin " + (item.type === "locality"
-      ? "map-pin-locality"
-      : (item.type === "published" ? "map-pin-published" :
-        (evidenceClass === "third-party-statement" ? "map-pin-third-party" :
-          (evidenceClass === "analytical-hypothesis" ? "map-pin-hypothesis" : "map-pin-documented"))));
+    element.className = "map-pin map-pin-" + evidenceMarkerKind(item);
     const markerName = referenceDisplayName(item);
     element.setAttribute("aria-label", "Ver " + markerName + " en el mapa");
     element.dataset.mapReference = item.id;
@@ -12774,7 +12778,7 @@ function initMapPage(doc) {
 
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
-    localities, opportunities, publishedProperties, all, countInventory, summarizeVisibleReferences, countUnlocatedReferences, referenceDisplayName, filterReferences, searchMatchFieldLabels, invalidateReferenceSearchIndex, safePublishedSourceUrl, evidenceMetadata, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches,
+    localities, opportunities, publishedProperties, all, countInventory, summarizeVisibleReferences, countUnlocatedReferences, referenceDisplayName, filterReferences, searchMatchFieldLabels, invalidateReferenceSearchIndex, safePublishedSourceUrl, evidenceMetadata, evidenceMarkerKind, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches,
     mapScopeFromFilters, mapFiltersFromScope,
     availabilityFilterKey, formatSourceReviewDate, publishedRevalidationState, PUBLISHED_REVALIDATION_MAX_AGE_DAYS, publishedDiligenceSummary, publishedOfferText, publishedPublicationDate, collectPotentialDuplicatePairs,
     paginatePublishedCards, PUBLISHED_CARD_PAGE_SIZE,
