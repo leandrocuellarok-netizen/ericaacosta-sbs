@@ -12567,6 +12567,8 @@ function initMapPage(doc) {
         renderWorldCopies: false
       });
       map.addControl(new maplibregl.NavigationControl({ showCompass: true }), "top-right");
+      // Add traceable reference markers as soon as the map instance exists; do not wait for external raster tiles.
+      all.forEach(addMapMarker);
       const markUserNavigation = () => {
         userHasNavigated = true;
       };
@@ -12585,7 +12587,6 @@ function initMapPage(doc) {
       });
       map.on("load", () => {
         map.resize();
-        all.forEach(addMapMarker);
         geocodePublishedAddresses();
 
         const boundaryUrl = "https://apis.datos.gob.ar/georef/api/v2.0/municipios?nombre=Moreno&provincia=Buenos%20Aires&formato=geojson";
