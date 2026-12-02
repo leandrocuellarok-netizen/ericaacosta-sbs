@@ -1684,7 +1684,8 @@ assert.deepEqual(legacyReviewState, {
       legacy_marked: true,
       source_document: "",
       consulted_at: "",
-      note: ""
+      note: "",
+      legacy_reason: ""
     }
   }
 }, "las marcas antiguas se recuperan como pendientes de documentar, no como verificaciones completas");
