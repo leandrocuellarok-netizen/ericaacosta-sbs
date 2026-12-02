@@ -9165,12 +9165,15 @@ const reviewTasks = Object.freeze([
   Object.freeze({ id: "cadastral", label: "Individualización catastral y plano de mensura" }),
   Object.freeze({ id: "planning", label: "Normativa vigente, usos e indicadores urbanísticos" }),
   Object.freeze({ id: "legal", label: "Titularidad, antecedentes y restricciones" }),
-  Object.freeze({ id: "feasibility", label: "Servicios, accesos y condiciones ambientales e hidráulicas" }),
+  Object.freeze({ id: "infrastructure", label: "Servicios, infraestructura y accesos" }),
+  Object.freeze({ id: "environmental", label: "Condiciones ambientales e hidráulicas" }),
   Object.freeze({ id: "market", label: "Mercado, demanda, comparables y condiciones económicas" }),
   Object.freeze({ id: "traceability", label: "Trazabilidad documental y fecha de consulta" })
 ]);
-const REVIEW_STORAGE_KEY = "moreno-map-review-v2";
+const REVIEW_STORAGE_KEY = "moreno-map-review-v3";
+const PREVIOUS_REVIEW_STORAGE_KEY = "moreno-map-review-v2";
 const LEGACY_REVIEW_STORAGE_KEY = "moreno-map-review-v1";
+const LEGACY_FEASIBILITY_MIGRATION_NOTE = "El control anterior agrupaba servicios, accesos y condiciones ambientales e hidráulicas. Se conserva como antecedente y requiere revisión específica.";
 
 function isValidReviewDate(value) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ""));
@@ -9186,16 +9189,17 @@ function isValidReviewDate(value) {
 
 function normalizeReviewRecord(saved) {
   if (saved === true) {
-    return { completed: false, legacy_marked: true, source_document: "", consulted_at: "", note: "" };
+    return { completed: false, legacy_marked: true, source_document: "", consulted_at: "", note: "", legacy_reason: "" };
   }
   if (!saved || typeof saved !== "object" || Array.isArray(saved)) return null;
   const source = String(saved.source_document == null ? "" : saved.source_document).trim().slice(0, 240);
   const consultedAt = isValidReviewDate(saved.consulted_at) ? String(saved.consulted_at) : "";
   const note = String(saved.note == null ? "" : saved.note).trim().slice(0, 500);
+  const legacyReason = String(saved.legacy_reason == null ? "" : saved.legacy_reason).trim().slice(0, 300);
   const completed = saved.completed === true && source.length >= 4 && Boolean(consultedAt);
   const legacyMarked = !completed && (saved.legacy_marked === true || saved.completed === true);
-  if (!completed && !legacyMarked && !source && !consultedAt && !note) return null;
-  return { completed, legacy_marked: legacyMarked, source_document: source, consulted_at: consultedAt, note };
+  if (!completed && !legacyMarked && !source && !consultedAt && !note && !legacyReason) return null;
+  return { completed, legacy_marked: legacyMarked, source_document: source, consulted_at: consultedAt, note, legacy_reason: legacyReason };
 }
 
 function normalizeReviewState(raw, items) {
@@ -9208,8 +9212,17 @@ function normalizeReviewState(raw, items) {
     if (!saved || typeof saved !== "object" || Array.isArray(saved)) return;
     const tasks = {};
     reviewTasks.forEach(task => {
-      const record = normalizeReviewRecord(saved[task.id]);
-      if (record) tasks[task.id] = record;
+      let rawRecord = saved[task.id];
+      const migratedFeasibility = task.id === "infrastructure" && rawRecord == null && saved.feasibility != null;
+      if (migratedFeasibility) rawRecord = saved.feasibility;
+      const record = normalizeReviewRecord(rawRecord);
+      if (!record) return;
+      if (migratedFeasibility) {
+        record.completed = false;
+        record.legacy_marked = true;
+        record.legacy_reason = LEGACY_FEASIBILITY_MIGRATION_NOTE;
+      }
+      tasks[task.id] = record;
     });
     if (Object.keys(tasks).length) normalized[referenceId] = tasks;
   });
@@ -9218,18 +9231,15 @@ function normalizeReviewState(raw, items) {
 
 function readReviewState(storage, items) {
   if (!storage || typeof storage.getItem !== "function") return {};
-  try {
-    const current = storage.getItem(REVIEW_STORAGE_KEY);
-    if (current) return normalizeReviewState(JSON.parse(current), items);
-  } catch (error) {
-    // Si la versión actual está dañada, se intenta recuperar la marca anterior.
+  for (const key of [REVIEW_STORAGE_KEY, PREVIOUS_REVIEW_STORAGE_KEY, LEGACY_REVIEW_STORAGE_KEY]) {
+    try {
+      const saved = storage.getItem(key);
+      if (saved) return normalizeReviewState(JSON.parse(saved), items);
+    } catch (error) {
+      // Una versión dañada no impide intentar recuperar la anterior.
+    }
   }
-  try {
-    const legacy = storage.getItem(LEGACY_REVIEW_STORAGE_KEY);
-    return legacy ? normalizeReviewState(JSON.parse(legacy), items) : {};
-  } catch (error) {
-    return {};
-  }
+  return {};
 }
 
 function writeReviewState(storage, state, items) {
@@ -9237,7 +9247,9 @@ function writeReviewState(storage, state, items) {
   try {
     storage.setItem(REVIEW_STORAGE_KEY, JSON.stringify(normalizeReviewState(state, items)));
     if (typeof storage.removeItem === "function") {
-      try { storage.removeItem(LEGACY_REVIEW_STORAGE_KEY); } catch (error) {}
+      [PREVIOUS_REVIEW_STORAGE_KEY, LEGACY_REVIEW_STORAGE_KEY].forEach(key => {
+        try { storage.removeItem(key); } catch (error) {}
+      });
     }
     return true;
   } catch (error) {
@@ -9250,6 +9262,7 @@ function clearReviewState(storage) {
   if (typeof storage.removeItem !== "function") return false;
   try {
     storage.removeItem(REVIEW_STORAGE_KEY);
+    storage.removeItem(PREVIOUS_REVIEW_STORAGE_KEY);
     storage.removeItem(LEGACY_REVIEW_STORAGE_KEY);
     return true;
   } catch (error) {
@@ -9273,13 +9286,15 @@ function updateReviewState(state, referenceId, taskId, completed, items, details
   const note = String(supplied.note == null ? previous.note || "" : supplied.note).trim().slice(0, 500);
   const isComplete = completed === true && source.length >= 4 && Boolean(consultedAt);
   const legacyMarked = !isComplete && previous.legacy_marked === true;
-  if (isComplete || legacyMarked || source || consultedAt || note) {
+  const legacyReason = isComplete ? "" : String(previous.legacy_reason || "").trim().slice(0, 300);
+  if (isComplete || legacyMarked || source || consultedAt || note || legacyReason) {
     next[referenceId][taskId] = {
       completed: isComplete,
       legacy_marked: legacyMarked,
       source_document: source,
       consulted_at: consultedAt,
-      note
+      note,
+      legacy_reason: legacyReason
     };
   } else {
     delete next[referenceId][taskId];
@@ -9305,7 +9320,7 @@ function buildReviewExport(state, items, generatedAt) {
   const normalized = normalizeReviewState(state, opportunities);
   const visibleIds = new Set((items || opportunities).map(item => item.id));
   return {
-    schema_version: 2,
+    schema_version: 3,
     generated_at: generatedAt || new Date().toISOString(),
     scope: "Registro local de revisiones con fuente o documento y fecha de consulta. No verifica autenticidad, vigencia, titularidad ni cumplimiento normativo; no es una certificación.",
     references: opportunities.filter(item => visibleIds.has(item.id)).map(item => {
@@ -9329,7 +9344,8 @@ function buildReviewExport(state, items, generatedAt) {
             source_document: record.source_document || "",
             consulted_at: record.consulted_at || "",
             note: record.note || "",
-            legacy_marked: record.legacy_marked === true
+            legacy_marked: record.legacy_marked === true,
+            legacy_reason: record.legacy_reason || ""
           };
         })
       };
@@ -9342,8 +9358,8 @@ function parseReviewImport(payload, items) {
   let parsed;
   try { parsed = typeof payload === "string" ? JSON.parse(payload) : payload; }
   catch (error) { return { ok: false, error: "El archivo no contiene JSON válido." }; }
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || parsed.schema_version !== 2 || !Array.isArray(parsed.references)) {
-    return { ok: false, error: "Formato no compatible: se requiere una bitácora MORENO JSON versión 2." };
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || ![2, 3].includes(parsed.schema_version) || !Array.isArray(parsed.references)) {
+    return { ok: false, error: "Formato no compatible: se requiere una bitácora MORENO JSON versión 2 o 3." };
   }
   const allowedIds = new Set((items || opportunities).map(item => item.id));
   const knownTasks = new Set(reviewTasks.map(task => task.id));
@@ -9358,20 +9374,27 @@ function parseReviewImport(payload, items) {
     }
     seen.add(reference.id);
     reference.tasks.forEach(task => {
-      if (!task || typeof task !== "object" || Array.isArray(task) || !knownTasks.has(task.id)) {
+      if (!task || typeof task !== "object" || Array.isArray(task)) {
+        skippedTasks += 1;
+        return;
+      }
+      const migratedFeasibility = parsed.schema_version === 2 && task.id === "feasibility";
+      const taskId = migratedFeasibility ? "infrastructure" : task.id;
+      if (!knownTasks.has(taskId)) {
         skippedTasks += 1;
         return;
       }
       const record = normalizeReviewRecord({
-        completed: task.review_recorded === true,
-        legacy_marked: task.legacy_marked === true,
+        completed: migratedFeasibility ? false : task.review_recorded === true,
+        legacy_marked: migratedFeasibility || task.legacy_marked === true,
         source_document: task.source_document,
         consulted_at: task.consulted_at,
-        note: task.note
+        note: task.note,
+        legacy_reason: migratedFeasibility ? LEGACY_FEASIBILITY_MIGRATION_NOTE : task.legacy_reason
       });
       if (!record) return;
       if (!incoming[reference.id]) incoming[reference.id] = {};
-      incoming[reference.id][task.id] = record;
+      incoming[reference.id][taskId] = record;
     });
   });
   return { ok: true, state: normalizeReviewState(incoming, items || opportunities), ignoredReferences, skippedTasks };
@@ -9394,7 +9417,7 @@ function mergeReviewStates(localState, importedState, items) {
         addedRecords += 1;
         return;
       }
-      const fields = ["source_document", "consulted_at", "note"];
+      const fields = ["source_document", "consulted_at", "note", "legacy_reason"];
       const differingFields = fields.filter(field =>
         String(existing[field] || "") && String(incoming[field] || "") && String(existing[field]) !== String(incoming[field])
       );
@@ -9405,9 +9428,10 @@ function mergeReviewStates(localState, importedState, items) {
       const source = existing.source_document || incoming.source_document || "";
       const consultedAt = existing.consulted_at || incoming.consulted_at || "";
       const note = existing.note || incoming.note || "";
+      const legacyReason = existing.legacy_reason || incoming.legacy_reason || "";
       const completed = (existing.completed === true || incoming.completed === true) && source.length >= 4 && isValidReviewDate(consultedAt);
       const legacyMarked = !completed && (existing.legacy_marked === true || incoming.legacy_marked === true);
-      merged[referenceId][taskId] = { completed, legacy_marked: legacyMarked, source_document: source, consulted_at: consultedAt, note };
+      merged[referenceId][taskId] = { completed, legacy_marked: legacyMarked, source_document: source, consulted_at: consultedAt, note, legacy_reason: legacyReason };
       combinedRecords += 1;
     });
   });
@@ -11958,7 +11982,7 @@ function initMapPage(doc) {
       help.textContent = "La revisión cuenta como documentada cuando tiene una fuente de al menos 4 caracteres y una fecha válida.";
       const legacyNotice = doc.createElement("small");
       legacyNotice.className = "map-review-legacy";
-      legacyNotice.textContent = "Marca anterior recuperada: completá fuente y fecha para volver a registrarla.";
+      legacyNotice.textContent = saved.legacy_reason || "Marca anterior recuperada: completá fuente y fecha para volver a registrarla.";
       legacyNotice.hidden = saved.legacy_marked !== true;
 
       function persistTaskRecord() {
@@ -11972,6 +11996,9 @@ function initMapPage(doc) {
         checkbox.disabled = !eligible && !checkbox.checked;
         reviewState = updateReviewState(reviewState, item.id, task.id, checkbox.checked, opportunities, details);
         const current = reviewState[item.id] && reviewState[item.id][task.id];
+        legacyNotice.textContent = current && current.legacy_reason
+          ? current.legacy_reason
+          : "Marca anterior recuperada: completá fuente y fecha para volver a registrarla.";
         legacyNotice.hidden = !(current && current.legacy_marked === true);
         updateReviewProgress(progress, item);
         const savedLocally = writeReviewState(reviewStorage, reviewState, opportunities);
@@ -12803,7 +12830,7 @@ if (typeof module !== "undefined" && module.exports) {
     GEOREF_CACHE_KEY, GEOREF_CACHE_TTL_MS,
     getSharedReferenceId, normalizeMapViewState, parseMapViewState, buildMapViewUrl,
     buildReferenceUrl, buildOpportunityContactUrl, referenceContactLabel,
-    shouldFitMunicipalBounds, prefersReducedMotion, reviewTasks, REVIEW_STORAGE_KEY, LEGACY_REVIEW_STORAGE_KEY,
+    shouldFitMunicipalBounds, prefersReducedMotion, reviewTasks, REVIEW_STORAGE_KEY, PREVIOUS_REVIEW_STORAGE_KEY, LEGACY_REVIEW_STORAGE_KEY,
     isValidReviewDate, normalizeReviewState, readReviewState, writeReviewState, clearReviewState, updateReviewState,
     getReviewSummary, getNextReviewTask, buildReviewExport, parseReviewImport, mergeReviewStates,
     buildTerritorialBrief, buildTerritorialBriefHtml,
