@@ -553,7 +553,7 @@
 /* Índice dinámico del atlas: el recuento sigue los filtros y nunca representa disponibilidad. */
 .map-atlas-index {
   display: grid;
-  grid-template-columns: minmax(220px, 1.45fr) repeat(5, minmax(95px, .55fr));
+  grid-template-columns: minmax(220px, 1.45fr) repeat(6, minmax(88px, .5fr));
   margin: 14px 0 16px;
   border-top: 1px solid #a9a79b;
   border-bottom: 1px solid #a9a79b;
@@ -598,6 +598,11 @@
   font: 600 8px/1.45 var(--sans);
   letter-spacing: .09em;
   text-transform: uppercase;
+}
+.map-atlas-review-note {
+  margin: -6px 0 14px;
+  color: #77796f;
+  font: 10px/1.55 var(--sans);
 }
 .map-legend {
   border-top: 0;

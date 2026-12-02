@@ -7,7 +7,7 @@ const modulePath = path.join(__dirname, "../assets/js/mapa-ia.js");
 const source = fs.readFileSync(modulePath, "utf8");
 const stylePath = path.join(__dirname, "../assets/css/mapa-ia.css");
 const styles = fs.readFileSync(stylePath, "utf8");
-const { localities, opportunities, publishedProperties, all, countInventory, summarizeVisibleReferences, countUnlocatedReferences, referenceDisplayName, filterReferences, searchMatchFieldLabels, invalidateReferenceSearchIndex, safePublishedSourceUrl, evidenceMetadata, evidenceMarkerKind, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches, resolvePublishedGeoreferences, resolvePublishedGeoreferencesCached, GEOREF_CACHE_KEY, GEOREF_CACHE_TTL_MS, GEOREF_MAX_CONCURRENCY, buildTerritorialBrief, buildTerritorialBriefHtml, MAX_TERRITORIAL_DOSSIER_REFERENCES, buildTerritorialDossier, buildTerritorialDossierDiagram, buildTerritorialDossierHtml, getSharedReferenceId, referenceContactLabel, normalizeMapViewState, parseMapViewState, buildMapViewUrl, mapScopeFromFilters, mapFiltersFromScope, buildReferenceUrl, buildOpportunityContactUrl, availabilityFilterKey, formatSourceReviewDate, publishedRevalidationState, PUBLISHED_REVALIDATION_MAX_AGE_DAYS, publishedDiligenceSummary, publishedOfferText, publishedPublicationDate, collectPotentialDuplicatePairs, paginatePublishedCards, PUBLISHED_CARD_PAGE_SIZE, shouldFitMunicipalBounds, prefersReducedMotion, reviewTasks, REVIEW_STORAGE_KEY, PREVIOUS_REVIEW_STORAGE_KEY, normalizeReviewState, readReviewState, writeReviewState, clearReviewState, updateReviewState, getReviewSummary, getNextReviewTask, buildReviewExport, parseReviewImport, mergeReviewStates, isValidReviewDate, LEGACY_REVIEW_STORAGE_KEY } = require(modulePath);
+const { localities, opportunities, publishedProperties, all, countInventory, summarizeVisibleReferences, countUnlocatedReferences, referenceDisplayName, filterReferences, searchMatchFieldLabels, invalidateReferenceSearchIndex, safePublishedSourceUrl, evidenceMetadata, evidenceMarkerKind, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches, resolvePublishedGeoreferences, resolvePublishedGeoreferencesCached, GEOREF_CACHE_KEY, GEOREF_CACHE_TTL_MS, GEOREF_MAX_CONCURRENCY, buildTerritorialBrief, buildTerritorialBriefHtml, MAX_TERRITORIAL_DOSSIER_REFERENCES, buildTerritorialDossier, buildTerritorialDossierDiagram, buildTerritorialDossierHtml, getSharedReferenceId, referenceContactLabel, normalizeMapViewState, parseMapViewState, buildMapViewUrl, mapScopeFromFilters, mapFiltersFromScope, buildReferenceUrl, buildOpportunityContactUrl, availabilityFilterKey, formatSourceReviewDate, publishedRevalidationState, countPublishedRevalidations, PUBLISHED_REVALIDATION_MAX_AGE_DAYS, publishedDiligenceSummary, publishedOfferText, publishedPublicationDate, collectPotentialDuplicatePairs, paginatePublishedCards, PUBLISHED_CARD_PAGE_SIZE, shouldFitMunicipalBounds, prefersReducedMotion, reviewTasks, REVIEW_STORAGE_KEY, PREVIOUS_REVIEW_STORAGE_KEY, normalizeReviewState, readReviewState, writeReviewState, clearReviewState, updateReviewState, getReviewSummary, getNextReviewTask, buildReviewExport, parseReviewImport, mergeReviewStates, isValidReviewDate, LEGACY_REVIEW_STORAGE_KEY } = require(modulePath);
 assert.ok(source.indexOf("mapElement.replaceChildren();") < source.indexOf("new maplibregl.Map("), "el contenedor se vacía antes de crear el mapa");
 assert.ok(source.includes("maplibregl.Marker"), "los puntos usan marcadores MapLibre");
 assert.ok(source.includes("https://tile.openstreetmap.org/{z}/{x}/{y}.png"), "la capa base usa teselas OSM");
@@ -318,6 +318,14 @@ assert.equal(undatedReviewState.needsRevalidation, true);
 const futureReviewState = publishedRevalidationState({ ...inaccessibleReviewRecord, lastCheckedAt: "2026-12-02", verificationStatus: "Fuente primaria accesible." }, "2026-12-01");
 assert.equal(futureReviewState.key, "future");
 assert.equal(futureReviewState.needsRevalidation, true);
+assert.equal(countPublishedRevalidations([], "2026-12-02"), 0, "una vista sin publicaciones no informa fuentes pendientes");
+assert.equal(countPublishedRevalidations([
+  { lastCheckedAt: "2026-11-27", verificationStatus: "Fuente primaria accesible." },
+  { lastCheckedAt: "2026-11-01", verificationStatus: "Fuente primaria accesible." },
+  { lastCheckedAt: "", verificationStatus: "Fuente primaria accesible." },
+  { lastCheckedAt: "2026-11-27", verificationStatus: "Fuente primaria inaccesible (HTTP 410) en la revisión registrada." },
+  { lastCheckedAt: "2026-12-03", verificationStatus: "Fuente primaria accesible." }
+], "2026-12-02"), 4, "el contador agrupa fuentes vencidas, inaccesibles, sin fecha o con fecha futura, sin confundir disponibilidad");
 const completeDiligenceItems = filterReferences(all, { diligence: "complete" });
 const pendingDiligenceItems = filterReferences(all, { diligence: "pending" });
 assert.ok(completeDiligenceItems.every(item => item.type === "published" && publishedDiligenceSummary(item).complete));
@@ -332,6 +340,8 @@ assert.equal(readStaticAtlasCount("atlas-localities-count"), String(initialInven
 assert.equal(readStaticAtlasCount("atlas-documented-count"), String(initialInventoryCounts.documented).padStart(2, "0"));
 assert.equal(readStaticAtlasCount("atlas-hypotheses-count"), String(initialInventoryCounts.hypotheses).padStart(2, "0"));
 assert.equal(readStaticAtlasCount("atlas-published-count"), String(initialInventoryCounts.published), "el HTML inicial coincide con los avisos y proyectos publicados");
+assert.equal(readStaticAtlasCount("atlas-revalidation-count"), "—", "el contador de revalidación no inventa un valor antes de calcularse con el inventario y la fecha local");
+assert.ok(mapPage.includes("Fuentes a revalidar en esta vista") && mapPage.includes("prioridad documental; no indica disponibilidad comercial"), "el nuevo KPI explica su alcance y no sugiere disponibilidad");
 assert.equal(readStaticAtlasCount("atlas-total-count"), initialInventoryCounts.total + " / " + initialInventoryCounts.total, "el HTML inicial coincide con el total del inventario");
 const thirdPartySummaryLabel = initialInventoryCounts.thirdParty === 1 ? "declaración de tercero" : "declaraciones de terceros";
 const unverifiedSummaryLabel = initialInventoryCounts.unverified === 1 ? "afirmación sin corroborar" : "afirmaciones sin corroborar";
