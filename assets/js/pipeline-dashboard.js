@@ -214,7 +214,8 @@
         if (!finance[currency]) {
           finance[currency] = {
             honorarios_propuestos: 0, honorarios_acordados: 0, honorarios_facturados: 0, honorarios_cobrados: 0,
-            counts: { honorarios_propuestos: 0, honorarios_acordados: 0, honorarios_facturados: 0, honorarios_cobrados: 0 }
+            counts: { honorarios_propuestos: 0, honorarios_acordados: 0, honorarios_facturados: 0, honorarios_cobrados: 0 },
+            reconciliation: { difference: 0, comparable: 0, incomplete: 0, inconsistent: 0 }
           };
         }
         AMOUNT_FIELDS.forEach(fieldName => {
@@ -223,6 +224,17 @@
             finance[currency].counts[fieldName] += 1;
           }
         });
+        const invoiced = record.amounts.honorarios_facturados;
+        const collected = record.amounts.honorarios_cobrados;
+        const reconciliation = finance[currency].reconciliation;
+        if (invoiced === null || collected === null) {
+          reconciliation.incomplete += 1;
+        } else if (collected > invoiced) {
+          reconciliation.inconsistent += 1;
+        } else {
+          reconciliation.difference += invoiced - collected;
+          reconciliation.comparable += 1;
+        }
       }
     });
     const sortByDate = (a, b) => a.fields.fecha_proximo_seguimiento.localeCompare(b.fields.fecha_proximo_seguimiento);
@@ -278,6 +290,14 @@
           : "";
         rows.push([summary.today, "honorarios", fieldName, currency, amount]);
       });
+      const reconciliation = values.reconciliation || { difference: 0, comparable: 0, incomplete: 0, inconsistent: 0 };
+      rows.push([
+        summary.today, "conciliacion_honorarios", "diferencia_facturado_cobrado_conciliable", currency,
+        reconciliation.comparable ? reconciliation.difference.toFixed(2).replace(".", ",") : ""
+      ]);
+      rows.push([summary.today, "conciliacion_honorarios", "registros_conciliables", currency, String(reconciliation.comparable)]);
+      rows.push([summary.today, "conciliacion_honorarios", "registros_sin_base_completa", currency, String(reconciliation.incomplete)]);
+      rows.push([summary.today, "conciliacion_honorarios", "registros_inconsistentes_excluidos", currency, String(reconciliation.inconsistent)]);
     });
     return "\uFEFF" + rows.map(function (row) { return row.map(spreadsheetSafeCell).join(";"); }).join("\r\n") + "\r\n";
   }
