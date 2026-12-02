@@ -232,7 +232,7 @@ La secuencia de control exige nomenclatura catastral y plano de mensura, certifi
 
 - El VILANOVA AI MAP permite importar exportaciones JSON de bitácora con `schema_version: 2` o `3`; los archivos v2 se migran de forma conservadora, preservando el antiguo control combinado de factibilidad como antecedente pendiente. Se rechazan archivos mal formados, versiones no compatibles y archivos mayores a 1 MB.
 - La importación se procesa íntegramente en el navegador. No sube el archivo ni transmite los registros a un servidor.
-- Solo se admiten identificadores de las catorce referencias territoriales y de las cinco tareas conocidas. Las referencias o tareas desconocidas se omiten y se informan.
+- Solo se admiten identificadores de las catorce referencias territoriales y de los siete controles de diligencia vigentes. Las referencias o tareas desconocidas se omiten y se informan.
 - Los registros importados completan datos locales faltantes cuando no hay contradicciones.
 - Si fuente, fecha u observación contienen valores no vacíos diferentes en ambos dispositivos, el sistema detecta el conflicto y conserva íntegramente el registro local. No sobrescribe ni combina silenciosamente datos contradictorios.
 - El resumen de importación informa registros nuevos, combinados, conflictos y elementos ignorados. Para resolver un conflicto, revisar ambos archivos exportados y actualizar manualmente la ficha correspondiente.
