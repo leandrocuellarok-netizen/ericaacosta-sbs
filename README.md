@@ -68,6 +68,7 @@ Sitio personal de Erica M. Acosta en evolución, con cinco destinos públicos pr
 - Al importar un expediente, se abren automáticamente las secciones opcionales que contienen datos recuperados (inmueble, documentación, contexto o cálculo) y se cierra el panel de importación. Así se evita que la información cargada quede oculta para quien continúa el formulario.
 - El encabezado de `/originacion/` ofrece un acceso directo al formulario, con desplazamiento compensado por la navegación fija y foco trasladado al formulario; la calculadora FOS/FOT queda como recorrido secundario.
 - La Mesa Operativa permite filtrar el pipeline por seguimientos vencidos, próximos siete días, oportunidades activas sin fecha y oportunidades activas sin próxima acción; los conteos se calculan sobre el CSV importado en la sesión y excluyen etapas cerradas de los filtros de seguimiento.
+- Antes de importar, el CSV bloquea patrones reconocibles de correo electrónico, teléfonos argentinos, DNI y CUIT/CUIL en campos de texto; el error informa fila y columna sin reproducir el valor. La detección es heurística y no exhaustiva. Se excluye la identificación catastral de los patrones numéricos para no bloquear nomenclaturas legítimas, por lo que ese campo requiere revisión manual y no debe contener datos personales.
 
 ### Identidad visual y contenido
 
