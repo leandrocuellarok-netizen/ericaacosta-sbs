@@ -735,6 +735,15 @@ def main() -> None:
                     errors.append(f"mesa-operativa/index.html: falta aclaración o sección {required_markup}")
             if 'class="originacion-workbench"' not in internal_source or "Esta mesa no tiene autenticación" not in internal_source:
                 errors.append("Mesa Operativa: falta declarar el alcance local y la ausencia de autenticación")
+            for required_privacy_copy in ("patrones reconocibles de correo electrónico", "detección es preventiva y no exhaustiva", "no se escanea con patrones numéricos"):
+                if required_privacy_copy not in internal_source:
+                    errors.append(f"Mesa Operativa: falta la advertencia de importación segura {required_privacy_copy}")
+            pipeline_script = ROOT / "assets/js/pipeline-dashboard.js"
+            if pipeline_script.is_file():
+                pipeline_source = pipeline_script.read_text(encoding="utf-8")
+                for required_logic in ("function findSensitivePersonalData(fields)", "EMAIL_PATTERN", "CUIT_CUIL_PATTERN", "DNI_PATTERN", "ARGENTINA_PHONE_PATTERN"):
+                    if required_logic not in pipeline_source:
+                        errors.append(f"Mesa Operativa: falta el control preventivo de datos personales {required_logic}")
             if len(re.findall(r'data-check-id="(?:cadastral|legal|zoning|environment|services|market)"', internal_source)) != 6:
                 errors.append("Mesa Operativa: el control de diligencia debe cubrir seis áreas")
             if len(re.findall(r'data-evidence-label="(?:title|classification|url|consultedAt|note)"', internal_source)) != 5:
