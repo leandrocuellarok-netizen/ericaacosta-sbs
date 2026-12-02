@@ -738,8 +738,9 @@ await page.locator("#reset-map").click();
       if (await page.locator(".maplibregl-canvas").count()) {
         const ecoparqueMarker = page.locator('.map-pin-third-party[data-map-reference="ecoparque"]');
         await ecoparqueMarker.waitFor({ state: "attached", timeout: 5000 }).catch(() => {});
-        const renderedMarkers = await page.locator(".maplibregl-marker").evaluateAll(elements => elements.map(element => ({ className: element.firstElementChild?.className || "", reference: element.firstElementChild?.getAttribute("data-map-reference") || "" })));
-        check(await ecoparqueMarker.count() === 1, "mapa-ia: el marcador del Ecoparque distingue una declaración pública de tercero; marcadores renderizados: " + JSON.stringify(renderedMarkers));
+        const renderedMarkers = await page.locator(".maplibregl-marker").evaluateAll(elements => elements.map(element => ({ className: element.className || "", reference: element.getAttribute("data-map-reference") || "", childClass: element.firstElementChild?.className || "", childReference: element.firstElementChild?.getAttribute("data-map-reference") || "" })));
+        const mapDiagnostics = await page.locator("#map").evaluate(element => ({ traceableReferences: element.dataset.traceableReferenceCount || null, markersAdded: element.dataset.mapMarkerCount || null, children: Array.from(element.children).map(child => ({ tag: child.tagName, className: child.className || "" })) }));
+        check(await ecoparqueMarker.count() === 1, "mapa-ia: el marcador del Ecoparque distingue una declaración pública de tercero; diagnóstico: " + JSON.stringify({ renderedMarkers, mapDiagnostics }));
       }
       const thesisCard = page.locator('[data-map-item="rp25"]');
       if (!(await thesisCard.evaluate(element => element.open))) await thesisCard.locator("summary").click();
