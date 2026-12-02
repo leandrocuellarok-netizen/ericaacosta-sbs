@@ -514,6 +514,7 @@
       ["Email de contacto", "email_contacto"],
       ["Teléfono de contacto", "telefono_contacto"],
       ["Tipo de oportunidad", "tipo"],
+      ["Vínculo declarado con el inmueble", "vinculo_inmueble"],
       ["Ubicación o referencia", "ubicacion"],
       ["Partida o nomenclatura catastral", "nomenclatura"],
       ["Superficie aproximada", "superficie"],
@@ -530,6 +531,9 @@
       const value = formatFieldValue(fields[key]);
       if (value) lines.push(label + ": " + value);
     });
+    if (formatFieldValue(fields.vinculo_inmueble)) {
+      lines.push("El vínculo indicado es una declaración inicial; no acredita titularidad ni autorización para negociar.");
+    }
     const note = buildLeadNote(calculationInput);
     if (!note.empty) lines.push("", ...note.lines);
     lines.push("", "Las selecciones de documentación y consultas son declaraciones de quien completa; no constituyen verificación independiente.", "Los campos internos de originación, negociación y honorarios no forman parte de este mensaje.", "", "Preparado desde el formulario de originación de MORENO.");
@@ -568,6 +572,7 @@
         makeSection("Inmueble o proyecto", [
           ["Localidad o zona declarada", fields.zona],
           ["Tipo de oportunidad declarado", fields.tipo],
+          ["Vínculo declarado con el inmueble", fields.vinculo_inmueble],
           ["Ubicación o referencia aportada", fields.ubicacion],
           ["Partida o nomenclatura aportada", fields.nomenclatura],
           ["Superficie aproximada declarada", fields.superficie]
@@ -706,14 +711,14 @@
 
 const dossierFieldLimits = Object.freeze({
     nombre: 90, perfil: 60, interes: 90, horizonte_decision: 60, zona: 120,
-    email_contacto: 254, telefono_contacto: 40, tipo: 60,
+    email_contacto: 254, telefono_contacto: 40, tipo: 60, vinculo_inmueble: 80,
     ubicacion: 180, nomenclatura: 120, superficie: 60,
     referencia_mapa: 180, detalle: 1200
   });
   const dossierFieldLabels = Object.freeze({
     nombre: "nombre", perfil: "perfil", interes: "interés", horizonte_decision: "horizonte de decisión", zona: "zona",
     email_contacto: "email de contacto", telefono_contacto: "teléfono de contacto",
-    tipo: "tipo de oportunidad", ubicacion: "ubicación",
+    tipo: "tipo de oportunidad", vinculo_inmueble: "vínculo con el inmueble", ubicacion: "ubicación",
     nomenclatura: "nomenclatura catastral", superficie: "superficie",
     referencia_mapa: "referencia territorial", detalle: "contexto"
   });
@@ -721,7 +726,8 @@ const dossierFieldLimits = Object.freeze({
     perfil: ["Propietario/a", "Inversor/a", "Desarrollador/a", "Profesional o empresa", "Otro"],
     interes: ["Presentar un terreno o inmueble", "Analizar un proyecto en marcha", "Evaluar una oportunidad de desarrollo", "Explorar una inversión", "Buscar un socio o alianza", "Ofrecer servicios profesionales", "Todavía estoy explorando"],
     tipo: ["No definido", "Terreno", "Inmueble existente", "Proyecto en desarrollo", "Inversión o alianza", "Servicios profesionales"],
-    horizonte_decision: ["Hasta 30 días", "Entre 1 y 3 meses", "Entre 3 y 6 meses", "Más de 6 meses", "Todavía no tengo un plazo"]
+    horizonte_decision: ["Hasta 30 días", "Entre 1 y 3 meses", "Entre 3 y 6 meses", "Más de 6 meses", "Todavía no tengo un plazo"],
+    vinculo_inmueble: ["Soy titular", "Represento al titular con autorización", "Familiar o persona cercana al titular", "Intermediario/a o profesional", "Prefiero aclararlo en la conversación", "No aplica a mi consulta"]
   });
   const dossierChecklistOptions = Object.freeze({
     documentacion: ["Ubicación o dirección", "Partida o nomenclatura catastral", "Plano o mensura", "Certificado urbanístico o zonificación", "Antecedentes dominiales (sin adjuntar)", "Información sobre servicios"],
@@ -947,6 +953,7 @@ const dossierFieldLimits = Object.freeze({
       },
       "Inmueble o proyecto": {
         "Localidad o zona declarada": "zona", "Tipo de oportunidad declarado": "tipo",
+        "Vínculo declarado con el inmueble": "vinculo_inmueble",
         "Ubicación o referencia aportada": "ubicacion", "Partida o nomenclatura aportada": "nomenclatura",
         "Superficie aproximada declarada": "superficie"
       },

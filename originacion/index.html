@@ -162,6 +162,19 @@
           <option value="No definido">Todavía no lo definí</option><option value="Terreno">Terreno</option><option value="Inmueble existente">Inmueble existente</option><option value="Proyecto en desarrollo">Proyecto en desarrollo</option><option value="Inversión o alianza">Inversión o alianza</option><option value="Servicios profesionales">Servicios profesionales</option>
         </select>
       </div>
+      <div class="form-field">
+        <label for="contact-asset-relationship">Si presentás un inmueble, ¿qué vínculo tenés con él? (opcional)</label>
+        <select id="contact-asset-relationship" name="vinculo_inmueble">
+          <option value="">Prefiero no indicarlo</option>
+          <option value="Soy titular">Soy titular</option>
+          <option value="Represento al titular con autorización">Represento al titular con autorización</option>
+          <option value="Familiar o persona cercana al titular">Familiar o persona cercana al titular</option>
+          <option value="Intermediario/a o profesional">Intermediario/a o profesional</option>
+          <option value="Prefiero aclararlo en la conversación">Prefiero aclararlo en la conversación</option>
+          <option value="No aplica a mi consulta">No aplica a mi consulta</option>
+        </select>
+        <span class="field-hint">Es una declaración inicial: no acredita titularidad ni autorización para negociar. No adjuntes poderes, escrituras ni DNI.</span>
+      </div>
       <div class="form-field full">
         <label for="contact-address">Ubicación más precisa (opcional)</label>
         <input id="contact-address" name="ubicacion" autocomplete="street-address" maxlength="180" placeholder="Calles, altura aproximada o referencia cercana">
@@ -513,7 +526,7 @@ function applyDossierFormData(data){
   const calculationInput=data.calculationInput||{};
   const controlIds={
     nombre:"contact-name",perfil:"contact-profile",interes:"contact-interest",
-    horizonte_decision:"contact-timing",zona:"contact-zone",tipo:"contact-type",ubicacion:"contact-address",
+    horizonte_decision:"contact-timing",zona:"contact-zone",tipo:"contact-type",vinculo_inmueble:"contact-asset-relationship",ubicacion:"contact-address",
     nomenclatura:"contact-cadastral",superficie:"contact-area",
     referencia_mapa:"map-reference-value",detalle:"contact-message"
   };

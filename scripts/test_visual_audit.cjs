@@ -877,11 +877,17 @@ async function auditOriginacionFlow(browser) {
     await page.locator("#contact-interest").selectOption("Presentar un terreno o inmueble");
     await page.locator("#contact-zone").fill("La Reja");
     await page.locator("#contact-timing").selectOption("Entre 1 y 3 meses");
+    check(await page.locator("#property-data-disclosure").evaluate(element => element.open), "originación: al presentar un inmueble, los detalles opcionales se abren automáticamente");
+    check(await page.locator("#contact-asset-relationship").isVisible(), "originación: el vínculo declarado con el inmueble está disponible dentro de los detalles opcionales");
+    check(await page.locator("#contact-asset-relationship").getAttribute("required") === null, "originación: declarar el vínculo con el inmueble no es obligatorio");
+    await page.locator("#contact-asset-relationship").selectOption("Represento al titular con autorización");
     await page.locator("#opportunity-form button[type='submit']").click();
     check(await page.locator("#contact-preview").isVisible(), "originación: se genera una vista previa antes de abrir WhatsApp");
     const draft = await page.locator("#contact-message-preview").inputValue();
     check(draft.includes("RP25") && draft.includes("La Reja"), "originación: el borrador contiene la referencia y la zona declarada");
     check(draft.includes("Horizonte de decisión declarado: Entre 1 y 3 meses"), "originación: el borrador transfiere el horizonte elegido para ordenar el seguimiento");
+    check(draft.includes("Vínculo declarado con el inmueble: Represento al titular con autorización"), "originación: el borrador conserva el vínculo declarado");
+    check(draft.includes("no acredita titularidad ni autorización para negociar"), "originación: el borrador aclara que el vínculo no está verificado");
     const whatsapp = new URL(await page.locator("#open-whatsapp").getAttribute("href"));
     check(whatsapp.hostname === "wa.me" && whatsapp.pathname === "/5491141671674", "originación: el destino final es el WhatsApp público verificado");
     check(whatsapp.searchParams.get("text") === draft, "originación: el mensaje revisable coincide con el borrador de WhatsApp");
