@@ -796,7 +796,7 @@ assert.equal(ecoparqueEvidence.classKey, "third-party-statement", "el sitio del 
 assert.equal(ecoparqueEvidence.label, "Declaración pública de tercero");
 assert.equal(evidenceMetadata(opportunities.find(item => item.id === "rp25")).classKey, "institutional-evidence");
 assert.equal(evidenceMetadata(opportunities.find(item => item.stage === "hypothesis")).classKey, "analytical-hypothesis");
-assert.equal(evidenceMetadata(publishedProperties[0]).classKey, "third-party-listing");
+assert.equal(evidenceMetadata(all.find(item => item.type === "published")).classKey, "third-party-listing");
 const unverifiedFixture = {
   id: "test-unverified-claim",
   type: "opportunity",
