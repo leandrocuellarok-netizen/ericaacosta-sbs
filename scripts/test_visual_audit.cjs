@@ -6,7 +6,7 @@ const { spawn } = require("node:child_process");
 const { chromium } = require("playwright");
 
 const ROOT = path.resolve(__dirname, "..");
-const { all: mapInventory, filterReferences, publishedDiligenceSummary, publishedRevalidationState, countUnlocatedReferences, hasCoordinates, safePublishedSourceUrl } = require("../assets/js/mapa-ia.js");
+const { all: mapInventory, filterReferences, publishedDiligenceSummary, publishedRevalidationState, countUnlocatedReferences, hasCoordinates, safePublishedSourceUrl, evidenceMetadata } = require("../assets/js/mapa-ia.js");
 const firstPublishedRecord = mapInventory.find(record => record && record.type === "published");
 const expectedDiligenceTotal = firstPublishedRecord ? publishedDiligenceSummary(firstPublishedRecord).total : 0;
 const expectedDiligenceCounts = {
@@ -67,7 +67,7 @@ async function auditHomeCartography(page) {
       id: record.id,
       lat: Number(record.lat),
       lng: Number(record.lng),
-      kind: record.type === "locality" ? "locality" : record.stage
+      kind: record.type === "locality" ? "locality" : (evidenceMetadata(record).classKey === "third-party-statement" ? "third-party" : record.stage)
     }));
   const expectedCounts = expected.reduce((counts, record) => {
     counts[record.kind] = (counts[record.kind] || 0) + 1;
@@ -76,7 +76,8 @@ async function auditHomeCartography(page) {
   const expectedById = new Map(expected.map(record => [record.id, record]));
   check(markers.length === expected.length, "inicio: el plano solo muestra referencias con coordenadas, fuente, fecha y alcance de precisión verificables");
   check(expectedCounts.locality === 6 && markers.filter(marker => marker.kind === "locality").length === 6, "inicio: el plano conserva las seis localidades con fuente trazable");
-  check(expectedCounts.documented === 1 && markers.filter(marker => marker.kind === "documented").length === 1, "inicio: el plano muestra únicamente el contexto documentado con coordenada trazable");
+  check((expectedCounts.documented || 0) === 0 && markers.filter(marker => marker.kind === "documented").length === 0, "inicio: no clasifica la declaración del operador como evidencia institucional");
+  check(expectedCounts["third-party"] === 1 && markers.filter(marker => marker.kind === "third-party").length === 1, "inicio: el Ecoparque usa un marcador diferenciado para la declaración pública de su operador");
   check((expectedCounts.hypothesis || 0) === 0 && markers.filter(marker => marker.kind === "hypothesis").length === 0, "inicio: las hipótesis sin coordenada trazable permanecen sin marcador");
   check(new Set(markers.map(marker => marker.id)).size === markers.length, "inicio: los identificadores del plano no están duplicados");
 
@@ -356,6 +357,19 @@ async function auditRoute(browser, route) {
           return Boolean(status && (status.textContent.includes("coincidencia") || status.textContent.includes("referencias cargadas")));
         }, null, { timeout: 5000 });
       };
+
+      await page.locator("#scope-filter").selectOption("third-party");
+      await page.waitForFunction(() => document.getElementById("search-results-status")?.textContent.startsWith("1 coincidencia:"), null, { timeout: 5000 });
+      const operatorDeclarationCard = page.locator('#opportunity-list [data-map-item="ecoparque"]');
+      await operatorDeclarationCard.waitFor({ state: "attached", timeout: 5000 });
+      check((await operatorDeclarationCard.innerText()).includes("Declaración pública de tercero"), "mapa-ia: Ecoparque se identifica como declaración del operador, no como evidencia institucional");
+      await page.locator("#scope-filter").selectOption("documented");
+      await page.waitForFunction(() => document.getElementById("search-results-status")?.textContent.startsWith("12 coincidencias:"), null, { timeout: 5000 });
+      check(await page.locator('#opportunity-list [data-map-item="ecoparque"]').count() === 0, "mapa-ia: la evidencia institucional excluye la declaración del operador");
+      await page.locator("#scope-filter").selectOption("unverified");
+      await page.waitForFunction(() => document.getElementById("search-results-status")?.textContent.startsWith("0 coincidencias"), null, { timeout: 5000 });
+      check(await page.locator("#map-empty-state").isVisible(), "mapa-ia: el filtro sin corroborar informa que actualmente no hay fichas de esa clase");
+      await page.locator("#reset-map").click();
 
       await page.locator("#open-advanced-filters").click();
       await page.locator("#availability-filter").selectOption("no-confirmada");
@@ -721,6 +735,14 @@ await page.locator("#reset-map").click();
         check(await page.locator(".map-static-fallback").isVisible(), "mapa-ia: el esquema alternativo queda disponible sin cartografía interactiva");
       }
 
+      if (await page.locator(".maplibregl-canvas").count()) {
+        await page.locator("#reset-map").click();
+        await page.waitForFunction(() => document.getElementById("search-results-status")?.textContent.startsWith("376 referencias cargadas:"), null, { timeout: 5000 });
+        const ecoparqueMarker = page.locator('.map-pin-third-party[data-map-reference="ecoparque"]');
+        await ecoparqueMarker.waitFor({ state: "attached", timeout: 5000 }).catch(() => {});
+        const renderedMarkers = await page.locator(".map-pin").evaluateAll(elements => elements.map(element => ({ className: element.className, reference: element.getAttribute("data-map-reference") || "" })));
+        check(await ecoparqueMarker.count() === 1, "mapa-ia: tras restablecer filtros, el marcador del Ecoparque distingue una declaración pública de tercero; marcadores: " + JSON.stringify(renderedMarkers));
+      }
       const thesisCard = page.locator('[data-map-item="rp25"]');
       if (!(await thesisCard.evaluate(element => element.open))) await thesisCard.locator("summary").click();
       const thesisContact = thesisCard.locator(".map-item-actions .map-contact-link");

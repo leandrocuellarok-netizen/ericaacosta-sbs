@@ -30,7 +30,7 @@ Esta referencia es un punto de partida. No reemplaza la verificación oficial de
 - [Código Python de evaluación y scoring](strategy/pillar-1/pillar1_origination.py)
 - [Investigación territorial inicial de Moreno](research/pilar-1/README.md)
 
-El inventario territorial reúne trece referencias: doce contextos documentados y una hipótesis de prospección. Incluye RP25/Darwin Passaponti/Av. San Fernando; Ecoparque Industrial; Camino de la Ribera; Distrito Ecológico Roggero; Base Aérea Moreno Norte; PRO.ME.BA. en Trujui y Cuartel V; MUI-MO; Utopía Bonaerense; Ordenanza 7497/26 (títulos imperfectos); Ordenanza 7542/26 (habilitaciones industriales y logísticas); Ordenanza 7572/26 (convenio urbanístico de Los Olivos); y la hipótesis de prospección de suelo en Cuartel V, Trujui y La Reja. Las normas y convenios son antecedentes de diligencia, no ofertas inmobiliarias ni prueba de disponibilidad.
+El inventario territorial reúne catorce referencias: doce evidencias públicas institucionales, una declaración pública de tercero y una hipótesis de prospección. Incluye RP25/Darwin Passaponti/Av. San Fernando; Ecoparque Industrial; Camino de la Ribera; Distrito Ecológico Roggero; Base Aérea Moreno Norte; PRO.ME.BA. en Trujui y Cuartel V; MUI-MO; Utopía Bonaerense; Ordenanza 7497/26 (títulos imperfectos); Ordenanza 7542/26 (habilitaciones industriales y logísticas); Ordenanza 7572/26 (convenio urbanístico de Los Olivos); y la hipótesis de prospección de suelo en Cuartel V, Trujui y La Reja. Las normas y convenios son antecedentes de diligencia, no ofertas inmobiliarias ni prueba de disponibilidad.
 
 **Estado:** el inventario reúne antecedentes y líneas de investigación; no presenta veinte parcelas verificadas ni un ROI demostrado. Las ordenanzas y convenios documentan marcos y obligaciones, no disponibilidad ni factibilidad. Cada operación requiere comprobación dominial, catastral, urbanística, ambiental, hidráulica, de servicios y financiera.
 
@@ -39,12 +39,12 @@ El inventario territorial reúne trece referencias: doce contextos documentados 
 
 - [Abrir VILANOVA AI MAP de Moreno (versión vigente)](mapa-ia/index.html)
 - La ruta histórica `web/mapa-moreno/index.html` se conserva como acceso de compatibilidad y redirige a `/mapa-ia/`; no es una segunda herramienta cartográfica.
-- Incluye localidades y trece referencias territoriales (doce contextos documentados y una hipótesis), con búsqueda por contenido y filtros combinables por tipo, localidad, actividad, próximo paso, evidencia, vigencia y diligencia; las fichas, la leyenda y las fuentes públicas conservan su alcance documental.
-- Distingue el contexto respaldado por una fuente pública de las hipótesis de prospección; esa distinción no equivale a verificar parcelas ni disponibilidad.
+- Incluye localidades y catorce referencias territoriales (doce evidencias institucionales, una declaración pública de tercero y una hipótesis), con búsqueda por contenido y filtros combinables por tipo, localidad, actividad, próximo paso, evidencia, vigencia y diligencia; las fichas, la leyenda y las fuentes públicas conservan su alcance documental.
+- Distingue evidencia pública institucional, declaraciones de terceros, afirmaciones sin corroborar e hipótesis de prospección; esa distinción no equivale a verificar parcelas ni disponibilidad.
 - Superpone el límite administrativo municipal mediante GeoJSON de Georef / IGN (WGS84), con ajuste automático del encuadre.
 - Si MapLibre no carga o fallan de forma persistente las teselas de OpenStreetMap, el VILANOVA AI MAP conserva una lámina esquemática local: mantiene la relación espacial aproximada, los filtros y la selección de fichas sin depender de la cartografía externa.
 - El esquema alternativo usa las coordenadas del inventario para ordenar referencias; no representa calles, límites administrativos ni parcelas, y no tiene escala.
-- El único marcador de contexto territorial, Ecoparque, usa el pin enlazado por su operador y no identifica una parcela individual. Las demás referencias permanecen en el índice hasta contar con una coordenada pública verificable.
+- El único marcador no institucional, Ecoparque, usa el pin enlazado por su operador y se identifica como declaración pública de tercero; no identifica una parcela individual. Las demás referencias permanecen en el índice hasta contar con una coordenada pública verificable.
 - La capa independiente **Propiedades y desarrollos publicados** reúne avisos y proyectos de terceros. La cantidad exacta se calcula desde el inventario vigente del VILANOVA AI MAP y se muestra en su índice, para evitar cifras duplicadas que queden desactualizadas en esta documentación. Última revisión pública registrada: 27/11/2026. Los avisos no implican disponibilidad confirmada; antecedentes y publicaciones retiradas permanecen en el historial con su estado señalado.
 - El filtro de integridad de ficha cuenta la presencia de siete datos de prospección (fuente, fecha de revisión, referencia de precio, superficie, anunciante, referencia de contacto y ubicación textual). El recuento no verifica exactitud, autenticidad, vigencia ni disponibilidad.
 - La bandeja de coincidencias reúne relaciones `potentialDuplicateOf` declaradas y URLs primarias/complementarias compartidas entre fichas. Es una cola de revisión humana, no una deduplicación automática: no infiere duplicados solo por dirección, superficie o precio y nunca fusiona ni elimina registros. El formulario de oportunidades valida sus referencias contra el inventario completo del VILANOVA AI MAP para evitar enlaces a fichas que no estén en el catálogo canónico.
@@ -57,9 +57,9 @@ El inventario territorial reúne trece referencias: doce contextos documentados 
 Sitio personal de Erica M. Acosta en evolución, con cinco destinos públicos principales:
 
 - / — Inicio: presentación del proyecto, desarrollo inmobiliario, inteligencia territorial e IA aplicada.
-- /mapa-ia/ — VILANOVA AI MAP: mapa interactivo del Partido de Moreno, seis localidades y trece referencias territoriales (doce contextos documentados y una hipótesis).
-- El índice editorial del VILANOVA AI MAP cuenta dinámicamente las localidades, los contextos con fuente pública, las hipótesis y el total visible tras cada filtro. Es un recuento de fichas, no de inmuebles disponibles.
-- La cartografía usa símbolos monocromáticos por forma (círculo, cuadrado y rombo) para distinguir clases sin depender del color; las coordenadas siguen siendo referencias territoriales aproximadas.
+- /mapa-ia/ — VILANOVA AI MAP: mapa interactivo del Partido de Moreno, seis localidades y catorce referencias territoriales (doce evidencias institucionales, una declaración pública de tercero y una hipótesis).
+- El índice editorial del VILANOVA AI MAP cuenta dinámicamente las localidades, las evidencias institucionales, las declaraciones de terceros, las afirmaciones sin corroborar y las hipótesis y el total visible tras cada filtro. Es un recuento de fichas, no de inmuebles disponibles.
+- La cartografía usa símbolos por forma (círculo, cuadrado, triángulo y rombo) para distinguir clases sin depender del color; las coordenadas siguen siendo referencias territoriales aproximadas.
 - /erica-acosta/ — Sobre Erica: perfil personal y enfoque de trabajo, con énfasis en residencia local, iniciativa emprendedora y alianzas.
 - /originacion/ — Captación inicial con recorridos diferenciados para propietarios, inversores, desarrolladores y profesionales; el formulario conserva zona, datos opcionales y referencias declaradas.
 - /oportunidades/ — INFO PYME MORENO: índice editorial de noticias y actividad productiva; no es el formulario de originación.
@@ -230,7 +230,7 @@ La secuencia de control exige nomenclatura catastral y plano de mensura, certifi
 
 - El VILANOVA AI MAP permite importar una exportación JSON de bitácora con `schema_version: 2`; se rechazan archivos mal formados, versiones no compatibles y archivos mayores a 1 MB.
 - La importación se procesa íntegramente en el navegador. No sube el archivo ni transmite los registros a un servidor.
-- Solo se admiten identificadores de las trece referencias territoriales y de las cinco tareas conocidas. Las referencias o tareas desconocidas se omiten y se informan.
+- Solo se admiten identificadores de las catorce referencias territoriales y de las cinco tareas conocidas. Las referencias o tareas desconocidas se omiten y se informan.
 - Los registros importados completan datos locales faltantes cuando no hay contradicciones.
 - Si fuente, fecha u observación contienen valores no vacíos diferentes en ambos dispositivos, el sistema detecta el conflicto y conserva íntegramente el registro local. No sobrescribe ni combina silenciosamente datos contradictorios.
 - El resumen de importación informa registros nuevos, combinados, conflictos y elementos ignorados. Para resolver un conflicto, revisar ambos archivos exportados y actualizar manualmente la ficha correspondiente.
@@ -339,10 +339,10 @@ La portada prioriza la originación como entrada comercial y el VILANOVA AI MAP 
 
 Cada referencia territorial del inventario del VILANOVA AI MAP incorpora la descarga local de una ficha HTML autónoma, preparada para revisión interna o para imprimir/guardar como PDF antes de una conversación con desarrolladores.
 
-- La ficha distingue **contexto con fuente pública** de **hipótesis de prospección** y conserva la línea a investigar, la evidencia registrada, el estado, el próximo paso, la coordenada solo cuando existe una fuente cartográfica verificable y el enlace de origen.
+- La ficha distingue **evidencia pública institucional**, **declaraciones de terceros**, **afirmaciones no corroboradas** e **hipótesis de prospección** y conserva la línea a investigar, la evidencia registrada, el estado, el próximo paso, la coordenada solo cuando existe una fuente cartográfica verificable y el enlace de origen.
 - Incluye una bitácora imprimible de diligencia y una lista de datos que deben reunirse antes de evaluar un inmueble concreto: nomenclatura, mensura, normativa vigente, dominio, restricciones, servicios, condiciones ambientales, disponibilidad y condiciones económicas.
 - No agrega parcelas, titulares, superficies, precios, disponibilidad ni factibilidad que no estén documentados en la referencia original.
-- La clasificación “contexto con fuente pública” no equivale a verificación independiente, vigencia normativa ni disponibilidad. La fuente debe abrirse y revisarse en origen.
+- La clasificación institucional no equivale a verificación independiente de una parcela, vigencia normativa ni disponibilidad; las declaraciones de terceros y las afirmaciones no corroboradas requieren corroboración adicional. La fuente debe abrirse y revisarse en origen.
 - Las coordenadas se describen como centros aproximados de corredor o área y nunca como geometría parcelaria.
 - El HTML se genera en el navegador, sin servidor, recursos externos ni transmisión de datos. Puede imprimirse o guardarse como PDF desde el navegador.
 - Los campos de diligencia quedan en blanco para que el equipo registre documento/fuente y fecha de consulta fuera del sitio. No completar la ficha pública con datos personales o información confidencial.

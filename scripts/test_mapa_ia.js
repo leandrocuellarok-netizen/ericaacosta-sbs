@@ -7,7 +7,7 @@ const modulePath = path.join(__dirname, "../assets/js/mapa-ia.js");
 const source = fs.readFileSync(modulePath, "utf8");
 const stylePath = path.join(__dirname, "../assets/css/mapa-ia.css");
 const styles = fs.readFileSync(stylePath, "utf8");
-const { localities, opportunities, publishedProperties, all, countInventory, summarizeVisibleReferences, countUnlocatedReferences, referenceDisplayName, filterReferences, searchMatchFieldLabels, invalidateReferenceSearchIndex, safePublishedSourceUrl, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches, resolvePublishedGeoreferences, resolvePublishedGeoreferencesCached, GEOREF_CACHE_KEY, GEOREF_CACHE_TTL_MS, GEOREF_MAX_CONCURRENCY, buildTerritorialBrief, buildTerritorialBriefHtml, MAX_TERRITORIAL_DOSSIER_REFERENCES, buildTerritorialDossier, buildTerritorialDossierDiagram, buildTerritorialDossierHtml, getSharedReferenceId, referenceContactLabel, normalizeMapViewState, parseMapViewState, buildMapViewUrl, mapScopeFromFilters, mapFiltersFromScope, buildReferenceUrl, buildOpportunityContactUrl, availabilityFilterKey, formatSourceReviewDate, publishedRevalidationState, PUBLISHED_REVALIDATION_MAX_AGE_DAYS, publishedDiligenceSummary, publishedOfferText, publishedPublicationDate, collectPotentialDuplicatePairs, paginatePublishedCards, PUBLISHED_CARD_PAGE_SIZE, shouldFitMunicipalBounds, prefersReducedMotion, reviewTasks, REVIEW_STORAGE_KEY, normalizeReviewState, readReviewState, writeReviewState, clearReviewState, updateReviewState, getReviewSummary, buildReviewExport, parseReviewImport, mergeReviewStates, isValidReviewDate, LEGACY_REVIEW_STORAGE_KEY } = require(modulePath);
+const { localities, opportunities, publishedProperties, all, countInventory, summarizeVisibleReferences, countUnlocatedReferences, referenceDisplayName, filterReferences, searchMatchFieldLabels, invalidateReferenceSearchIndex, safePublishedSourceUrl, evidenceMetadata, evidenceMarkerKind, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches, resolvePublishedGeoreferences, resolvePublishedGeoreferencesCached, GEOREF_CACHE_KEY, GEOREF_CACHE_TTL_MS, GEOREF_MAX_CONCURRENCY, buildTerritorialBrief, buildTerritorialBriefHtml, MAX_TERRITORIAL_DOSSIER_REFERENCES, buildTerritorialDossier, buildTerritorialDossierDiagram, buildTerritorialDossierHtml, getSharedReferenceId, referenceContactLabel, normalizeMapViewState, parseMapViewState, buildMapViewUrl, mapScopeFromFilters, mapFiltersFromScope, buildReferenceUrl, buildOpportunityContactUrl, availabilityFilterKey, formatSourceReviewDate, publishedRevalidationState, PUBLISHED_REVALIDATION_MAX_AGE_DAYS, publishedDiligenceSummary, publishedOfferText, publishedPublicationDate, collectPotentialDuplicatePairs, paginatePublishedCards, PUBLISHED_CARD_PAGE_SIZE, shouldFitMunicipalBounds, prefersReducedMotion, reviewTasks, REVIEW_STORAGE_KEY, normalizeReviewState, readReviewState, writeReviewState, clearReviewState, updateReviewState, getReviewSummary, buildReviewExport, parseReviewImport, mergeReviewStates, isValidReviewDate, LEGACY_REVIEW_STORAGE_KEY } = require(modulePath);
 assert.ok(source.indexOf("mapElement.replaceChildren();") < source.indexOf("new maplibregl.Map("), "el contenedor se vacía antes de crear el mapa");
 assert.ok(source.includes("maplibregl.Marker"), "los puntos usan marcadores MapLibre");
 assert.ok(source.includes("https://tile.openstreetmap.org/{z}/{x}/{y}.png"), "la capa base usa teselas OSM");
@@ -26,7 +26,7 @@ const noScriptFallback = mapPage.match(/<noscript>([\s\S]*?)<\/noscript>/)?.[1] 
 const fallbackLists = [...noScriptFallback.matchAll(/<ul>([\s\S]*?)<\/ul>/g)];
 assert.equal((fallbackLists[1]?.[1].match(/<li>/g) || []).length, 14, "el fallback sin JavaScript conserva las catorce referencias territoriales");
 assert.ok(noScriptFallback.includes("catastro.php?c=contribuyentes") && noScriptFallback.includes("catastro.php?c=agrimensores"), "el fallback sin JavaScript conserva los enlaces oficiales de plancheta y mensura");
-assert.ok(homePage.includes("6 LOCALIDADES · 13 REFERENCIAS DOCUMENTADAS · 1 HIPÓTESIS"), "el esquema de Inicio muestra el total documental vigente");
+assert.ok(homePage.includes("6 LOCALIDADES · 12 EVIDENCIAS INSTITUCIONALES · 1 DECLARACIÓN DE TERCERO · 1 HIPÓTESIS"), "el esquema de Inicio muestra el total documental vigente");
 assert.ok(homePage.includes("13 referencias sin coordenada trazable: índice"), "el esquema de Inicio informa cuántas referencias siguen sin punto");
 assert.ok(homePage.includes("Las otras trece referencias territoriales permanecen en el índice sin marcador"), "el esquema de Inicio conserva el conteo de fichas sin geolocalización");
 assert.ok(mapPage.includes('id="kind-filter" type="hidden"'), "el atlas conserva compatibilidad con enlaces sectoriales heredados");
@@ -187,7 +187,7 @@ assert.deepEqual(renderSummary.localities.map(item => item.id), ["located-locali
 assert.deepEqual(renderSummary.opportunities.map(item => item.id), ["unlocated-context", "unlocated-hypothesis"], "el resumen de render conserva todas las referencias territoriales");
 assert.deepEqual(renderSummary.published.map(item => item.id), ["unlocated-publication"], "el resumen de render separa las publicaciones visibles");
 assert.deepEqual([...renderSummary.ids], renderSummaryFixtures.map(item => item.id), "el conjunto de IDs permite sincronizar marcadores sin búsquedas anidadas");
-assert.deepEqual(renderSummary.counts, { localities: 1, documented: 1, hypotheses: 1, published: 1, total: 4 }, "el resumen conserva los recuentos por tipo y evidencia");
+assert.deepEqual(renderSummary.counts, { localities: 1, documented: 0, thirdParty: 0, unverified: 1, hypotheses: 1, published: 1, total: 4 }, "una referencia sin fuente clasificada se cuenta como afirmación no corroborada");
 assert.equal(renderSummary.unlocated, 3, "las referencias sin coordenadas se cuentan sin excluirlas del índice");
 assert.equal(countUnlocatedReferences(renderSummaryFixtures), 3, "el contador independiente identifica las fichas sin coordenadas trazables");
 const fullRenderSummary = summarizeVisibleReferences(all, { includeUnlocated: false });
@@ -333,10 +333,12 @@ assert.equal(readStaticAtlasCount("atlas-documented-count"), String(initialInven
 assert.equal(readStaticAtlasCount("atlas-hypotheses-count"), String(initialInventoryCounts.hypotheses).padStart(2, "0"));
 assert.equal(readStaticAtlasCount("atlas-published-count"), String(initialInventoryCounts.published), "el HTML inicial coincide con los avisos y proyectos publicados");
 assert.equal(readStaticAtlasCount("atlas-total-count"), initialInventoryCounts.total + " / " + initialInventoryCounts.total, "el HTML inicial coincide con el total del inventario");
-assert.ok(mapPage.includes(initialInventoryCounts.total + " referencias · " + initialInventoryCounts.localities + " localidades · " + initialInventoryCounts.documented + " contextos con fuente · " + initialInventoryCounts.hypotheses + " hipótesis · " + initialInventoryCounts.published + " avisos y proyectos"), "el resumen estático coincide con el catálogo");
+const thirdPartySummaryLabel = initialInventoryCounts.thirdParty === 1 ? "declaración de tercero" : "declaraciones de terceros";
+const unverifiedSummaryLabel = initialInventoryCounts.unverified === 1 ? "afirmación sin corroborar" : "afirmaciones sin corroborar";
+assert.ok(mapPage.includes(initialInventoryCounts.total + " referencias · " + initialInventoryCounts.localities + " localidades · " + initialInventoryCounts.documented + " evidencias institucionales · " + initialInventoryCounts.thirdParty + " " + thirdPartySummaryLabel + " · " + initialInventoryCounts.unverified + " " + unverifiedSummaryLabel + " · " + initialInventoryCounts.hypotheses + " hipótesis · " + initialInventoryCounts.published + " avisos y proyectos"), "el resumen estático coincide con la clasificación del catálogo");
 assert.ok(mapPage.includes(initialInventoryCounts.total + " de " + initialInventoryCounts.total + " referencias visibles"), "el estado estático coincide con el catálogo");
 assert.ok(mapPage.includes("No hay referencias para esta combinación"), "el estado vacío ayuda a recuperar una búsqueda sin resultados");
-assert.ok(mapPage.includes("contexto con fuente") && mapPage.includes("hipótesis") && mapPage.includes("fichas sin coordenadas verificables siguen en el índice"), "la leyenda distingue contexto, hipótesis y referencias sin punto");
+assert.ok(mapPage.includes("evidencia institucional") && mapPage.includes("declaración de tercero") && mapPage.includes("hipótesis") && mapPage.includes("fichas sin coordenadas verificables siguen en el índice"), "la leyenda distingue evidencia institucional, declaraciones de terceros, hipótesis y referencias sin punto");
 assert.ok(mapPage.includes('option value="published"'), "el filtro ofrece la capa de publicaciones inmobiliarias");
 assert.ok(mapPage.includes('id="published-list"'), "el mapa contiene una lista independiente de publicaciones");
 const publicationIntro = mapPage.match(/<p class="map-published-intro">([\s\S]*?)<\/p>/)?.[1] || "";
@@ -444,11 +446,15 @@ assert.deepEqual(parsedMapView, {
 assert.equal(mapScopeFromFilters("all", "all"), "all", "la vista general se representa con el filtro compacto");
 assert.equal(mapScopeFromFilters("locality", "all"), "locality", "las localidades se representan con el filtro compacto");
 assert.equal(mapScopeFromFilters("opportunity", "all"), "territorial", "las referencias territoriales conservan la capa completa");
-assert.equal(mapScopeFromFilters("opportunity", "documented"), "documented", "los contextos documentados se distinguen de las hipótesis");
+assert.equal(mapScopeFromFilters("opportunity", "documented"), "documented", "la evidencia institucional tiene una capa propia");
+assert.equal(mapScopeFromFilters("all", "third-party"), "third-party", "las declaraciones de terceros tienen una capa propia");
+assert.equal(mapScopeFromFilters("opportunity", "unverified"), "unverified", "las afirmaciones sin corroborar tienen una capa propia");
 assert.equal(mapScopeFromFilters("all", "hypothesis"), "hypothesis", "las hipótesis conservan sus enlaces heredados");
 assert.equal(mapScopeFromFilters("published", "published-source"), "published", "los avisos publicados se representan en una sola opción");
 assert.equal(mapScopeFromFilters("locality", "documented"), "custom", "una combinación heredada no representable se conserva como personalizada");
 assert.deepEqual(mapFiltersFromScope("documented"), { category: "opportunity", evidence: "documented" }, "el filtro compacto restaura ambos criterios de forma determinista");
+assert.deepEqual(mapFiltersFromScope("third-party"), { category: "opportunity", evidence: "third-party" }, "el filtro compacto restaura las declaraciones de terceros");
+assert.deepEqual(mapFiltersFromScope("unverified"), { category: "opportunity", evidence: "unverified" }, "el filtro compacto restaura las afirmaciones sin corroborar");
 assert.deepEqual(mapFiltersFromScope("published"), { category: "published", evidence: "published-source" }, "la capa publicada aplica su clasificación de evidencia");
 assert.equal(mapFiltersFromScope("custom"), null, "una combinación heredada personalizada no se sobrescribe sin intervención");
 assert.deepEqual(parseMapViewState("?tipo=desconocido&sector=ilegal&evidencia=pendiente&vigencia=ilegal&diligencia=ilegal&geolocalizacion=ilegal&ref=falso", all), {
@@ -549,7 +555,8 @@ assert.ok(styles.includes(".map-pin.is-selected"), "el marcador seleccionado tie
 assert.ok(styles.includes(".map-pin-hypothesis.is-selected"), "el rombo conserva su forma al seleccionarse");
 assert.ok(styles.includes(".map-atlas-index"), "el índice editorial tiene una composición propia");
 assert.ok(styles.includes(".map-atlas-stat:nth-of-type(even)"), "en móvil los bordes del índice respetan la primera columna");
-assert.ok(styles.includes(".documented-dot"), "la leyenda diferencia el contexto con fuente por forma");
+assert.ok(styles.includes(".documented-dot"), "la leyenda diferencia la evidencia institucional por forma");
+assert.ok(styles.includes(".third-party-dot"), "la leyenda diferencia la declaración de tercero por forma");
 assert.ok(styles.includes(".hypothesis-dot"), "la leyenda diferencia la hipótesis por forma");
 assert.ok(styles.includes(".map-item.is-active"), "la ficha seleccionada tiene un estado visual");
 assert.ok(source.includes('getElementById("export-geojson")'), "el inventario ofrece exportación GeoJSON");
@@ -782,8 +789,40 @@ assert.ok(publishedProperties.find(item => item.id === "casa-bernardino-rivadavi
 
 assert.equal(new Set(publishedProperties.map(item => item.id)).size, publishedProperties.length, "no hay IDs duplicados en publicaciones");
 
-const expectedInventoryCounts = { localities: 6, documented: 13, hypotheses: 1, published: publishedProperties.length, total: all.length };
+const expectedInventoryCounts = { localities: 6, documented: 12, thirdParty: 1, unverified: 0, hypotheses: 1, published: publishedProperties.length, total: all.length };
 assert.deepEqual(countInventory(all), expectedInventoryCounts);
+const ecoparqueEvidence = evidenceMetadata(opportunities.find(item => item.id === "ecoparque"));
+assert.equal(ecoparqueEvidence.classKey, "third-party-statement", "el sitio del operador no se presenta como evidencia institucional independiente");
+assert.equal(ecoparqueEvidence.label, "Declaración pública de tercero");
+assert.equal(evidenceMetadata(opportunities.find(item => item.id === "rp25")).classKey, "institutional-evidence");
+assert.equal(evidenceMetadata(opportunities.find(item => item.stage === "hypothesis")).classKey, "analytical-hypothesis");
+assert.equal(evidenceMetadata(all.find(item => item.type === "published")).classKey, "third-party-listing");
+const unverifiedFixture = {
+  id: "test-unverified-claim",
+  type: "opportunity",
+  stage: "unverified",
+  name: "Afirmación de prueba sin corroborar",
+  kind: "land",
+  evidenceType: "No clasificada",
+  evidence: "Afirmación sintética utilizada únicamente en pruebas.",
+  confidence: "No asignada",
+  status: "Pendiente de corroboración.",
+  next: "Localizar una fuente primaria."
+};
+assert.equal(evidenceMetadata(unverifiedFixture).classKey, "unverified-claim");
+assert.equal(evidenceMarkerKind(unverifiedFixture), "unverified", "las afirmaciones no corroboradas nunca usan el marcador institucional");
+assert.equal(evidenceMarkerKind(opportunities.find(item => item.id === "ecoparque")), "third-party", "las declaraciones de operadores usan un marcador distinto");
+assert.equal(evidenceMarkerKind(opportunities.find(item => item.id === "rp25")), "documented");
+assert.equal(evidenceMarkerKind(opportunities.find(item => item.stage === "hypothesis")), "hypothesis");
+assert.equal(filterReferences([unverifiedFixture], { evidence: "unverified" }).length, 1);
+assert.equal(filterReferences([unverifiedFixture], { evidence: "documented" }).length, 0);
+assert.equal(countInventory([unverifiedFixture]).unverified, 1);
+assert.ok(buildCsv([unverifiedFixture]).includes("Afirmación no corroborada"), "CSV identifica afirmaciones sin corroborar");
+const unverifiedFeature = buildGeoJson([unverifiedFixture]).features[0];
+assert.equal(unverifiedFeature.properties.evidence_class, "unverified-claim");
+assert.equal(unverifiedFeature.properties.evidence_level, "Afirmación no corroborada");
+assert.ok(unverifiedFeature.properties.evidence_classification.includes("corroboración documental independiente"));
+assert.equal(buildTerritorialBrief(unverifiedFixture, "2026-12-02T00:00:00Z").classification.label, "Afirmación no corroborada", "la ficha imprimible conserva la clasificación de una afirmación no corroborada");
 
 const allPublishedForPaging = filterReferences(all, { category: "published" });
 assert.equal(PUBLISHED_CARD_PAGE_SIZE, 24, "la interfaz carga 24 fichas inmobiliarias por tramo");
@@ -812,16 +851,29 @@ assert.ok(source.includes('more.id = "show-more-published"'));
 assert.ok(source.includes("renderedPublishedCardIds.has(item.id)"));
 assert.ok(mapPage.includes("las fichas se muestran en tramos de 24"));
 assert.ok(styles.includes(".map-published-pagination"));
+assert.ok(styles.includes(".map-pin-third-party") && styles.includes(".third-party-dot"), "la declaración de tercero tiene símbolo propio en el mapa");
+assert.ok(styles.includes(".map-pin-unverified") && styles.includes(".unverified-dot") && styles.includes(".map-static-marker-unverified rect"), "las afirmaciones sin corroborar usan un cuadrado abierto discontinuo");
+assert.ok(styles.includes(".map-item-evidence--third-party-statement"), "las fichas distinguen visualmente la declaración de tercero");
 assert.ok(styles.includes(".map-published-more:focus-visible"));
 assert.deepEqual(
   countInventory(filterReferences(all, { evidence: "documented" })),
-  { localities: 0, documented: 13, hypotheses: 0, published: 0, total: 13 },
-  "el índice refleja el filtro de contextos con fuente"
+  { localities: 0, documented: 12, thirdParty: 0, unverified: 0, hypotheses: 0, published: 0, total: 12 },
+  "el filtro institucional excluye las declaraciones de operadores"
+);
+assert.deepEqual(
+  countInventory(filterReferences(all, { evidence: "third-party" })),
+  { localities: 0, documented: 0, thirdParty: 1, unverified: 0, hypotheses: 0, published: 0, total: 1 },
+  "las declaraciones públicas de terceros se pueden filtrar por separado"
+);
+assert.deepEqual(
+  countInventory(filterReferences(all, { evidence: "unverified" })),
+  { localities: 0, documented: 0, thirdParty: 0, unverified: 0, hypotheses: 0, published: 0, total: 0 },
+  "no se inventan afirmaciones sin corroborar en el inventario actual"
 );
 assert.deepEqual(
   countInventory(filterReferences(all, { evidence: "hypothesis" })),
-  { localities: 0, documented: 0, hypotheses: 1, published: 0, total: 1 },
-  "el índice separa las hipótesis de los contextos con fuente"
+  { localities: 0, documented: 0, thirdParty: 0, unverified: 0, hypotheses: 1, published: 0, total: 1 },
+  "el índice separa las hipótesis de la evidencia institucional y las declaraciones de terceros"
 );
 
 for (const item of all) {
@@ -918,7 +970,7 @@ assert.ok(!source.includes('publishedProperties.forEach(item => {\n  item.lastCh
 assert.ok(source.includes("No hay constancia individual de consulta de la fuente"), "una ficha sin evidencia individual no recibe una afirmación automática de accesibilidad");
 assert.equal(filterReferences(all, { query: "Isabel la Católica", category: "published" }).length, 1);
 assert.equal(filterReferences(all, { query: "Santa Teresa", category: "published" }).length, 2, "la búsqueda distingue las dos publicaciones de Santa Teresa con direcciones diferentes");
-assert.equal(filterReferences(all, { evidence: "documented" }).length, 13, "el filtro documentado muestra todos los contextos con fuente");
+assert.equal(filterReferences(all, { evidence: "documented" }).length, 12, "el filtro institucional excluye la declaración del operador");
 assert.equal(filterReferences(all, { evidence: "published-source" }).length, publishedProperties.length, "el nivel de evidencia separa avisos de terceros de contextos institucionales");
 assert.equal(filterReferences(all, { evidence: "hypothesis" }).length, 1, "el filtro de hipótesis no mezcla localidades sin clasificar");
 assert.deepEqual(filterReferences(all, { kind: "industrial" }).map(item => item.id), ["rp25", "ecoparque", "base-aerea-moreno-norte", "ordenanza-7542-26-habilitaciones-industriales-logistica"], "el filtro productivo/logístico incluye Base Aérea y la normativa de habilitaciones");
@@ -926,7 +978,8 @@ assert.deepEqual(filterReferences(all, { kind: "commercial" }).map(item => item.
 assert.deepEqual(filterReferences(all, { kind: "tourism" }).map(item => item.id), ["roggero"], "el filtro de turismo muestra la referencia existente");
 assert.deepEqual(filterReferences(all, { kind: "land" }).map(item => item.id), ["norte", "mui-mo-monitoreo-urbano-inmobiliario", "ordenanza-7497-26-titulos-imperfectos", "los-olivos-convenio-urbanistico-7572-26", "catastro-municipal-moreno-plancheta"], "el filtro de suelo incluye hipótesis, control municipal y dos antecedentes documentales");
 assert.ok(filterReferences(all, { query: "loteos autorizados", category: "opportunity" }).some(item => item.id === "mui-mo-monitoreo-urbano-inmobiliario"), "el buscador indexa el sistema municipal de loteos autorizados");
-assert.deepEqual(filterReferences(all, { kind: "industrial", evidence: "documented" }).map(item => item.id), ["rp25", "ecoparque", "base-aerea-moreno-norte", "ordenanza-7542-26-habilitaciones-industriales-logistica"], "el filtro sectorial se combina con el nivel de evidencia");
+assert.deepEqual(filterReferences(all, { kind: "industrial", evidence: "documented" }).map(item => item.id), ["rp25", "base-aerea-moreno-norte", "ordenanza-7542-26-habilitaciones-industriales-logistica"], "el filtro institucional excluye declaraciones de terceros al combinarse con el sector");
+assert.deepEqual(filterReferences(all, { kind: "industrial", evidence: "third-party" }).map(item => item.id), ["ecoparque"], "el filtro sectorial puede recuperar por separado la declaración pública del operador");
 assert.deepEqual(filterReferences(all, { kind: "infrastructure" }).map(item => item.id), ["promeba-trujui", "promeba-cuartel-v", "utopia-bonaerense-moreno"], "la infraestructura pública tiene una línea sectorial propia");
 assert.ok(filterReferences(all, { locality: "paso", category: "opportunity" }).some(item => item.id === "ribera"), "la localidad filtra referencias territoriales");
 assert.ok(filterReferences(all, { locality: "cuartel", category: "opportunity" }).some(item => item.id === "base-aerea-moreno-norte"), "las referencias sin coordenadas pueden filtrarse por localidad declarada");
@@ -1281,10 +1334,10 @@ const combinedFilters = filterReferences(all, { query: "cuartel v", locality: "c
 assert.deepEqual(combinedFilters.map(item => item.id), ["base-aerea-moreno-norte"], "la búsqueda y los filtros de localidad, actividad, próximo paso y evidencia se combinan");
 
 const filterCacheReads = Object.create(null);
-const filterCacheTrackedFields = new Set(["locality","name","address","activity","kind","recordType","business","next","availabilityStatus"]);
+const filterCacheTrackedFields = new Set(["locality","name","address","activity","kind","recordType","evidenceType","stage","business","next","availabilityStatus"]);
 const filterCacheRecord = {
   type:"opportunity",id:"filter-cache",name:"Referencia de prueba",address:"Ruta 23",locality:"Trujui",
-  activity:"Industria",kind:"industrial",business:"Depósito",recordType:"Contexto productivo",
+  activity:"Industria",kind:"industrial",business:"Depósito",recordType:"Contexto productivo",evidenceType:"Ordenanza municipal publicada en SIBOM",
   next:"Solicitar zonificación y factibilidad",stage:"documented",evidence:"Normativa publicada"
 };
 const filterCacheProxy = new Proxy(filterCacheRecord,{
@@ -1305,6 +1358,13 @@ filterCacheRecord.next = "Relevar campo y accesos";
 invalidateReferenceSearchIndex(filterCacheProxy);
 assert.deepEqual(filterReferences([filterCacheProxy],filterCacheOptions),[],"la invalidación actualiza localidad, actividad y próximo paso tras modificar una referencia");
 assert.ok(filterCacheReads.locality>filterCacheReadsAfterFirstPass.locality && filterCacheReads.activity>filterCacheReadsAfterFirstPass.activity && filterCacheReads.next>filterCacheReadsAfterFirstPass.next,"la invalidación reconstruye los campos que cambiaron");
+filterCacheRecord.locality = "Trujui";
+filterCacheRecord.activity = "Industria";
+filterCacheRecord.kind = "industrial";
+filterCacheRecord.next = "Solicitar zonificación y factibilidad";
+filterCacheRecord.evidenceType = "Sitio oficial del operador";
+invalidateReferenceSearchIndex(filterCacheProxy);
+assert.deepEqual(filterReferences([filterCacheProxy],{...filterCacheOptions,evidence:"third-party"}).map(item=>item.id),["filter-cache"],"la invalidación también actualiza la clasificación de procedencia");
 
 const shortTokenFixtures = [
   { type: "opportunity", id: "cuartel-v-exact", name: "Cuartel V", stage: "documented" },
@@ -1723,7 +1783,7 @@ const territorialBrief = buildTerritorialBrief(
 assert.equal(territorialBrief.schema, "moreno.territorial-brief");
 assert.equal(territorialBrief.schemaVersion, 1);
 assert.equal(territorialBrief.generatedAt, "2026-11-25T21:00:00.000Z");
-assert.equal(territorialBrief.classification.label, "Contexto con fuente pública");
+assert.equal(territorialBrief.classification.label, "Evidencia pública institucional");
 assert.equal(territorialBrief.reference.name, "RP25 · Darwin Passaponti · Av. San Fernando");
 assert.equal(territorialBrief.reference.sourceUrl, opportunities.find(item => item.id === "rp25").source);
 assert.equal(territorialBrief.reference.coordinates.scope, "Sin coordenada trazable; la ficha se conserva para investigación documental y no identifica una parcela.");
@@ -1791,7 +1851,8 @@ assert.equal(industrialDossier.schema, "moreno.territorial-dossier");
 assert.equal(industrialDossier.schemaVersion, 1);
 assert.equal(industrialDossier.title, "Dossier sectorial · Productivo / logístico");
 assert.equal(industrialDossier.references.length, 4, "el dossier sectorial incluye las cuatro referencias productivas visibles");
-assert.equal(industrialDossier.counts.documented, 4);
+assert.equal(industrialDossier.counts.documented, 3, "el dossier industrial separa la evidencia institucional de la declaración del operador");
+assert.equal(industrialDossier.counts.thirdParty, 1, "el dossier industrial conserva la declaración pública del operador en su categoría propia");
 assert.equal(industrialDossier.counts.localities, 0);
 assert.ok(industrialDossier.filterLabels.includes("Sector: Productivo / logístico"));
 assert.equal(industrialDossier.references[0].sourceUrl, opportunities.find(item => item.id === "rp25").source);
