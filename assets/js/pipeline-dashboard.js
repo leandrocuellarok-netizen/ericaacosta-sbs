@@ -18,9 +18,9 @@
     "referencia_origen", "localidad", "tipo_activo", "fuente_origen", "tipo_contraparte",
     "tipo_operacion", "etapa_comercial", "estado_documental", "proxima_accion", "observaciones_no_sensibles"
   ]);
-  const EMAIL_PATTERN = /\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b/i;
-  const DOCUMENT_PATTERN = /\\b(?:dni|documento(?:\\s+de\\s+identidad)?|cuit|cuil)\\s*(?:n(?:ro|um(?:ero)?)?\\.?|n[º°])?\\s*[:#-]?\\s*\\d(?:[\\d.\\s-]{5,14}\\d)\\b/i;
-  const PHONE_PATTERN = /(?:^|[^\\d])(?:\\+?54[\\s.-]?(?:9[\\s.-]?)?)?(?:0?11|0?[2368]\\d{1,3})[\\s.-]?(?:15[\\s.-]?)?\\d{3,4}[\\s.-]?\\d{4}(?!\\d)|(?:^|[^\\d])15[\\s.-]?\\d{4}[\\s.-]?\\d{4}(?!\\d)/;
+  const EMAIL_PATTERN = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i;
+  const DOCUMENT_PATTERN = /\b(?:dni|documento(?:\s+de\s+identidad)?|cuit|cuil)\s*(?:n(?:ro|um(?:ero)?)?\.?|n[º°])?\s*[:#-]?\s*\d(?:[\d.\s-]{5,14}\d)\b/i;
+  const PHONE_PATTERN = /(?:^|[^\d])(?:\+?54[\s.-]?(?:9[\s.-]?)?)?(?:0?11|0?[2368]\d{1,3})[\s.-]?(?:15[\s.-]?)?\d{3,4}[\s.-]?\d{4}(?!\d)|(?:^|[^\d])15[\s.-]?\d{4}[\s.-]?\d{4}(?!\d)/;
   const CLOSED_STAGES = new Set(["ganada", "no concretada", "pausada"]);
 
   function parseDelimited(text, delimiter) {
@@ -88,7 +88,7 @@
       if (EMAIL_PATTERN.test(value)) return { fieldName: fieldName, kind: "un correo electrónico" };
       if (DOCUMENT_PATTERN.test(value)) return { fieldName: fieldName, kind: "un número de documento o identificación" };
       if (PRIVACY_TEXT_FIELDS.has(fieldName)) {
-        const withoutUrls = value.replace(/\\bhttps?:\\/\\/[^\\s]+/gi, " ");
+        const withoutUrls = value.replace(/\bhttps?:\/\/[^\s]+/gi, " ");
         if (PHONE_PATTERN.test(withoutUrls)) return { fieldName: fieldName, kind: "un posible número telefónico" };
       }
     }

@@ -229,7 +229,7 @@ class Element {
   assert.equal(textFilter.value, "");
   assert.equal(stageFilter.children.length, 1);
   assert.equal(followUpFilter.value, "", "limpiar la sesión restablece la prioridad de seguimiento");
-  const privacyCsv = headers.join(";") + "\\n" + makeRow({
+  const privacyCsv = headers.join(";") + "\n" + makeRow({
     id_oportunidad:"M-UI-PRIVACY", localidad:"Moreno", tipo_activo:"Terreno",
     etapa_comercial:"primer contacto", proxima_accion:"Llamar al 11 1234-5678"
   });
