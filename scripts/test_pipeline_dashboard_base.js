@@ -132,6 +132,32 @@ assert.match(dashboard.parsePipelineCsv(headers.join(";") + "\n" + makeRow({id_o
 const duplicateCsv = headers.join(";") + "\n" + makeRow({id_oportunidad:"M-1"}) + "\n" + makeRow({id_oportunidad:"m-1"});
 assert.match(dashboard.parsePipelineCsv(duplicateCsv).error, /duplicado/);
 assert.equal(dashboard.parsePipelineCsv(headers.join(";") + ";nombre;telefono\n").ok, false);
+const personalDataCases = [
+  {name:"correo electrónico",field:"observaciones_no_sensibles",value:"Contacto: eri@example.com",kind:"correo electrónico",secret:"eri@example.com"},
+  {name:"teléfono argentino internacional",field:"proxima_accion",value:"Llamar al +54 9 11 2345-6789",kind:"teléfono argentino",secret:"2345-6789"},
+  {name:"teléfono argentino local",field:"observaciones_no_sensibles",value:"WhatsApp 11 2345-6789",kind:"teléfono argentino",secret:"2345-6789"},
+  {name:"teléfono con característica 221",field:"fuente_origen",value:"Contacto telefónico 221 123-4567",kind:"teléfono argentino",secret:"123-4567"},
+  {name:"DNI contextual",field:"observaciones_no_sensibles",value:"DNI 12345678",kind:"DNI",secret:"12345678"},
+  {name:"CUIL contextual",field:"observaciones_no_sensibles",value:"CUIL 20-12345678-6",kind:"CUIT/CUIL",secret:"12345678"}
+];
+personalDataCases.forEach(testCase => {
+  const candidate = dashboard.parsePipelineCsv(headers.join(";") + "\n" + makeRow({
+    id_oportunidad:"M-PRIVACY-01",
+    [testCase.field]:testCase.value
+  }));
+  assert.equal(candidate.ok, false, testCase.name + " debe bloquear la importación completa");
+  assert.ok(candidate.error.includes(testCase.kind), testCase.name + " debe explicar el tipo de patrón detectado");
+  assert.match(candidate.error, /Fila 2, columna/);
+  assert.ok(!candidate.error.includes(testCase.secret), testCase.name + " no debe reproducir el dato detectado en el error");
+});
+const safeCadastralCsv = headers.join(";") + "\n" + makeRow({
+  id_oportunidad:"M-CAD-01",
+  identificacion_catastral:"12345678-9-000",
+  referencia_origen:"https://example.org/property/2211234567",
+  observaciones_no_sensibles:"Nomenclatura catastral y acceso por Ruta 7"
+});
+assert.equal(dashboard.parsePipelineCsv(safeCadastralCsv).ok, true,
+  "la nomenclatura catastral y los identificadores numéricos de URL no deben bloquearse por sí solos");
 assert.equal(dashboard.parsePipelineCsv('"a;b\n"no cerrado').ok, false);
 assert.equal(dashboard.parsePipelineCsv("x".repeat(2000001)).ok, false);
 assert.match(dashboard.parsePipelineCsv(headers.join(";") + "\n" + makeRow({id_oportunidad:"M-1"}).replace(/;[^;]*$/, "")).error, /columnas/);
