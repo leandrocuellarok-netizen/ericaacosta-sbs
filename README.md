@@ -68,6 +68,7 @@ Sitio personal de Erica M. Acosta en evolución, con cinco destinos públicos pr
 - Al importar un expediente, se abren automáticamente las secciones opcionales que contienen datos recuperados (inmueble, documentación, contexto o cálculo) y se cierra el panel de importación. Así se evita que la información cargada quede oculta para quien continúa el formulario.
 - El encabezado de `/originacion/` ofrece un acceso directo al formulario, con desplazamiento compensado por la navegación fija y foco trasladado al formulario; la calculadora FOS/FOT queda como recorrido secundario.
 - La Mesa Operativa permite filtrar el pipeline por seguimientos vencidos, próximos siete días, oportunidades activas sin fecha y oportunidades activas sin próxima acción; los conteos se calculan sobre el CSV importado en la sesión y excluyen etapas cerradas de los filtros de seguimiento.
+- Antes de importar, el CSV bloquea patrones reconocibles de correo electrónico, teléfonos argentinos, DNI y CUIT/CUIL en campos de texto; el error informa fila y columna sin reproducir el valor. La detección es heurística y no exhaustiva. Se excluye la identificación catastral de los patrones numéricos para no bloquear nomenclaturas legítimas, por lo que ese campo requiere revisión manual y no debe contener datos personales.
 
 ### Identidad visual y contenido
 
@@ -409,3 +410,5 @@ El VILANOVA AI MAP permite descargar un dossier HTML autónomo a partir de las r
 - Los registros sin alguno de esos dos importes se cuentan como base incompleta; los importes cobrados superiores a los facturados se excluyen y permanecen sujetos a revisión. No se convierten celdas vacías en cero.
 - La diferencia es una señal de revisión operativa, no una cuenta por cobrar conciliada ni una certificación contable: el CSV no identifica facturas, vencimientos, notas de crédito, retenciones, imputación de anticipos ni pagos por documento. No se mezclan monedas ni se calculan conversiones.
 - El resumen CSV agrega la diferencia conciliable y los conteos de registros conciliables, incompletos e inconsistentes excluidos. La lectura sigue siendo local en memoria; no se almacenan ni transmiten datos.
+
+- El detector revisa correos en todos los campos del esquema; los patrones numéricos se aplican solo a campos de texto y excluyen nomenclatura catastral, fechas, importes y moneda. La identificación catastral requiere revisión manual si se sospecha que contiene información personal.

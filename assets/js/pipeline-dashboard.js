@@ -14,13 +14,6 @@
     "honorarios_cobrados", "moneda", "fecha_ultima_actualizacion", "observaciones_no_sensibles"
   ];
   const AMOUNT_FIELDS = ["honorarios_propuestos", "honorarios_acordados", "honorarios_facturados", "honorarios_cobrados"];
-  const PRIVACY_TEXT_FIELDS = new Set([
-    "referencia_origen", "localidad", "tipo_activo", "fuente_origen", "tipo_contraparte",
-    "tipo_operacion", "etapa_comercial", "estado_documental", "proxima_accion", "observaciones_no_sensibles"
-  ]);
-  const EMAIL_PATTERN = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i;
-  const DOCUMENT_PATTERN = /\b(?:dni|documento(?:\s+de\s+identidad)?|cuit|cuil)\s*(?:n(?:ro|um(?:ero)?)?\.?|n[º°])?\s*[:#-]?\s*\d(?:[\d.\s-]{5,14}\d)\b/i;
-  const PHONE_PATTERN = /(?:^|[^\d])(?:\+?54[\s.-]?(?:9[\s.-]?)?)?(?:0?11|0?[2368]\d{1,3})[\s.-]?(?:15[\s.-]?)?\d{3,4}[\s.-]?\d{4}(?!\d)|(?:^|[^\d])15[\s.-]?\d{4}[\s.-]?\d{4}(?!\d)/;
   const CLOSED_STAGES = new Set(["ganada", "no concretada", "pausada"]);
 
   function parseDelimited(text, delimiter) {
@@ -81,16 +74,39 @@
     return amount;
   }
 
-  function findSensitiveData(fields) {
-    for (const fieldName of HEADERS) {
+  const PERSONAL_TEXT_FIELDS = Object.freeze(HEADERS.filter(function (fieldName) {
+    return ![
+      "identificacion_catastral", "fecha_alta", "fecha_proximo_seguimiento", "fecha_ultima_actualizacion",
+      "honorarios_propuestos", "honorarios_acordados", "honorarios_facturados", "honorarios_cobrados", "moneda"
+    ].includes(fieldName);
+  }));
+  const EMAIL_PATTERN = /[A-Z0-9.!#$%&'*+/=?^_{}|~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+/i;
+  const CUIT_CUIL_PATTERN = /\b(?:cuit|cuil)\s*(?:n(?:ro)?\.?|n[°º])?\s*[:#-]?\s*\d{2}(?:[\s.-]?\d{8})[\s.-]?\d\b/i;
+  const DNI_PATTERN = /\b(?:dni|documento(?:\s+nacional\s+de\s+identidad)?)\s*(?:n(?:ro)?\.?|n[°º])?\s*[:#-]?\s*\d{7,8}\b/i;
+  const PHONE_CONTEXT_PATTERN = /\b(?:tel(?:[ée]fono)?|cel(?:ular)?|m[oó]vil|whats(?:app)?|contacto|llamar|comunicarse)\b/i;
+  const ARGENTINA_PHONE_PATTERN = /(?<!\d)(?:\+?54[\s().-]*9?[\s().-]*)?(?:0[\s().-]*)?(?:11|2\d{2,3}|3\d{2,3})[\s().-]+(?:15[\s().-]+)?\d{3,4}[\s.-]?\d{4}(?!\d)/i;
+
+  function hasArgentinaPhone(value) {
+    if (ARGENTINA_PHONE_PATTERN.test(value)) return true;
+    const hasPhoneContext = PHONE_CONTEXT_PATTERN.test(value);
+    const hasCountryPrefix = /(?:\+|00)\s*54\b/.test(value);
+    if (!hasPhoneContext && !hasCountryPrefix) return false;
+    const candidates = value.match(/(?:\+?\d[\d\s().-]{6,}\d)/g) || [];
+    return candidates.some(function (candidate) {
+      const digits = candidate.replace(/\D/g, "");
+      return digits.length >= 10 && digits.length <= 13;
+    });
+  }
+
+  function findSensitivePersonalData(fields) {
+    for (let i = 0; i < HEADERS.length; i += 1) {
+      const fieldName = HEADERS[i];
       const value = String(fields[fieldName] || "");
-      if (!value) continue;
-      if (EMAIL_PATTERN.test(value)) return { fieldName: fieldName, kind: "un correo electrónico" };
-      if (DOCUMENT_PATTERN.test(value)) return { fieldName: fieldName, kind: "un número de documento o identificación" };
-      if (PRIVACY_TEXT_FIELDS.has(fieldName)) {
-        const withoutUrls = value.replace(/\bhttps?:\/\/[^\s]+/gi, " ");
-        if (PHONE_PATTERN.test(withoutUrls)) return { fieldName: fieldName, kind: "un posible número telefónico" };
-      }
+      if (EMAIL_PATTERN.test(value)) return { field: fieldName, kind: "correo electrónico" };
+      if (!PERSONAL_TEXT_FIELDS.includes(fieldName)) continue;
+      if (CUIT_CUIL_PATTERN.test(value)) return { field: fieldName, kind: "CUIT/CUIL" };
+      if (DNI_PATTERN.test(value)) return { field: fieldName, kind: "DNI" };
+      if (hasArgentinaPhone(value)) return { field: fieldName, kind: "teléfono argentino" };
     }
     return null;
   }
@@ -132,11 +148,12 @@
           if (value.length > 2000) throw new Error("Fila " + rowNumber + ": el campo " + header + " supera los 2.000 caracteres.");
           fields[header] = value;
         });
-        const sensitive = findSensitiveData(fields);
-        if (sensitive) {
+        const sensitiveData = findSensitivePersonalData(fields);
+        if (sensitiveData) {
           return {
             ok: false,
-            error: "Fila " + rowNumber + ": el campo " + sensitive.fieldName + " parece contener " + sensitive.kind + ". Quitá ese dato antes de importar. No se procesó ninguna fila."
+            error: "Fila " + rowNumber + ", columna " + sensitiveData.field + ": se detectó un patrón que podría corresponder a " +
+              sensitiveData.kind + ". Eliminá ese dato antes de importar. La detección es preventiva y no exhaustiva; no se importó el archivo."
           };
         }
         const id = fields.id_oportunidad;

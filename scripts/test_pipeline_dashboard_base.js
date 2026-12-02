@@ -22,27 +22,6 @@ assert.equal(parsed.ok, true);
 assert.equal(parsed.records.length, 3);
 assert.equal(parsed.records[0].fields.observaciones_no_sensibles, "Observación con; separador");
 assert.equal(parsed.records[0].amounts.honorarios_propuestos, 1000.5);
-
-const privacyCases = [
-  {field:"observaciones_no_sensibles",value:"Contacto: erica@example.com",kind:"un correo electrónico"},
-  {field:"proxima_accion",value:"Llamar al 11 1234-5678",kind:"un posible número telefónico"},
-  {field:"observaciones_no_sensibles",value:"DNI: 30.123.456",kind:"un número de documento o identificación"},
-  {field:"fuente_origen",value:"CUIT 30-12345678-9",kind:"un número de documento o identificación"}
-];
-privacyCases.forEach((entry,index) => {
-  const privacyCsv = [headers.join(";"),makeRow({id_oportunidad:"M-PRIVACY-"+index,[entry.field]:entry.value})].join("\n");
-  const rejected = dashboard.parsePipelineCsv(privacyCsv);
-  assert.equal(rejected.ok, false, "se debe bloquear "+entry.kind+" en "+entry.field);
-  assert.match(rejected.error, /Fila 2/);
-  assert.ok(rejected.error.includes(entry.field));
-  assert.ok(rejected.error.includes(entry.kind));
-  assert.doesNotMatch(rejected.error, /erica@example|11 1234|30\.123\.456|30-12345678-9/, "el mensaje no debe repetir el dato sensible");
-});
-const safeReferenceCsv = [
-  headers.join(";"),
-  makeRow({id_oportunidad:"M-CADASTRAL-SAFE",identificacion_catastral:"11 1234-5678",fuente_origen:"https://example.com/11-1234-5678"})
-].join("\n");
-assert.equal(dashboard.parsePipelineCsv(safeReferenceCsv).ok, true, "los identificadores catastrales y números dentro de URLs no deben disparar el filtro telefónico");
 const summary = dashboard.summarizePipeline(parsed.records, "2026-11-25");
 assert.equal(summary.total, 3);
 assert.equal(summary.active, 2);
@@ -153,6 +132,33 @@ assert.match(dashboard.parsePipelineCsv(headers.join(";") + "\n" + makeRow({id_o
 const duplicateCsv = headers.join(";") + "\n" + makeRow({id_oportunidad:"M-1"}) + "\n" + makeRow({id_oportunidad:"m-1"});
 assert.match(dashboard.parsePipelineCsv(duplicateCsv).error, /duplicado/);
 assert.equal(dashboard.parsePipelineCsv(headers.join(";") + ";nombre;telefono\n").ok, false);
+const personalDataCases = [
+  {name:"correo electrónico",field:"observaciones_no_sensibles",value:"Contacto: eri@example.com",kind:"correo electrónico",secret:"eri@example.com"},
+  {name:"correo electrónico en identificación catastral",field:"identificacion_catastral",value:"contacto@ejemplo.org",kind:"correo electrónico",secret:"contacto@ejemplo.org"},
+  {name:"teléfono argentino internacional",field:"proxima_accion",value:"Llamar al +54 9 11 2345-6789",kind:"teléfono argentino",secret:"2345-6789"},
+  {name:"teléfono argentino local",field:"observaciones_no_sensibles",value:"WhatsApp 11 2345-6789",kind:"teléfono argentino",secret:"2345-6789"},
+  {name:"teléfono con característica 221",field:"fuente_origen",value:"Contacto telefónico 221 123-4567",kind:"teléfono argentino",secret:"123-4567"},
+  {name:"DNI contextual",field:"observaciones_no_sensibles",value:"DNI 12345678",kind:"DNI",secret:"12345678"},
+  {name:"CUIL contextual",field:"observaciones_no_sensibles",value:"CUIL 20-12345678-6",kind:"CUIT/CUIL",secret:"12345678"}
+];
+personalDataCases.forEach(testCase => {
+  const candidate = dashboard.parsePipelineCsv(headers.join(";") + "\n" + makeRow({
+    id_oportunidad:"M-PRIVACY-01",
+    [testCase.field]:testCase.value
+  }));
+  assert.equal(candidate.ok, false, testCase.name + " debe bloquear la importación completa");
+  assert.ok(candidate.error.includes(testCase.kind), testCase.name + " debe explicar el tipo de patrón detectado");
+  assert.match(candidate.error, /Fila 2, columna/);
+  assert.ok(!candidate.error.includes(testCase.secret), testCase.name + " no debe reproducir el dato detectado en el error");
+});
+const safeCadastralCsv = headers.join(";") + "\n" + makeRow({
+  id_oportunidad:"M-CAD-01",
+  identificacion_catastral:"12345678-9-000",
+  referencia_origen:"https://example.org/property/2211234567",
+  observaciones_no_sensibles:"Nomenclatura catastral y acceso por Ruta 7"
+});
+assert.equal(dashboard.parsePipelineCsv(safeCadastralCsv).ok, true,
+  "la nomenclatura catastral y los identificadores numéricos de URL no deben bloquearse por sí solos");
 assert.equal(dashboard.parsePipelineCsv('"a;b\n"no cerrado').ok, false);
 assert.equal(dashboard.parsePipelineCsv("x".repeat(2000001)).ok, false);
 assert.match(dashboard.parsePipelineCsv(headers.join(";") + "\n" + makeRow({id_oportunidad:"M-1"}).replace(/;[^;]*$/, "")).error, /columnas/);

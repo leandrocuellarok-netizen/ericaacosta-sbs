@@ -168,6 +168,30 @@ class Element {
   calendarDownload.listeners.click();
   assert.equal(objectUrlCalls, 3, "no debe generarse ningún archivo con datos de una importación anterior");
 
+  const personalCsv = headers.join(";") + "\n" + makeRow({
+    id_oportunidad:"M-UI-PRIVACY",
+    localidad:"Moreno",
+    tipo_activo:"Terreno",
+    etapa_comercial:"primer contacto",
+    proxima_accion:"Revisar documentación",
+    observaciones_no_sensibles:"Contacto: eri@example.com"
+  });
+  fileInput.files = [{size:personalCsv.length, text:async () => personalCsv}];
+  await fileInput.listeners.change();
+  assert.match(elements["pipeline-status"].textContent, /correo electrónico/,
+    "la interfaz debe explicar por qué se rechazó el CSV con un patrón personal");
+  assert.doesNotMatch(elements["pipeline-status"].textContent, /eri@example\.com/,
+    "el mensaje visible no debe repetir el correo detectado");
+  assert.equal(download.disabled, true, "un CSV con patrón personal no debe habilitar el resumen");
+  assert.equal(agendaDownload.disabled, true, "un CSV con patrón personal no debe habilitar la agenda");
+  assert.equal(calendarDownload.disabled, true, "un CSV con patrón personal no debe habilitar el calendario");
+  assert.equal(elements["pipeline-dashboard-output"].hidden, true,
+    "un CSV con patrón personal no debe renderizar datos en el tablero");
+  download.listeners.click();
+  agendaDownload.listeners.click();
+  calendarDownload.listeners.click();
+  assert.equal(objectUrlCalls, 3, "un CSV con patrón personal no debe permitir exportar datos anteriores");
+
   fileInput.files = [{size:validCsv.length, text:async () => validCsv}];
   await fileInput.listeners.change();
   assert.equal(download.disabled, false);
@@ -229,17 +253,6 @@ class Element {
   assert.equal(textFilter.value, "");
   assert.equal(stageFilter.children.length, 1);
   assert.equal(followUpFilter.value, "", "limpiar la sesión restablece la prioridad de seguimiento");
-  const privacyCsv = headers.join(";") + "\n" + makeRow({
-    id_oportunidad:"M-UI-PRIVACY", localidad:"Moreno", tipo_activo:"Terreno",
-    etapa_comercial:"primer contacto", proxima_accion:"Llamar al 11 1234-5678"
-  });
-  fileInput.files = [{size:privacyCsv.length, text:async () => privacyCsv}];
-  await fileInput.listeners.change();
-  assert.match(elements["pipeline-status"].textContent, /posible número telefónico/);
-  assert.doesNotMatch(elements["pipeline-status"].textContent, /11 1234-5678/, "la interfaz no debe repetir el valor detectado");
-  assert.equal(elements["pipeline-dashboard-output"].hidden, true, "un CSV con patrones de datos personales no debe llegar al tablero");
-  assert.equal(download.disabled, true, "un CSV bloqueado por privacidad no debe habilitar exportaciones");
-
   console.log("OK: importaciones, exportaciones, filtros de etapa y prioridad de seguimiento, y reinicio del tablero.");
 })().catch(error => {
   console.error(error);
