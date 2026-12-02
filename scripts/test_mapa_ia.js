@@ -1329,10 +1329,10 @@ const combinedFilters = filterReferences(all, { query: "cuartel v", locality: "c
 assert.deepEqual(combinedFilters.map(item => item.id), ["base-aerea-moreno-norte"], "la búsqueda y los filtros de localidad, actividad, próximo paso y evidencia se combinan");
 
 const filterCacheReads = Object.create(null);
-const filterCacheTrackedFields = new Set(["locality","name","address","activity","kind","recordType","business","next","availabilityStatus"]);
+const filterCacheTrackedFields = new Set(["locality","name","address","activity","kind","recordType","evidenceType","business","next","availabilityStatus"]);
 const filterCacheRecord = {
   type:"opportunity",id:"filter-cache",name:"Referencia de prueba",address:"Ruta 23",locality:"Trujui",
-  activity:"Industria",kind:"industrial",business:"Depósito",recordType:"Contexto productivo",
+  activity:"Industria",kind:"industrial",business:"Depósito",recordType:"Contexto productivo",evidenceType:"Ordenanza municipal publicada en SIBOM",
   next:"Solicitar zonificación y factibilidad",stage:"documented",evidence:"Normativa publicada"
 };
 const filterCacheProxy = new Proxy(filterCacheRecord,{
