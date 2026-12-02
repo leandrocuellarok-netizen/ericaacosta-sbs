@@ -229,6 +229,17 @@ class Element {
   assert.equal(textFilter.value, "");
   assert.equal(stageFilter.children.length, 1);
   assert.equal(followUpFilter.value, "", "limpiar la sesión restablece la prioridad de seguimiento");
+  const privacyCsv = headers.join(";") + "\\n" + makeRow({
+    id_oportunidad:"M-UI-PRIVACY", localidad:"Moreno", tipo_activo:"Terreno",
+    etapa_comercial:"primer contacto", proxima_accion:"Llamar al 11 1234-5678"
+  });
+  fileInput.files = [{size:privacyCsv.length, text:async () => privacyCsv}];
+  await fileInput.listeners.change();
+  assert.match(elements["pipeline-status"].textContent, /posible número telefónico/);
+  assert.doesNotMatch(elements["pipeline-status"].textContent, /11 1234-5678/, "la interfaz no debe repetir el valor detectado");
+  assert.equal(elements["pipeline-dashboard-output"].hidden, true, "un CSV con patrones de datos personales no debe llegar al tablero");
+  assert.equal(download.disabled, true, "un CSV bloqueado por privacidad no debe habilitar exportaciones");
+
   console.log("OK: importaciones, exportaciones, filtros de etapa y prioridad de seguimiento, y reinicio del tablero.");
 })().catch(error => {
   console.error(error);
