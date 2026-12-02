@@ -10160,7 +10160,7 @@ function filterReferences(items,options){
   if(!activityMatches)return;
   const nextStepMatches=referenceMatchesNextStep(item,nextStep);
   if(!nextStepMatches)return;
-  const evidenceClass=referenceFilterIndex(item).evidenceClass;
+  const evidenceClass=evidence==="all"?"":referenceFilterIndex(item).evidenceClass;
   const evidenceMatches=evidence==="all"||
     (evidence==="published-source"&&evidenceClass==="third-party-listing")||
     (evidence==="documented"&&evidenceClass==="institutional-evidence")||
