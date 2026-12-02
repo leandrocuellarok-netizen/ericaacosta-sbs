@@ -10027,6 +10027,7 @@ function referenceFilterIndex(item){
   const index={
     isPublished,
     kind:item.kind,
+    evidenceClass:evidenceMetadata(item).classKey,
     localityTokens:referenceFilterTokens(localityValues),
     activityTokens:referenceFilterTokens(activityValues),
     nextStepTokens:referenceFilterTokens(nextStepValues)
@@ -10159,7 +10160,7 @@ function filterReferences(items,options){
   if(!activityMatches)return;
   const nextStepMatches=referenceMatchesNextStep(item,nextStep);
   if(!nextStepMatches)return;
-  const evidenceClass=evidenceMetadata(item).classKey;
+  const evidenceClass=referenceFilterIndex(item).evidenceClass;
   const evidenceMatches=evidence==="all"||
     (evidence==="published-source"&&evidenceClass==="third-party-listing")||
     (evidence==="documented"&&evidenceClass==="institutional-evidence")||
