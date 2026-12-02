@@ -477,7 +477,7 @@ assert.deepEqual(mapFiltersFromScope("unverified"), { category: "opportunity", e
 assert.deepEqual(mapFiltersFromScope("published"), { category: "published", evidence: "published-source" }, "la capa publicada aplica su clasificación de evidencia");
 assert.equal(mapFiltersFromScope("custom"), null, "una combinación heredada personalizada no se sobrescribe sin intervención");
 assert.deepEqual(parseMapViewState("?tipo=desconocido&sector=ilegal&evidencia=pendiente&vigencia=ilegal&diligencia=ilegal&geolocalizacion=ilegal&ref=falso", all), {
-  query: "", category: "all", kind: "all", locality: "all", activity: "all", nextStep: "all", evidence: "all", availability: "all", diligence: "all", geolocation: "all", ref: null
+  query: "", category: "all", kind: "all", locality: "all", activity: "all", nextStep: "all", evidence: "all", availability: "all", diligence: "all", geolocation: "all", revalidationOnly: false, ref: null
 }, "los parámetros no permitidos vuelven a valores seguros");
 assert.equal(parseMapViewState("?q=" + "x".repeat(140), all).query.length, 100, "la búsqueda compartida se limita a cien caracteres");
 const normalizedMapView = normalizeMapViewState({
