@@ -333,7 +333,7 @@ assert.equal(readStaticAtlasCount("atlas-documented-count"), String(initialInven
 assert.equal(readStaticAtlasCount("atlas-hypotheses-count"), String(initialInventoryCounts.hypotheses).padStart(2, "0"));
 assert.equal(readStaticAtlasCount("atlas-published-count"), String(initialInventoryCounts.published), "el HTML inicial coincide con los avisos y proyectos publicados");
 assert.equal(readStaticAtlasCount("atlas-total-count"), initialInventoryCounts.total + " / " + initialInventoryCounts.total, "el HTML inicial coincide con el total del inventario");
-assert.ok(mapPage.includes(initialInventoryCounts.total + " referencias · " + initialInventoryCounts.localities + " localidades · " + initialInventoryCounts.documented + " contextos con fuente · " + initialInventoryCounts.hypotheses + " hipótesis · " + initialInventoryCounts.published + " avisos y proyectos"), "el resumen estático coincide con el catálogo");
+assert.ok(mapPage.includes(initialInventoryCounts.total + " referencias · " + initialInventoryCounts.localities + " localidades · " + initialInventoryCounts.documented + " evidencias institucionales · " + initialInventoryCounts.thirdParty + " declaraciones de terceros · " + initialInventoryCounts.unverified + " afirmaciones sin corroborar · " + initialInventoryCounts.hypotheses + " hipótesis · " + initialInventoryCounts.published + " avisos y proyectos"), "el resumen estático coincide con la clasificación del catálogo");
 assert.ok(mapPage.includes(initialInventoryCounts.total + " de " + initialInventoryCounts.total + " referencias visibles"), "el estado estático coincide con el catálogo");
 assert.ok(mapPage.includes("No hay referencias para esta combinación"), "el estado vacío ayuda a recuperar una búsqueda sin resultados");
 assert.ok(mapPage.includes("evidencia institucional") && mapPage.includes("declaración de tercero") && mapPage.includes("hipótesis") && mapPage.includes("fichas sin coordenadas verificables siguen en el índice"), "la leyenda distingue evidencia institucional, declaraciones de terceros, hipótesis y referencias sin punto");
@@ -963,7 +963,7 @@ assert.ok(!source.includes('publishedProperties.forEach(item => {\n  item.lastCh
 assert.ok(source.includes("No hay constancia individual de consulta de la fuente"), "una ficha sin evidencia individual no recibe una afirmación automática de accesibilidad");
 assert.equal(filterReferences(all, { query: "Isabel la Católica", category: "published" }).length, 1);
 assert.equal(filterReferences(all, { query: "Santa Teresa", category: "published" }).length, 2, "la búsqueda distingue las dos publicaciones de Santa Teresa con direcciones diferentes");
-assert.equal(filterReferences(all, { evidence: "documented" }).length, 13, "el filtro documentado muestra todos los contextos con fuente");
+assert.equal(filterReferences(all, { evidence: "documented" }).length, 12, "el filtro institucional excluye la declaración del operador");
 assert.equal(filterReferences(all, { evidence: "published-source" }).length, publishedProperties.length, "el nivel de evidencia separa avisos de terceros de contextos institucionales");
 assert.equal(filterReferences(all, { evidence: "hypothesis" }).length, 1, "el filtro de hipótesis no mezcla localidades sin clasificar");
 assert.deepEqual(filterReferences(all, { kind: "industrial" }).map(item => item.id), ["rp25", "ecoparque", "base-aerea-moreno-norte", "ordenanza-7542-26-habilitaciones-industriales-logistica"], "el filtro productivo/logístico incluye Base Aérea y la normativa de habilitaciones");
