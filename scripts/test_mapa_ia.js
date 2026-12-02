@@ -1839,6 +1839,7 @@ assert.ok(source.includes('reviewImportInput.addEventListener("change"'));
 assert.ok(mapPage.includes('id="import-review"'));
 assert.ok(mapPage.includes('id="import-review-file"'));
 assert.match(mapPage, /ante diferencias, no se sobrescriben automáticamente/i);
+assert.match(mapPage, /importando un JSON v2 o v3/i, "la ayuda de bitácora coincide con las versiones que admite el importador");
 assert.ok(styles.includes(".map-review-toolbar-actions"));
 assert.ok(styles.includes(".map-review-import-note"));
 
