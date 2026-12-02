@@ -518,7 +518,7 @@ def main() -> None:
                     '"fill-color": "#4a4d46"',
                     '"line-color": "#444840"',
                     "function buildCsv",
-                    "function buildGeoJson(items)",
+                    "function buildGeoJson(items",
                     "function buildTerritorialBrief(item, generatedAt)",
                     "function buildTerritorialBriefHtml(brief)",
                     "function downloadTerritorialBrief(item)",

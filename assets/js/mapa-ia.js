@@ -10585,14 +10585,16 @@ async function resolvePublishedGeoreferencesCached(items, fetcher, context, stor
   };
 }
 
-function buildCsv(items) {
+function buildCsv(items, referenceDate) {
   const headers = [
     "tipo", "nombre", "latitud_referencia", "longitud_referencia", "categoria", "nivel_evidencia",
     "linea_a_investigar", "evidencia_publica", "estado_de_verificacion", "proximo_paso", "fuente",
     "alcance_de_coordenada", "fuente_de_coordenada", "fecha_de_georreferenciacion", "localidad", "ubicacion_publicada", "direccion_publicada",
     "precio_publicado", "moneda", "superficie_terreno_m2", "superficie_cubierta_m2",
     "nota_de_superficie", "fecha_aviso", "geolocalizacion", "disponibilidad",
-    "actividad", "tipo_de_evidencia", "nivel_de_confianza", "fecha_de_fuente", "fecha_de_consulta"
+    "actividad", "tipo_de_evidencia", "nivel_de_confianza", "fecha_de_fuente", "fecha_de_consulta",
+    "estado_vigencia_publicacion", "detalle_vigencia_publicacion", "revalidacion_requerida",
+    "dias_desde_ultima_revision", "umbral_revalidacion_dias", "codigo_http_fuente"
   ];
   const rows = items.map(item => {
     const isLocality = item.type === "locality";
@@ -10628,19 +10630,26 @@ function buildCsv(items) {
       publishedOfferStatus(item)
     ] : ["","","","","","","","","","",""];
     const metadata = evidenceMetadata(item);
+    const publicationReview = isPublished ? publishedRevalidationState(item, referenceDate) : null;
     const traceability = [
       isPublished ? publishedOfferText(item, item.activity || "Actividad inmobiliaria publicada") : (item.activity || (isLocality ? "" : (kindLabel[item.kind] || ""))),
       metadata.evidenceType,
       metadata.confidence,
       isPublished ? publishedPublicationDate(item) : metadata.sourceDate,
-      isPublished ? "" : metadata.consultedAt
+      isPublished ? (item.lastCheckedAt || "") : metadata.consultedAt,
+      publicationReview ? publicationReview.key : "",
+      publicationReview ? publicationReview.label : "",
+      publicationReview ? (publicationReview.needsRevalidation ? "Sí" : "No") : "",
+      publicationReview && publicationReview.daysSinceReview != null ? publicationReview.daysSinceReview : "",
+      publicationReview ? PUBLISHED_REVALIDATION_MAX_AGE_DAYS : "",
+      publicationReview && publicationReview.httpStatus != null ? publicationReview.httpStatus : ""
     ];
     return base.concat(details, traceability);
   });
   return "\uFEFF" + [headers, ...rows].map(row => row.map(csvCell).join(",")).join("\r\n");
 }
 
-function buildGeoJson(items) {
+function buildGeoJson(items, referenceDate) {
   const features = items.map(item => {
     const isLocality = item.type === "locality";
     const isPublished = item.type === "published";
@@ -10652,6 +10661,7 @@ function buildGeoJson(items) {
     const coordinateSourceUrl = isPublished ? null : item.coordinateSource;
     const coordinateCheckedAt = isPublished ? null : item.coordinateCheckedAt;
     const metadata = evidenceMetadata(item);
+    const publicationReview = isPublished ? publishedRevalidationState(item, referenceDate) : null;
     const geometry = hasCoordinates(item) ? { type: "Point", coordinates: [Number(item.lng), Number(item.lat)] } : null;
     return {
       type: "Feature",
@@ -10675,7 +10685,7 @@ function buildGeoJson(items) {
         evidence_type: metadata.evidenceType,
         confidence_level: metadata.confidence,
         source_date: isPublished ? (publishedPublicationDate(item) || null) : (metadata.sourceDate || null),
-        source_consulted_at: isPublished ? null : (metadata.consultedAt || null),
+        source_consulted_at: isPublished ? (item.lastCheckedAt || null) : (metadata.consultedAt || null),
         locality: isPublished ? publishedOfferText(item, item.locality) : (item.locality || null),
         published_address: isPublished ? publishedOfferText(item, item.address) : null,
         published_price: isPublished ? publishedOfferText(item, item.price) : null,
@@ -10686,6 +10696,12 @@ function buildGeoJson(items) {
         publication_date: isPublished ? (publishedPublicationDate(item) || null) : null,
         geolocation_status: isPublished ? publishedOfferText(item, item.geolocationStatus) : null,
         availability_status: isPublished ? publishedOfferStatus(item) : null,
+        publication_freshness_status: publicationReview ? publicationReview.key : null,
+        publication_freshness_label: publicationReview ? publicationReview.label : null,
+        publication_revalidation_required: publicationReview ? publicationReview.needsRevalidation : null,
+        publication_review_age_days: publicationReview ? publicationReview.daysSinceReview : null,
+        publication_review_threshold_days: publicationReview ? PUBLISHED_REVALIDATION_MAX_AGE_DAYS : null,
+        publication_http_status: publicationReview ? publicationReview.httpStatus : null,
         parcel_identified: false,
         availability_verified: false
       }
@@ -10694,8 +10710,13 @@ function buildGeoJson(items) {
   return {
     type: "FeatureCollection",
     name: "VILANOVA AI MAP de Moreno — referencias territoriales y publicaciones inmobiliarias",
-    description: "Exportación de las referencias visibles del inventario exploratorio de MORENO.",
-    disclaimer: "Solo se exportan puntos con fuente cartográfica y fecha de verificación registradas. Las referencias sin coordenada trazable y las publicaciones sin coincidencia inequívoca conservan geometry:null y siguen en el índice. Ninguna coordenada identifica una parcela ni acredita titularidad, disponibilidad, zonificación, factibilidad o rentabilidad.",
+    description: "Exportación de las referencias visibles del inventario exploratorio de MORENO, con trazabilidad y estado de revalidación de publicaciones de terceros.",
+    disclaimer: "Solo se exportan puntos con fuente cartográfica y fecha de verificación registradas. Las referencias sin coordenada trazable y las publicaciones sin coincidencia inequívoca conservan geometry:null y siguen en el índice. Ninguna coordenada identifica una parcela ni acredita titularidad, disponibilidad, zonificación, factibilidad o rentabilidad. El estado de revalidación de publicaciones usa un umbral operativo interno y no confirma disponibilidad.",
+    publication_review_policy: {
+      applies_to: "Propiedades y desarrollos publicados",
+      max_age_days: PUBLISHED_REVALIDATION_MAX_AGE_DAYS,
+      note: "Umbral operativo interno para solicitar revalidación; no acredita disponibilidad, vigencia comercial, precio ni situación dominial."
+    },
     features
   };
 }

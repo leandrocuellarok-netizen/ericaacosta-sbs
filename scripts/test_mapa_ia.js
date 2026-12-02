@@ -1440,13 +1440,17 @@ assert.ok(csv.includes("no identifica una parcela"), "CSV conserva la advertenci
 const firstPublishedRecord = publishedProperties.find(item => item.id === "moreno-lote-tres-de-febrero-7800");
 assert.ok(firstPublishedRecord && firstPublishedRecord.source && firstPublishedRecord.agency && firstPublishedRecord.contact, "el inventario conserva trazabilidad de origen en el registro de prueba");
 const firstPublishedReference = all.find(item => item.id === firstPublishedRecord.id);
-const publishedCsv = buildCsv([firstPublishedReference]);
+const publishedCsv = buildCsv([firstPublishedReference], "2026-12-01");
 assert.ok(publishedCsv.includes("precio_publicado"), "CSV incluye el campo de precio de los avisos");
 assert.ok(publishedCsv.includes(publishedOfferText(firstPublishedRecord, firstPublishedRecord.price)), "CSV conserva el precio publicado sin reinterpretarlo");
 assert.ok(publishedCsv.includes("Geolocalización pendiente"), "CSV conserva el estado de geolocalización pendiente");
+assert.ok(publishedCsv.includes("estado_vigencia_publicacion") && publishedCsv.includes("detalle_vigencia_publicacion"), "CSV incorpora el estado de frescura de publicaciones");
+assert.ok(publishedCsv.includes(firstPublishedRecord.lastCheckedAt), "CSV conserva la fecha de última consulta registrada de la publicación");
+assert.ok(publishedCsv.includes('"recent"') && publishedCsv.includes('"No"'), "CSV distingue una revisión reciente que no requiere revalidación");
+assert.ok(publishedCsv.includes('"14"'), "CSV documenta el umbral operativo de revalidación");
 assert.ok(!publishedCsv.includes(firstPublishedRecord.source), "CSV no expone la URL del aviso");
 assert.ok(!publishedCsv.includes(firstPublishedRecord.agency) && !publishedCsv.includes(firstPublishedRecord.contact), "CSV no expone inmobiliaria ni contacto");
-assert.ok(!/anunciante|contacto_publico|fecha_revision/i.test(publishedCsv), "CSV no incluye columnas de oferente, contacto ni fecha de consulta");
+assert.ok(!/anunciante|contacto_publico|fecha_revision/i.test(publishedCsv), "CSV conserva la protección de oferentes y contactos y no agrega una columna interna fecha_revision");
 
 const spreadsheetSafetyCsv = buildCsv([{
   type: "published",
@@ -1517,16 +1521,49 @@ assert.ok(
   buildGeoJson(all).features.some(feature => feature.properties.source_url === "https://sibom.slyt.gba.gob.ar/bulletins/14607/contents/2361465"),
   "GeoJSON conserva el enlace a la fuente pública de las referencias territoriales"
 );
-const publishedGeoFeature = buildGeoJson([firstPublishedReference]).features[0];
+const publishedGeoFeature = buildGeoJson([firstPublishedReference], "2026-12-01").features[0];
 assert.equal(publishedGeoFeature.properties.source_url, null, "GeoJSON omite la URL del aviso inmobiliario");
 assert.equal(publishedGeoFeature.properties.coordinate_source_url, null, "GeoJSON omite la URL de georreferencia de la oportunidad publicada");
 assert.equal(publishedGeoFeature.properties.coordinate_checked_at, null, "GeoJSON no publica fecha de consulta de la oportunidad");
-assert.equal(publishedGeoFeature.properties.source_consulted_at, null, "GeoJSON no publica fecha de consulta de la oportunidad");
+assert.equal(publishedGeoFeature.properties.source_consulted_at, firstPublishedRecord.lastCheckedAt, "GeoJSON conserva la fecha de última consulta registrada de la publicación");
 assert.equal(publishedGeoFeature.properties.agency, undefined, "GeoJSON no expone el oferente");
 assert.equal(publishedGeoFeature.properties.public_contact, undefined, "GeoJSON no expone el contacto");
 assert.equal(publishedGeoFeature.properties.checked_at, undefined, "GeoJSON no expone fecha de revisión");
 assert.ok(!JSON.stringify(publishedGeoFeature).includes(firstPublishedRecord.agency), "GeoJSON no serializa el nombre del oferente");
 assert.ok(!JSON.stringify(publishedGeoFeature).includes(firstPublishedRecord.contact), "GeoJSON no serializa el contacto");
+assert.equal(publishedGeoFeature.properties.publication_freshness_status, "recent", "GeoJSON conserva el estado reciente de la publicación");
+assert.equal(publishedGeoFeature.properties.publication_freshness_label.includes(firstPublishedRecord.lastCheckedAt.split("-").reverse().join("/")), true, "GeoJSON conserva la fecha en la etiqueta de vigencia");
+assert.equal(publishedGeoFeature.properties.publication_revalidation_required, false, "GeoJSON indica que una revisión reciente no requiere revalidación");
+assert.equal(publishedGeoFeature.properties.publication_review_age_days, 4, "GeoJSON conserva la antigüedad exacta de la revisión");
+assert.equal(publishedGeoFeature.properties.publication_review_threshold_days, 14, "GeoJSON conserva el umbral operativo");
+assert.equal(publishedGeoFeature.properties.publication_http_status, null, "GeoJSON no inventa un estado HTTP cuando no está registrado");
+assert.equal(buildGeoJson([firstPublishedReference], "2026-12-01").publication_review_policy.max_age_days, 14, "GeoJSON documenta el alcance del umbral de revalidación");
+const exportReviewCases = [
+  { key: "recent", item: { ...firstPublishedRecord, type: "published", lastCheckedAt: "2026-11-30", verificationStatus: "Fuente primaria accesible." }, age: 1, required: false, http: null },
+  { key: "stale", item: { ...firstPublishedRecord, type: "published", lastCheckedAt: "2026-11-01", verificationStatus: "Fuente primaria accesible." }, age: 30, required: true, http: null },
+  { key: "inaccessible", item: { ...firstPublishedRecord, type: "published", lastCheckedAt: "2026-11-27", verificationStatus: "Fuente primaria inaccesible (HTTP 410) en la revisión registrada." }, age: 4, required: true, http: 410 },
+  { key: "unknown", item: { ...firstPublishedRecord, type: "published", lastCheckedAt: "", verificationStatus: "Fuente primaria accesible." }, age: null, required: true, http: null },
+  { key: "future", item: { ...firstPublishedRecord, type: "published", lastCheckedAt: "2026-12-02", verificationStatus: "Fuente primaria accesible." }, age: -1, required: true, http: null }
+];
+for (const reviewCase of exportReviewCases) {
+  const csvExport = buildCsv([reviewCase.item], "2026-12-01");
+  const geoExport = buildGeoJson([reviewCase.item], "2026-12-01");
+  const properties = geoExport.features[0].properties;
+  assert.ok(csvExport.includes('"' + reviewCase.key + '"'), "CSV exporta el estado " + reviewCase.key);
+  assert.ok(csvExport.includes('"' + (reviewCase.required ? "Sí" : "No") + '"'), "CSV exporta la necesidad de revalidación para " + reviewCase.key);
+  assert.ok(csvExport.includes('"14"'), "CSV exporta el umbral operativo para " + reviewCase.key);
+  assert.equal(properties.publication_freshness_status, reviewCase.key, "GeoJSON exporta el estado " + reviewCase.key);
+  assert.equal(properties.publication_revalidation_required, reviewCase.required, "GeoJSON exporta la necesidad de revalidación para " + reviewCase.key);
+  assert.equal(properties.publication_review_age_days, reviewCase.age, "GeoJSON exporta la antigüedad de revisión para " + reviewCase.key);
+  assert.equal(properties.publication_http_status, reviewCase.http, "GeoJSON exporta el HTTP registrado para " + reviewCase.key);
+  assert.equal(properties.source_consulted_at, reviewCase.item.lastCheckedAt || null, "GeoJSON conserva la fecha de consulta para " + reviewCase.key);
+  assert.equal(properties.source_url, null, "GeoJSON no expone la URL directa del aviso para " + reviewCase.key);
+  assert.equal(properties.agency, undefined, "GeoJSON no expone la inmobiliaria para " + reviewCase.key);
+  assert.equal(properties.public_contact, undefined, "GeoJSON no expone el contacto para " + reviewCase.key);
+  assert.ok(!csvExport.includes(reviewCase.item.source), "CSV no expone la URL directa del aviso para " + reviewCase.key);
+  assert.ok(!csvExport.includes(reviewCase.item.agency) && !csvExport.includes(reviewCase.item.contact), "CSV no expone inmobiliaria ni contacto para " + reviewCase.key);
+}
+
 assert.equal(
   JSON.parse(JSON.stringify(buildGeoJson(all))).features.length,
   all.length,
