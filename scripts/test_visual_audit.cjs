@@ -736,11 +736,12 @@ await page.locator("#reset-map").click();
       }
 
       if (await page.locator(".maplibregl-canvas").count()) {
+        await page.locator("#reset-map").click();
+        await page.waitForFunction(() => document.getElementById("search-results-status")?.textContent.startsWith("376 referencias cargadas:"), null, { timeout: 5000 });
         const ecoparqueMarker = page.locator('.map-pin-third-party[data-map-reference="ecoparque"]');
         await ecoparqueMarker.waitFor({ state: "attached", timeout: 5000 }).catch(() => {});
-        const renderedMarkers = await page.locator(".maplibregl-marker").evaluateAll(elements => elements.map(element => ({ className: element.className || "", reference: element.getAttribute("data-map-reference") || "", childClass: element.firstElementChild?.className || "", childReference: element.firstElementChild?.getAttribute("data-map-reference") || "" })));
-        const mapDiagnostics = await page.locator("#map").evaluate(element => ({ traceableReferences: element.dataset.traceableReferenceCount || null, markersAdded: element.dataset.mapMarkerCount || null, children: Array.from(element.children).map(child => ({ tag: child.tagName, className: child.className || "" })) }));
-        check(await ecoparqueMarker.count() === 1, "mapa-ia: el marcador del Ecoparque distingue una declaración pública de tercero; diagnóstico: " + JSON.stringify({ renderedMarkers, mapDiagnostics }));
+        const renderedMarkers = await page.locator(".map-pin").evaluateAll(elements => elements.map(element => ({ className: element.className, reference: element.getAttribute("data-map-reference") || "" })));
+        check(await ecoparqueMarker.count() === 1, "mapa-ia: tras restablecer filtros, el marcador del Ecoparque distingue una declaración pública de tercero; marcadores: " + JSON.stringify(renderedMarkers));
       }
       const thesisCard = page.locator('[data-map-item="rp25"]');
       if (!(await thesisCard.evaluate(element => element.open))) await thesisCard.locator("summary").click();
