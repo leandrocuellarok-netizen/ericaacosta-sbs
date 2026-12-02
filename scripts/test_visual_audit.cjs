@@ -877,7 +877,7 @@ async function auditOriginacionFlow(browser) {
     await page.locator("#contact-interest").selectOption("Presentar un terreno o inmueble");
     await page.locator("#contact-zone").fill("La Reja");
     await page.locator("#contact-timing").selectOption("Entre 1 y 3 meses");
-    await page.locator("#property-data-disclosure > summary").click();
+    check(await page.locator("#property-data-disclosure").evaluate(element => element.open), "originación: al presentar un inmueble, los detalles opcionales se abren automáticamente");
     check(await page.locator("#contact-asset-relationship").isVisible(), "originación: el vínculo declarado con el inmueble está disponible dentro de los detalles opcionales");
     check(await page.locator("#contact-asset-relationship").getAttribute("required") === null, "originación: declarar el vínculo con el inmueble no es obligatorio");
     await page.locator("#contact-asset-relationship").selectOption("Represento al titular con autorización");
