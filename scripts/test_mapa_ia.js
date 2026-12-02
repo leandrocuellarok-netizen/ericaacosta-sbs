@@ -1711,6 +1711,11 @@ assert.deepEqual(migratedFeasibilityState.rp25.infrastructure, {
 }, "el registro combinado se conserva como antecedente, sin certificar infraestructura");
 assert.equal(migratedFeasibilityState.rp25.environmental, undefined, "la dimensión ambiental/hidráulica nueva comienza pendiente");
 assert.equal(getReviewSummary(migratedFeasibilityState, "rp25").completed, 0, "la migración no cuenta el antecedente combinado como control verificado");
+const migratedFeasibilityExport = buildReviewExport(migratedFeasibilityState, opportunities, "2026-12-02T07:00:00.000Z");
+const migratedInfrastructureExport = migratedFeasibilityExport.references.find(reference => reference.id === "rp25");
+assert.equal(migratedInfrastructureExport.completed_tasks, 0);
+assert.equal(migratedInfrastructureExport.tasks.find(task => task.id === "infrastructure").legacy_reason, "El control anterior agrupaba servicios, accesos y condiciones ambientales e hidráulicas. Se conserva como antecedente y requiere revisión específica.");
+assert.equal(migratedInfrastructureExport.tasks.find(task => task.id === "environmental").review_recorded, false, "la exportación v3 no infiere una revisión ambiental a partir del registro combinado");
 const restoredReviewState = readReviewState({
   getItem: key => key === REVIEW_STORAGE_KEY ? JSON.stringify(firstReviewState) : null
 }, opportunities);
