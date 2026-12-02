@@ -418,7 +418,7 @@ assert.ok(styles.includes(".map-advanced-filter-grid") && styles.includes("#open
 assert.ok(styles.includes(".map-filter-field"), "los controles muestran etiquetas y foco visible");
 assert.ok(styles.includes(".map-published-status"), "las fichas distinguen visualmente el estado comercial registrado");
 assert.ok(styles.includes(".map-public-contact-link"), "los teléfonos y emails públicos tienen accesos directos con estilo propio");
-assert.ok(mapPage.includes("No se publican inmobiliarias, anunciantes, contactos ni enlaces directos a avisos") && mapPage.includes("fecha de última revisión interna") && mapPage.includes("umbral operativo de 14 días") && mapPage.includes("no confirma disponibilidad"), "la página explica privacidad, fecha de revisión interna y alcance de la revalidación");
+assert.ok(mapPage.includes("No se reproducen inmobiliarias, anunciantes ni datos de contacto") && mapPage.includes("fuente pública original") && mapPage.includes("fecha de última revisión interna") && mapPage.includes("umbral operativo de 14 días") && mapPage.includes("no confirma disponibilidad"), "la página explica privacidad, fuente original, fecha de revisión interna y alcance de la revalidación");
 assert.ok(styles.includes(".map-published-review-date") && styles.includes(".map-published-review-date--stale") && styles.includes(".map-published-review-date--inaccessible"), "las fichas distinguen revisión reciente, vencida y fuente inaccesible");
 assert.ok(styles.includes(".map-toolbar-actions"), "las acciones del mapa se agrupan fuera de los filtros");
 assert.equal(getSharedReferenceId("?ref=rp25", all), "rp25", "se reconoce una referencia válida desde la URL");
