@@ -9600,6 +9600,13 @@ function publishedRevalidationState(item, referenceDate) {
   };
 }
 
+function countPublishedRevalidations(items, referenceDate) {
+  const list = Array.isArray(items) ? items : [];
+  return list.reduce((count, item) => count + (
+    item && typeof item === "object" && publishedRevalidationState(item, referenceDate).needsRevalidation ? 1 : 0
+  ), 0);
+}
+
 function normalizedDiligenceText(value) {
   return String(value || "").trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es-AR");
 }
@@ -11300,6 +11307,7 @@ function initMapPage(doc) {
     documented: doc.getElementById("atlas-documented-count"),
     hypotheses: doc.getElementById("atlas-hypotheses-count"),
     published: doc.getElementById("atlas-published-count"),
+    revalidation: doc.getElementById("atlas-revalidation-count"),
     total: doc.getElementById("atlas-total-count"),
     status: doc.getElementById("atlas-index-status"),
     summary: doc.getElementById("atlas-index-summary")
@@ -12347,10 +12355,17 @@ function initMapPage(doc) {
 
   function updateAtlasIndex(items, precomputedCounts) {
     const counts = precomputedCounts || countInventory(items);
+    const revalidationCount = countPublishedRevalidations(
+      (Array.isArray(items) ? items : []).filter(item => item && item.type === "published")
+    );
     if (atlasCounts.localities) atlasCounts.localities.textContent = String(counts.localities).padStart(2, "0");
     if (atlasCounts.documented) atlasCounts.documented.textContent = String(counts.documented).padStart(2, "0");
     if (atlasCounts.hypotheses) atlasCounts.hypotheses.textContent = String(counts.hypotheses).padStart(2, "0");
     if (atlasCounts.published) atlasCounts.published.textContent = String(counts.published).padStart(2, "0");
+    if (atlasCounts.revalidation) {
+      atlasCounts.revalidation.textContent = String(revalidationCount).padStart(2, "0");
+      atlasCounts.revalidation.setAttribute("aria-label", revalidationCount + " fuentes a revalidar en esta vista");
+    }
     if (atlasCounts.total) atlasCounts.total.textContent = counts.total + " / " + all.length;
     const thirdPartyLabel = counts.thirdParty === 1 ? "declaración de tercero" : "declaraciones de terceros";
     const unverifiedLabel = counts.unverified === 1 ? "afirmación sin corroborar" : "afirmaciones sin corroborar";
@@ -12823,7 +12838,7 @@ if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     localities, opportunities, publishedProperties, all, countInventory, summarizeVisibleReferences, countUnlocatedReferences, referenceDisplayName, filterReferences, searchMatchFieldLabels, invalidateReferenceSearchIndex, safePublishedSourceUrl, evidenceMetadata, evidenceMarkerKind, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches,
     mapScopeFromFilters, mapFiltersFromScope,
-    availabilityFilterKey, formatSourceReviewDate, publishedRevalidationState, PUBLISHED_REVALIDATION_MAX_AGE_DAYS, publishedDiligenceSummary, publishedOfferText, publishedPublicationDate, collectPotentialDuplicatePairs,
+    availabilityFilterKey, formatSourceReviewDate, publishedRevalidationState, countPublishedRevalidations, PUBLISHED_REVALIDATION_MAX_AGE_DAYS, publishedDiligenceSummary, publishedOfferText, publishedPublicationDate, collectPotentialDuplicatePairs,
     paginatePublishedCards, PUBLISHED_CARD_PAGE_SIZE,
     resolvePublishedGeoreferences, resolvePublishedGeoreferencesCached,
     readGeorefCache, writeGeorefCache, GEOREF_MAX_CONCURRENCY,
