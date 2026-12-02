@@ -187,7 +187,7 @@ assert.deepEqual(renderSummary.localities.map(item => item.id), ["located-locali
 assert.deepEqual(renderSummary.opportunities.map(item => item.id), ["unlocated-context", "unlocated-hypothesis"], "el resumen de render conserva todas las referencias territoriales");
 assert.deepEqual(renderSummary.published.map(item => item.id), ["unlocated-publication"], "el resumen de render separa las publicaciones visibles");
 assert.deepEqual([...renderSummary.ids], renderSummaryFixtures.map(item => item.id), "el conjunto de IDs permite sincronizar marcadores sin búsquedas anidadas");
-assert.deepEqual(renderSummary.counts, { localities: 1, documented: 1, hypotheses: 1, published: 1, total: 4 }, "el resumen conserva los recuentos por tipo y evidencia");
+assert.deepEqual(renderSummary.counts, { localities: 1, documented: 0, thirdParty: 0, unverified: 1, hypotheses: 1, published: 1, total: 4 }, "una referencia sin fuente clasificada se cuenta como afirmación no corroborada");
 assert.equal(renderSummary.unlocated, 3, "las referencias sin coordenadas se cuentan sin excluirlas del índice");
 assert.equal(countUnlocatedReferences(renderSummaryFixtures), 3, "el contador independiente identifica las fichas sin coordenadas trazables");
 const fullRenderSummary = summarizeVisibleReferences(all, { includeUnlocated: false });
