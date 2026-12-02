@@ -1329,7 +1329,7 @@ const combinedFilters = filterReferences(all, { query: "cuartel v", locality: "c
 assert.deepEqual(combinedFilters.map(item => item.id), ["base-aerea-moreno-norte"], "la búsqueda y los filtros de localidad, actividad, próximo paso y evidencia se combinan");
 
 const filterCacheReads = Object.create(null);
-const filterCacheTrackedFields = new Set(["locality","name","address","activity","kind","recordType","evidenceType","business","next","availabilityStatus"]);
+const filterCacheTrackedFields = new Set(["locality","name","address","activity","kind","recordType","evidenceType","stage","business","next","availabilityStatus"]);
 const filterCacheRecord = {
   type:"opportunity",id:"filter-cache",name:"Referencia de prueba",address:"Ruta 23",locality:"Trujui",
   activity:"Industria",kind:"industrial",business:"Depósito",recordType:"Contexto productivo",evidenceType:"Ordenanza municipal publicada en SIBOM",
@@ -1353,6 +1353,13 @@ filterCacheRecord.next = "Relevar campo y accesos";
 invalidateReferenceSearchIndex(filterCacheProxy);
 assert.deepEqual(filterReferences([filterCacheProxy],filterCacheOptions),[],"la invalidación actualiza localidad, actividad y próximo paso tras modificar una referencia");
 assert.ok(filterCacheReads.locality>filterCacheReadsAfterFirstPass.locality && filterCacheReads.activity>filterCacheReadsAfterFirstPass.activity && filterCacheReads.next>filterCacheReadsAfterFirstPass.next,"la invalidación reconstruye los campos que cambiaron");
+filterCacheRecord.locality = "Trujui";
+filterCacheRecord.activity = "Industria";
+filterCacheRecord.kind = "industrial";
+filterCacheRecord.next = "Solicitar zonificación y factibilidad";
+filterCacheRecord.evidenceType = "Sitio oficial del operador";
+invalidateReferenceSearchIndex(filterCacheProxy);
+assert.deepEqual(filterReferences([filterCacheProxy],{...filterCacheOptions,evidence:"third-party"}).map(item=>item.id),["filter-cache"],"la invalidación también actualiza la clasificación de procedencia");
 
 const shortTokenFixtures = [
   { type: "opportunity", id: "cuartel-v-exact", name: "Cuartel V", stage: "documented" },
