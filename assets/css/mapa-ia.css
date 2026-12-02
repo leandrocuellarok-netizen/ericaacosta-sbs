@@ -626,6 +626,11 @@
   border-radius: 0;
   background: transparent;
 }
+.unverified-dot {
+  border: 1.5px dashed #a95d3c;
+  border-radius: 1px;
+  background: transparent;
+}
 .hypothesis-dot {
   border: 1.5px dashed #41463f;
   border-radius: 0;
@@ -659,6 +664,14 @@
   background: #a95d3c;
   clip-path: polygon(50% 0, 0 100%, 100% 100%);
   box-shadow: 0 0 0 2px #f1efe5, 0 0 0 3px #a95d3c;
+}
+.map-pin-unverified {
+  width: 15px;
+  height: 15px;
+  border: 2px dashed #a95d3c;
+  border-radius: 1px;
+  background: #f1efe5;
+  box-shadow: none;
 }
 .map-pin-hypothesis {
   width: 15px;
@@ -1152,6 +1165,12 @@
   fill: #a95d3c;
   stroke: #f8f6ee;
   stroke-width: 2.2;
+}
+.map-static-marker-unverified rect {
+  fill: none;
+  stroke: #a95d3c;
+  stroke-width: 2.2;
+  stroke-dasharray: 4 3;
 }
 .map-static-marker text {
   fill: #343a33;
