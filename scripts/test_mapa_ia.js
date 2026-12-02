@@ -60,8 +60,8 @@ assert.ok(mapPage.includes('id="diligence-filter"'), "el atlas permite filtrar l
 assert.ok(mapPage.includes('id="duplicate-review-disclosure"') && mapPage.includes('id="duplicate-review-summary"') && mapPage.includes('id="duplicate-review-list"'), "el atlas ofrece una bandeja accesible para revisar posibles duplicados");
 assert.ok(mapPage.includes("no duplicados confirmados") && mapPage.includes("no se fusiona ni elimina ninguna publicación"), "la bandeja explica que las coincidencias requieren revisión humana y no fusiona fichas");
 assert.ok(mapPage.includes("El recuento mide la presencia de cinco campos descriptivos"), "el filtro mide solo datos descriptivos de la oportunidad, no datos del oferente");
-assert.ok(mapPage.includes("No se muestran inmobiliarias, anunciantes, contactos ni enlaces directos a los avisos"), "la interfaz declara el criterio de publicación centrado en el activo");
-assert.ok(!mapPage.includes("contacto público") && !mapPage.includes("enlace original"), "la introducción de oportunidades no promete exponer contactos ni enlaces de avisos");
+assert.ok(mapPage.includes("No se reproducen inmobiliarias, anunciantes ni datos de contacto") && mapPage.includes("publicación original"), "la interfaz conserva la fuente original sin reproducir identidad ni datos de contacto");
+assert.ok(!mapPage.includes("contacto público"), "la introducción de oportunidades no promete exponer contactos de anunciantes");
 assert.ok(!source.includes('addLine("Anunciante:"') && !source.includes('addLine("Contacto público:"'), "los popups de publicaciones no muestran oferentes ni contactos");
 assert.ok(!source.includes('addDetail("Inmobiliaria / desarrolladora:"') && !source.includes('addDetail("Contacto público:"'), "las fichas laterales no muestran inmobiliarias ni contactos");
 assert.ok(!source.includes("publicChannels.phones") && !source.includes("publicChannels.emails"), "las fichas no crean enlaces telefónicos ni de correo de anunciantes");
