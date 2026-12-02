@@ -117,10 +117,11 @@ Sitio personal de Erica M. Acosta en evolución, con cinco destinos públicos pr
 
 ### Bitácora local de verificación del VILANOVA AI MAP
 
-- Cada una de las cinco tareas por referencia conserva una fuente, documento o folio (hasta 240 caracteres), fecha de consulta y observación breve opcional (hasta 500 caracteres).
+- Cada referencia conserva seis controles locales: individualización catastral y mensura; normativa y urbanismo; titularidad y restricciones; servicios, accesos y condiciones ambientales/hidráulicas; mercado y demanda; trazabilidad documental. Cada control exige fuente/documento y fecha de consulta, con observación breve opcional.
 - Una tarea solo cuenta como **revisión documentada** cuando se completa una fuente/documento de al menos cuatro caracteres y una fecha ISO válida. La casilla permanece deshabilitada mientras falte alguno de esos dos datos.
 - La versión anterior guardaba casillas sin procedencia. Al actualizar, esas marcas se migran como pendientes de documentar; no se presentan como verificaciones completas ni se descartan silenciosamente.
 - El estado se conserva en `localStorage` del navegador actual. No se transmite al sitio, no sincroniza entre dispositivos y no debe utilizarse para guardar nombres de personas, datos personales, información dominial sensible ni documentación confidencial.
+- La bitácora indica el siguiente control pendiente según el orden de diligencia y lo incluye en `next_task` y `pending_tasks` al exportar JSON v2. Es una ayuda de secuenciación, no una prioridad automática ni una calificación de viabilidad.
 - La descarga JSON v2 incluye, para cada tarea visible, su estado, fuente/documento, fecha y observación. Es un registro operativo: no verifica autenticidad, vigencia ni cumplimiento, y no constituye una certificación técnica, dominial o urbanística.
 - La importación de bitácoras descarta lecturas anteriores cuando se selecciona otro archivo y las invalida al borrar la bitácora; el estado de lectura se anuncia mediante ARIA para tecnologías de asistencia.
 - Si el navegador bloquea el almacenamiento local, la bitácora sigue disponible durante la sesión y la exportación permite conservar el estado antes de cerrar.

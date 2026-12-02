@@ -745,6 +745,8 @@ await page.locator("#reset-map").click();
       }
       const thesisCard = page.locator('[data-map-item="rp25"]');
       if (!(await thesisCard.evaluate(element => element.open))) await thesisCard.locator("summary").click();
+      const reviewProgressText = await thesisCard.locator(".map-review-progress").innerText();
+      check(reviewProgressText.includes("Próximo control pendiente:") || reviewProgressText.includes("Todos los controles tienen fuente y fecha"), "mapa-ia: la bitácora comunica el próximo control pendiente o el estado completo sin presentarlo como certificación");
       const thesisContact = thesisCard.locator(".map-item-actions .map-contact-link");
       check(await thesisContact.isVisible(), "mapa-ia: la consulta comercial de la referencia no queda al inicio de la ficha");
       check((await thesisContact.innerText()).includes("Iniciar consulta sobre esta referencia"), "mapa-ia: la acción comercial identifica el destino de consulta vigente");
