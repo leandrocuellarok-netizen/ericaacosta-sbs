@@ -318,6 +318,12 @@ assert.equal(undatedReviewState.needsRevalidation, true);
 const futureReviewState = publishedRevalidationState({ ...inaccessibleReviewRecord, lastCheckedAt: "2026-12-02", verificationStatus: "Fuente primaria accesible." }, "2026-12-01");
 assert.equal(futureReviewState.key, "future");
 assert.equal(futureReviewState.needsRevalidation, true);
+const recentReviewRecord = { ...staleReviewRecord, id: "fixture-recent-review", lastCheckedAt: "2026-11-30", verificationStatus: "Fuente primaria accesible en la revisión registrada." };
+const revalidationQueue = filterReferences([staleReviewRecord, recentReviewRecord, inaccessibleReviewRecord, opportunities[0]], {
+  revalidationOnly: true,
+  referenceDate: "2026-12-01"
+});
+assert.deepEqual(revalidationQueue.map(item => item.id), [staleReviewRecord.id, inaccessibleReviewRecord.id], "el filtro rápido aísla únicamente publicaciones que requieren revalidación y excluye referencias territoriales y fuentes recientes");
 assert.equal(countPublishedRevalidations([], "2026-12-02"), 0, "una vista sin publicaciones no informa fuentes pendientes");
 assert.equal(countPublishedRevalidations([
   { lastCheckedAt: "2026-11-27", verificationStatus: "Fuente primaria accesible." },
@@ -342,6 +348,8 @@ assert.equal(readStaticAtlasCount("atlas-hypotheses-count"), String(initialInven
 assert.equal(readStaticAtlasCount("atlas-published-count"), String(initialInventoryCounts.published), "el HTML inicial coincide con los avisos y proyectos publicados");
 assert.equal(readStaticAtlasCount("atlas-revalidation-count"), "—", "el contador de revalidación no inventa un valor antes de calcularse con el inventario y la fecha local");
 assert.ok(mapPage.includes("Fuentes a revalidar en esta vista") && mapPage.includes("prioridad documental; no indica disponibilidad comercial"), "el nuevo KPI explica su alcance y no sugiere disponibilidad");
+assert.ok(mapPage.includes('id="show-revalidation-items"') && mapPage.includes('aria-pressed="false"'), "el KPI ofrece una acción accesible para aislar las fuentes pendientes");
+assert.ok(styles.includes(".map-atlas-stat-action:focus-visible") && styles.includes(".map-atlas-stat-action:disabled"), "la acción de revalidación conserva foco visible y estado deshabilitado");
 assert.equal(readStaticAtlasCount("atlas-total-count"), initialInventoryCounts.total + " / " + initialInventoryCounts.total, "el HTML inicial coincide con el total del inventario");
 const thirdPartySummaryLabel = initialInventoryCounts.thirdParty === 1 ? "declaración de tercero" : "declaraciones de terceros";
 const unverifiedSummaryLabel = initialInventoryCounts.unverified === 1 ? "afirmación sin corroborar" : "afirmaciones sin corroborar";
@@ -437,7 +445,7 @@ assert.equal(getSharedReferenceId("?ref=rp25", all), "rp25", "se reconoce una re
 assert.equal(getSharedReferenceId("?ref=no-existe", all), null, "se descarta una referencia desconocida");
 assert.equal(getSharedReferenceId("", all), null, "sin parámetro no se fuerza una selección");
 const parsedMapView = parseMapViewState(
-  "?q=log%C3%ADstica&tipo=opportunity&sector=industrial&localidad=cuartel&actividad=industrial&proximo=planning&evidencia=documented&vigencia=no-vigente&diligencia=pending&geolocalizacion=unverified&ref=rp25",
+  "?q=log%C3%ADstica&tipo=opportunity&sector=industrial&localidad=cuartel&actividad=industrial&proximo=planning&evidencia=documented&vigencia=no-vigente&diligencia=pending&geolocalizacion=unverified&revalidar=1&ref=rp25",
   all
 );
 assert.deepEqual(parsedMapView, {
@@ -451,8 +459,9 @@ assert.deepEqual(parsedMapView, {
   availability: "no-vigente",
   diligence: "pending",
   geolocation: "unverified",
+  revalidationOnly: true,
   ref: "rp25"
-}, "la URL restaura búsqueda, tipo, sector, evidencia, estado de publicación y referencia");
+}, "la URL restaura búsqueda, tipo, sector, evidencia, estado de publicación, cola de revalidación y referencia");
 assert.equal(mapScopeFromFilters("all", "all"), "all", "la vista general se representa con el filtro compacto");
 assert.equal(mapScopeFromFilters("locality", "all"), "locality", "las localidades se representan con el filtro compacto");
 assert.equal(mapScopeFromFilters("opportunity", "all"), "territorial", "las referencias territoriales conservan la capa completa");
@@ -482,6 +491,7 @@ const normalizedMapView = normalizeMapViewState({
   availability: "pendiente-revalidacion",
   diligence: "complete",
   geolocation: "unverified",
+  revalidationOnly: true,
   ref: "cuartel"
 }, all);
 assert.equal(normalizedMapView.query, "suelo");
@@ -491,6 +501,7 @@ assert.equal(normalizedMapView.nextStep, "cadastral");
 assert.equal(normalizedMapView.availability, "pendiente-revalidacion");
 assert.equal(normalizedMapView.diligence, "complete");
 assert.equal(normalizedMapView.geolocation, "unverified");
+assert.equal(normalizedMapView.revalidationOnly, true);
 const mapViewUrl = new URL(buildMapViewUrl(
   "https://example.org/mapa-ia/?utm_source=mail&q=viejo&sector=tourism#inventario",
   parsedMapView,
@@ -507,14 +518,15 @@ assert.equal(mapViewUrl.searchParams.get("evidencia"), "documented");
 assert.equal(mapViewUrl.searchParams.get("vigencia"), "no-vigente");
 assert.equal(mapViewUrl.searchParams.get("diligencia"), "pending");
 assert.equal(mapViewUrl.searchParams.get("geolocalizacion"), "unverified");
+assert.equal(mapViewUrl.searchParams.get("revalidar"), "1", "la vista compartida conserva el filtro de revalidación");
 assert.equal(mapViewUrl.searchParams.get("ref"), "rp25");
 assert.equal(mapViewUrl.hash, "#inventario", "la URL compartida conserva el fragmento");
 const defaultMapViewUrl = new URL(buildMapViewUrl(
-  "https://example.org/mapa-ia/?q=viejo&tipo=locality&sector=land&evidencia=hypothesis&vigencia=no-confirmada&diligencia=pending&ref=rp25",
+  "https://example.org/mapa-ia/?q=viejo&tipo=locality&sector=land&evidencia=hypothesis&vigencia=no-confirmada&diligencia=pending&revalidar=1&ref=rp25",
   {},
   all
 ));
-assert.equal(["q", "tipo", "sector", "localidad", "actividad", "proximo", "evidencia", "vigencia", "diligencia", "geolocalizacion", "ref"].some(key => defaultMapViewUrl.searchParams.has(key)), false, "restablecer elimina todos los parámetros del mapa");
+assert.equal(["q", "tipo", "sector", "localidad", "actividad", "proximo", "evidencia", "vigencia", "diligencia", "geolocalizacion", "revalidar", "ref"].some(key => defaultMapViewUrl.searchParams.has(key)), false, "restablecer elimina todos los parámetros del mapa");
 const sharedUrl = new URL(buildReferenceUrl("https://example.org/mapa-ia/?layer=all&sector=industrial&q=dep%C3%B3sitos&vigencia=no-confirmada&geolocalizacion=unverified#inventario", "rp25"));
 assert.equal(sharedUrl.searchParams.get("ref"), "rp25", "la URL compartible identifica la referencia");
 assert.equal(sharedUrl.searchParams.get("layer"), "all", "la URL compartible conserva otros parámetros");
