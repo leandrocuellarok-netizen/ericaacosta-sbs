@@ -90,6 +90,7 @@ const contactMessage = tools.buildContactMessage({
     perfil: "Propietario/a",
     interes: "Presentar un terreno o inmueble",
     horizonte_decision: "Entre 1 y 3 meses",
+    vinculo_inmueble: "Represento al titular con autorización",
     zona: "La Reja",
     tipo: "Terreno",
     ubicacion: "Cerca de la estación",
@@ -102,6 +103,8 @@ const contactMessage = tools.buildContactMessage({
 });
 assert.match(contactMessage, /Referencia del VILANOVA AI MAP: RP25 · Darwin Passaponti \(rp25\)/);
 assert.match(contactMessage, /Horizonte de decisión declarado: Entre 1 y 3 meses/);
+assert.match(contactMessage, /Vínculo declarado con el inmueble: Represento al titular con autorización/);
+assert.match(contactMessage, /no acredita titularidad ni autorización para negociar/);
 assert.match(contactMessage, /Email de contacto: inversor@example\.com/);
 assert.match(contactMessage, /Teléfono de contacto: \+54 9 11 5555-0101/);
 assert.match(contactMessage, /Ubicación o referencia: Cerca de la estación/);
@@ -218,6 +221,7 @@ const dossierExport = tools.buildOpportunityDossierExport({
     perfil: "Propietario/a",
     interes: "Presentar un terreno o inmueble",
     horizonte_decision: "Entre 1 y 3 meses",
+    vinculo_inmueble: "Represento al titular con autorización",
     zona: "La Reja",
     tipo: "Terreno",
     ubicacion: "Cerca de la estación",
@@ -265,6 +269,8 @@ assert.equal(dossierExport.dossier.status, "BORRADOR · DATOS APORTADOS, NO VERI
 assert.equal(JSON.parse(JSON.stringify(dossierExport)).schemaVersion, 3);
 assert.deepEqual(dossierExport.sourceData.fields.documentacion, ["Plano o mensura"]);
 assert.equal(dossierExport.sourceData.fields.horizonte_decision, "Entre 1 y 3 meses");
+assert.equal(dossierExport.sourceData.fields.vinculo_inmueble, "Represento al titular con autorización");
+assert.match(JSON.stringify(dossierExport.dossier), /Vínculo declarado con el inmueble.*Represento al titular con autorización/);
 assert.equal(dossierExport.sourceData.fields.email_contacto, "propietario@example.com");
 assert.equal(dossierExport.sourceData.fields.telefono_contacto, "+54 11 4444-2222");
 assert.equal(dossierExport.sourceData.calculationInput.fosRaw, "0,60");
@@ -274,6 +280,7 @@ assert.equal(importedDossier.ok, true);
 assert.equal(importedDossier.version, 3);
 assert.equal(importedDossier.fields.nombre, "Contacto de exportación");
 assert.equal(importedDossier.fields.horizonte_decision, "Entre 1 y 3 meses");
+assert.equal(importedDossier.fields.vinculo_inmueble, "Represento al titular con autorización");
 const developerDossier = JSON.parse(JSON.stringify(dossierExport));
 developerDossier.sourceData.fields.perfil = "Desarrollador/a";
 developerDossier.sourceData.fields.interes = "Evaluar una oportunidad de desarrollo";
@@ -299,6 +306,14 @@ assert.equal(sanitizedDecisionHorizon.fields.horizonte_decision, undefined,
   "la importación omite un horizonte de decisión que no pertenece a las opciones permitidas");
 assert.ok(sanitizedDecisionHorizon.warnings.some(warning => warning.includes("horizonte de decisión")));
 
+const invalidAssetRelationship = JSON.parse(JSON.stringify(dossierExport));
+invalidAssetRelationship.sourceData.fields.vinculo_inmueble = "Titularidad verificada";
+const sanitizedAssetRelationship = tools.parseOpportunityDossierImport(invalidAssetRelationship);
+assert.equal(sanitizedAssetRelationship.ok, true);
+assert.equal(sanitizedAssetRelationship.fields.vinculo_inmueble, undefined,
+  "la importación omite un vínculo con el inmueble que no pertenece a las opciones permitidas");
+assert.ok(sanitizedAssetRelationship.warnings.some(warning => warning.includes("vínculo con el inmueble")));
+
 const invalidContactEmail = JSON.parse(JSON.stringify(dossierExport));
 invalidContactEmail.sourceData.fields.email_contacto = "no-es-un-email";
 const rejectedContactEmail = tools.parseOpportunityDossierImport(invalidContactEmail);
@@ -320,6 +335,7 @@ assert.equal(mergedDossier.fields.nombre, "Nombre local", "la combinación conse
 assert.equal(mergedDossier.fields.zona, "Moreno", "la combinación no sobrescribe una zona local distinta");
 assert.equal(mergedDossier.fields.perfil, "Propietario/a", "la combinación completa campos vacíos");
 assert.equal(mergedDossier.fields.horizonte_decision, "Entre 1 y 3 meses", "la combinación recupera el horizonte de decisión");
+assert.equal(mergedDossier.fields.vinculo_inmueble, "Represento al titular con autorización", "la combinación recupera el vínculo declarado con el inmueble");
 assert.equal(mergedDossier.fields.email_contacto, "propietario@example.com");
 assert.equal(mergedDossier.fields.telefono_contacto, "+54 11 4444-2222");
 assert.deepEqual(mergedDossier.fields.documentacion, ["Plano o mensura"]);
@@ -364,6 +380,7 @@ assert.equal(importedLegacy.version, 1);
 assert.equal(importedLegacy.fields.nombre, "Contacto de exportación");
 assert.equal(importedLegacy.fields.zona, "La Reja");
 assert.equal(importedLegacy.fields.horizonte_decision, "Entre 1 y 3 meses", "la ficha impresa v1 recupera el horizonte cuando está presente");
+assert.equal(importedLegacy.fields.vinculo_inmueble, "Represento al titular con autorización", "la ficha impresa v1 recupera el vínculo declarado cuando está presente");
 assert.deepEqual(importedLegacy.fields.documentacion, ["Plano o mensura"]);
 assert.equal(importedLegacy.calculationInput.areaRaw, "1200");
 assert.equal(importedLegacy.warnings.length, 1);
