@@ -117,12 +117,13 @@ Sitio personal de Erica M. Acosta en evolución, con cinco destinos públicos pr
 
 ### Bitácora local de verificación del VILANOVA AI MAP
 
-- Cada referencia conserva seis controles locales: individualización catastral y mensura; normativa y urbanismo; titularidad y restricciones; servicios, accesos y condiciones ambientales/hidráulicas; mercado y demanda; trazabilidad documental. Cada control exige fuente/documento y fecha de consulta, con observación breve opcional.
+- Cada referencia conserva siete controles locales: individualización catastral y mensura; normativa y urbanismo; titularidad y restricciones; servicios, infraestructura y accesos; condiciones ambientales e hidráulicas; mercado y demanda; trazabilidad documental. Cada control exige fuente/documento y fecha de consulta, con observación breve opcional.
+- El control anterior de factibilidad agrupaba servicios, accesos y condiciones ambientales/hidráulicas. Al migrar, su fuente, fecha y observación se conservan como antecedente de infraestructura, pero dejan de contar como revisión completada; la nueva dimensión ambiental/hidráulica comienza pendiente y requiere su propia evidencia.
 - Una tarea solo cuenta como **revisión documentada** cuando se completa una fuente/documento de al menos cuatro caracteres y una fecha ISO válida. La casilla permanece deshabilitada mientras falte alguno de esos dos datos.
 - La versión anterior guardaba casillas sin procedencia. Al actualizar, esas marcas se migran como pendientes de documentar; no se presentan como verificaciones completas ni se descartan silenciosamente.
 - El estado se conserva en `localStorage` del navegador actual. No se transmite al sitio, no sincroniza entre dispositivos y no debe utilizarse para guardar nombres de personas, datos personales, información dominial sensible ni documentación confidencial.
-- La bitácora indica el siguiente control pendiente según el orden de diligencia y lo incluye en `next_task` y `pending_tasks` al exportar JSON v2. Es una ayuda de secuenciación, no una prioridad automática ni una calificación de viabilidad.
-- La descarga JSON v2 incluye, para cada tarea visible, su estado, fuente/documento, fecha y observación. Es un registro operativo: no verifica autenticidad, vigencia ni cumplimiento, y no constituye una certificación técnica, dominial o urbanística.
+- La bitácora indica el siguiente control pendiente según el orden de diligencia y lo incluye en `next_task` y `pending_tasks` al exportar JSON v3. Es una ayuda de secuenciación, no una prioridad automática ni una calificación de viabilidad.
+- La descarga JSON v3 incluye, para cada tarea visible, su estado, fuente/documento, fecha, observación y motivo de migración cuando corresponde. Se pueden importar archivos v2 y v3; el antiguo control combinado `feasibility` se recupera como antecedente no completado de infraestructura y no marca como revisada la nueva dimensión ambiental/hidráulica. Es un registro operativo: no verifica autenticidad, vigencia ni cumplimiento, y no constituye una certificación técnica, dominial o urbanística.
 - La importación de bitácoras descarta lecturas anteriores cuando se selecciona otro archivo y las invalida al borrar la bitácora; el estado de lectura se anuncia mediante ARIA para tecnologías de asistencia.
 - Si el navegador bloquea el almacenamiento local, la bitácora sigue disponible durante la sesión y la exportación permite conservar el estado antes de cerrar.
 
@@ -224,14 +225,14 @@ El VILANOVA AI MAP incorpora un directorio operativo de fuentes oficiales para p
 
 La página agrupa estas fuentes en cuatro rutas operativas: visor territorial, servicios GIS, Catastro/mensura y Obras Particulares. Los enlaces WMS/WFS abren documentos técnicos de capacidades para herramientas GIS; para una consulta visual, comenzar por el catálogo GeoARBA. No se reciben documentos personales ni planos a través de MORENO. Las fuentes no se descargan ni interpretan automáticamente; cada dato debe registrarse con procedencia, documento y fecha de consulta, y las conclusiones requieren revisión técnica, dominial y urbanística.
 
-La secuencia de control exige nomenclatura catastral y plano de mensura, certificado o constancia urbanística vigente, revisión dominial y de restricciones, factibilidad de servicios/accesos y trazabilidad de fuente, documento y fecha de consulta. Estas fuentes no se descargan ni interpretan automáticamente en MORENO: no se presentan parcelas ni zonificaciones como verificadas hasta incorporar geometría, metadatos y validación profesional.
+La secuencia de control exige nomenclatura catastral y plano de mensura, certificado o constancia urbanística vigente, revisión dominial y de restricciones, infraestructura/servicios/accesos, condiciones ambientales e hidráulicas por separado, y trazabilidad de fuente, documento y fecha de consulta. Estas fuentes no se descargan ni interpretan automáticamente en MORENO: no se presentan parcelas ni zonificaciones como verificadas hasta incorporar geometría, metadatos y validación profesional.
 
 
 ### Importación y combinación segura de bitácoras MORENO
 
-- El VILANOVA AI MAP permite importar una exportación JSON de bitácora con `schema_version: 2`; se rechazan archivos mal formados, versiones no compatibles y archivos mayores a 1 MB.
+- El VILANOVA AI MAP permite importar exportaciones JSON de bitácora con `schema_version: 2` o `3`; los archivos v2 se migran de forma conservadora, preservando el antiguo control combinado de factibilidad como antecedente pendiente. Se rechazan archivos mal formados, versiones no compatibles y archivos mayores a 1 MB.
 - La importación se procesa íntegramente en el navegador. No sube el archivo ni transmite los registros a un servidor.
-- Solo se admiten identificadores de las catorce referencias territoriales y de las cinco tareas conocidas. Las referencias o tareas desconocidas se omiten y se informan.
+- Solo se admiten identificadores de las catorce referencias territoriales y de los siete controles de diligencia vigentes. Las referencias o tareas desconocidas se omiten y se informan.
 - Los registros importados completan datos locales faltantes cuando no hay contradicciones.
 - Si fuente, fecha u observación contienen valores no vacíos diferentes en ambos dispositivos, el sistema detecta el conflicto y conserva íntegramente el registro local. No sobrescribe ni combina silenciosamente datos contradictorios.
 - El resumen de importación informa registros nuevos, combinados, conflictos y elementos ignorados. Para resolver un conflicto, revisar ambos archivos exportados y actualizar manualmente la ficha correspondiente.
