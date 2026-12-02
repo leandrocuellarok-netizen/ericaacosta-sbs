@@ -410,3 +410,5 @@ El VILANOVA AI MAP permite descargar un dossier HTML autónomo a partir de las r
 - Los registros sin alguno de esos dos importes se cuentan como base incompleta; los importes cobrados superiores a los facturados se excluyen y permanecen sujetos a revisión. No se convierten celdas vacías en cero.
 - La diferencia es una señal de revisión operativa, no una cuenta por cobrar conciliada ni una certificación contable: el CSV no identifica facturas, vencimientos, notas de crédito, retenciones, imputación de anticipos ni pagos por documento. No se mezclan monedas ni se calculan conversiones.
 - El resumen CSV agrega la diferencia conciliable y los conteos de registros conciliables, incompletos e inconsistentes excluidos. La lectura sigue siendo local en memoria; no se almacenan ni transmiten datos.
+
+- El detector revisa correos en todos los campos del esquema; los patrones numéricos se aplican solo a campos de texto y excluyen nomenclatura catastral, fechas, importes y moneda. La identificación catastral requiere revisión manual si se sospecha que contiene información personal.
