@@ -9438,7 +9438,7 @@ function mergeReviewStates(localState, importedState, items) {
   return { state: normalizeReviewState(merged, allowedItems), addedRecords, combinedRecords, conflicts };
 }
 
-const MAP_VIEW_QUERY_KEYS = ["q", "tipo", "sector", "localidad", "actividad", "proximo", "evidencia", "vigencia", "diligencia", "geolocalizacion", "ref"];
+const MAP_VIEW_QUERY_KEYS = ["q", "tipo", "sector", "localidad", "actividad", "proximo", "evidencia", "vigencia", "diligencia", "geolocalizacion", "revalidar", "ref"];
 const MAP_VIEW_CATEGORIES = ["all", "locality", "opportunity", "published"];
 const MAP_VIEW_KINDS = ["all", "industrial", "commercial", "tourism", "land", "infrastructure"];
 const MAP_VIEW_LOCALITIES = ["all", "moreno", "paso", "lareja", "alvarez", "trujui", "cuartel", "unassigned"];
@@ -9848,13 +9848,14 @@ function normalizeMapViewState(state, items) {
   const nextStep=MAP_VIEW_NEXT_STEPS.includes(s.nextStep)?s.nextStep:"all",evidence=MAP_VIEW_EVIDENCE.includes(s.evidence)?s.evidence:"all";
   const availability=MAP_VIEW_AVAILABILITY.includes(s.availability)?s.availability:"all",diligence=MAP_VIEW_DILIGENCE.includes(s.diligence)?s.diligence:"all";
   const geolocation=MAP_VIEW_GEOLOCATION.includes(s.geolocation)?s.geolocation:"all";
+  const revalidationOnly=s.revalidationOnly===true;
   const candidate=String(s.ref||""),ref=(items||[]).some(item=>item.id===candidate)?candidate:null;
-  return {query,category,kind,locality,activity,nextStep,evidence,availability,diligence,geolocation,ref};
+  return {query,category,kind,locality,activity,nextStep,evidence,availability,diligence,geolocation,revalidationOnly,ref};
 }
 
 function parseMapViewState(search, items) {
   const p=new URLSearchParams(String(search||""));
-  return normalizeMapViewState({query:p.get("q")||"",category:p.get("tipo")||"all",kind:p.get("sector")||"all",locality:p.get("localidad")||"all",activity:p.get("actividad")||"all",nextStep:p.get("proximo")||"all",evidence:p.get("evidencia")||"all",availability:p.get("vigencia")||"all",diligence:p.get("diligencia")||"all",geolocation:p.get("geolocalizacion")||"all",ref:p.get("ref")},items);
+  return normalizeMapViewState({query:p.get("q")||"",category:p.get("tipo")||"all",kind:p.get("sector")||"all",locality:p.get("localidad")||"all",activity:p.get("actividad")||"all",nextStep:p.get("proximo")||"all",evidence:p.get("evidencia")||"all",availability:p.get("vigencia")||"all",diligence:p.get("diligencia")||"all",geolocation:p.get("geolocalizacion")||"all",revalidationOnly:p.get("revalidar")==="1",ref:p.get("ref")},items);
 }
 
 function buildMapViewUrl(baseUrl, state, items) {
@@ -9870,6 +9871,7 @@ function buildMapViewUrl(baseUrl, state, items) {
   if(n.availability!=="all")url.searchParams.set("vigencia",n.availability);
   if(n.diligence!=="all")url.searchParams.set("diligencia",n.diligence);
   if(n.geolocation!=="all")url.searchParams.set("geolocalizacion",n.geolocation);
+  if(n.revalidationOnly)url.searchParams.set("revalidar","1");
   if(n.ref)url.searchParams.set("ref",n.ref);
   return url.toString();
 }
@@ -10198,12 +10200,13 @@ function evidenceMarkerKind(item){
 function filterReferences(items,options){
  const s=options||{},q=String(s.query||"").trim(),normalizedQuery=normalizeSearchText(q),queryTokens=normalizedQuery?normalizedQuery.split(" ").filter(Boolean):[],category=s.category||"all",kind=s.kind||"all";
  const locality=MAP_VIEW_LOCALITIES.includes(s.locality)?s.locality:"all",activity=MAP_VIEW_ACTIVITIES.includes(s.activity)?s.activity:"all",nextStep=MAP_VIEW_NEXT_STEPS.includes(s.nextStep)?s.nextStep:"all";
- const evidence=MAP_VIEW_EVIDENCE.includes(s.evidence)?s.evidence:"all",availability=MAP_VIEW_AVAILABILITY.includes(s.availability)?s.availability:"all",diligence=MAP_VIEW_DILIGENCE.includes(s.diligence)?s.diligence:"all",geolocation=MAP_VIEW_GEOLOCATION.includes(s.geolocation)?s.geolocation:"all";
+ const evidence=MAP_VIEW_EVIDENCE.includes(s.evidence)?s.evidence:"all",availability=MAP_VIEW_AVAILABILITY.includes(s.availability)?s.availability:"all",diligence=MAP_VIEW_DILIGENCE.includes(s.diligence)?s.diligence:"all",geolocation=MAP_VIEW_GEOLOCATION.includes(s.geolocation)?s.geolocation:"all",revalidationOnly=s.revalidationOnly===true;
  const filtered=[];
  const scored=[];
  items.forEach((item,index)=>{
   const categoryMatches=category==="all"||(category==="locality"&&item.type==="locality")||(category==="opportunity"&&item.type==="opportunity")||(category==="published"&&item.type==="published");
   if(!categoryMatches)return;
+  if(revalidationOnly && !(item.type==="published" && publishedRevalidationState(item,s.referenceDate).needsRevalidation))return;
   const kindMatches=kind==="all"||(item.type==="opportunity"&&item.kind===kind);
   if(!kindMatches)return;
   const localityMatches=referenceMatchesLocality(item,locality);
@@ -11308,6 +11311,7 @@ function initMapPage(doc) {
     hypotheses: doc.getElementById("atlas-hypotheses-count"),
     published: doc.getElementById("atlas-published-count"),
     revalidation: doc.getElementById("atlas-revalidation-count"),
+    revalidationAction: doc.getElementById("show-revalidation-items"),
     total: doc.getElementById("atlas-total-count"),
     status: doc.getElementById("atlas-index-status"),
     summary: doc.getElementById("atlas-index-summary")
@@ -11354,6 +11358,7 @@ function initMapPage(doc) {
   availabilityInput.value = initialViewState.availability;
   diligenceInput.value = initialViewState.diligence;
   geolocationInput.value = initialViewState.geolocation;
+  let revalidationOnly = initialViewState.revalidationOnly;
   let selectedReferenceId = initialViewState.ref;
   let userHasNavigated = false;
 
@@ -11795,6 +11800,7 @@ function initMapPage(doc) {
       availability: availabilityInput.value,
       diligence: diligenceInput.value,
       geolocation: geolocationInput.value,
+      revalidationOnly,
       ref: typeof referenceId === "undefined" ? selectedReferenceId : referenceId
     };
   }
@@ -12366,6 +12372,15 @@ function initMapPage(doc) {
       atlasCounts.revalidation.textContent = String(revalidationCount).padStart(2, "0");
       atlasCounts.revalidation.setAttribute("aria-label", revalidationCount + " fuentes a revalidar en esta vista");
     }
+    if (atlasCounts.revalidationAction) {
+      atlasCounts.revalidationAction.disabled = !revalidationOnly && revalidationCount === 0;
+      atlasCounts.revalidationAction.textContent = revalidationOnly ? "Ver todas las fuentes" : "Ver fuentes";
+      atlasCounts.revalidationAction.setAttribute("aria-pressed", String(revalidationOnly));
+      atlasCounts.revalidationAction.setAttribute(
+        "aria-label",
+        revalidationOnly ? "Quitar el filtro de fuentes a revalidar" : "Mostrar " + revalidationCount + " fuentes a revalidar"
+      );
+    }
     if (atlasCounts.total) atlasCounts.total.textContent = counts.total + " / " + all.length;
     const thirdPartyLabel = counts.thirdParty === 1 ? "declaración de tercero" : "declaraciones de terceros";
     const unverifiedLabel = counts.unverified === 1 ? "afirmación sin corroborar" : "afirmaciones sin corroborar";
@@ -12403,10 +12418,11 @@ function initMapPage(doc) {
       evidence: evidenceInput.value,
       availability: availabilityInput.value,
       diligence: diligenceInput.value,
-      geolocation: geolocationInput.value
+      geolocation: geolocationInput.value,
+      revalidationOnly
     });
     visibleItems = shown;
-    const noActiveFilters = !searchInput.value.trim() && categoryInput.value === "all" && kindInput.value === "all" && localityInput.value === "all" && activityInput.value === "all" && nextStepInput.value === "all" && evidenceInput.value === "all" && availabilityInput.value === "all" && diligenceInput.value === "all" && geolocationInput.value === "all";
+    const noActiveFilters = !searchInput.value.trim() && categoryInput.value === "all" && kindInput.value === "all" && localityInput.value === "all" && activityInput.value === "all" && nextStepInput.value === "all" && evidenceInput.value === "all" && availabilityInput.value === "all" && diligenceInput.value === "all" && geolocationInput.value === "all" && !revalidationOnly;
     const summary = summarizeVisibleReferences(shown, { includeUnlocated: !noActiveFilters });
     const unlocatedCount = noActiveFilters ? unlocatedInventoryCount : summary.unlocated;
     if (searchResultsStatus) {
@@ -12793,6 +12809,11 @@ function initMapPage(doc) {
   localityInput.addEventListener("change", resetPublishedPaginationAndRender);
   activityInput.addEventListener("change", resetPublishedPaginationAndRender);
   nextStepInput.addEventListener("change", resetPublishedPaginationAndRender);
+  if (atlasCounts.revalidationAction) atlasCounts.revalidationAction.addEventListener("click", () => {
+    revalidationOnly = !revalidationOnly;
+    selectedReferenceId = null;
+    resetPublishedPaginationAndRender();
+  });
   evidenceInput.addEventListener("change", resetPublishedPaginationAndRender);
   availabilityInput.addEventListener("change", resetPublishedPaginationAndRender);
   diligenceInput.addEventListener("change", resetPublishedPaginationAndRender);
@@ -12820,6 +12841,7 @@ function initMapPage(doc) {
     availabilityInput.value = "all";
     diligenceInput.value = "all";
     geolocationInput.value = "all";
+    revalidationOnly = false;
     publishedCardsLimit = PUBLISHED_CARD_PAGE_SIZE;
     selectedReferenceId = null;
     updateShareUrl(null);
