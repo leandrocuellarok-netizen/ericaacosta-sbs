@@ -9409,7 +9409,7 @@ const MAP_VIEW_KINDS = ["all", "industrial", "commercial", "tourism", "land", "i
 const MAP_VIEW_LOCALITIES = ["all", "moreno", "paso", "lareja", "alvarez", "trujui", "cuartel", "unassigned"];
 const MAP_VIEW_ACTIVITIES = ["all", "industrial", "commercial", "tourism", "land", "residential", "infrastructure"];
 const MAP_VIEW_NEXT_STEPS = ["all", "cadastral", "planning", "publication", "contact", "fieldwork", "feasibility"];
-const MAP_VIEW_EVIDENCE = ["all", "documented", "hypothesis", "published-source"];
+const MAP_VIEW_EVIDENCE = ["all", "documented", "third-party", "unverified", "hypothesis", "published-source"];
 const MAP_VIEW_AVAILABILITY = ["all", "no-confirmada", "pendiente-revalidacion", "no-vigente", "no-es-oferta"];
 const MAP_VIEW_DILIGENCE = ["all", "complete", "pending"];
 const MAP_VIEW_GEOLOCATION = ["all", "verified", "unverified"];
@@ -9421,6 +9421,8 @@ function mapScopeFromFilters(category, evidence) {
   if (type === "locality" && level === "all") return "locality";
   if (type === "opportunity" && level === "all") return "territorial";
   if ((type === "all" || type === "opportunity") && level === "documented") return "documented";
+  if ((type === "all" || type === "opportunity") && level === "third-party") return "third-party";
+  if ((type === "all" || type === "opportunity") && level === "unverified") return "unverified";
   if ((type === "all" || type === "opportunity") && level === "hypothesis") return "hypothesis";
   if ((type === "all" || type === "published") && level === "published-source") return "published";
   if (type === "published" && level === "all") return "published";
@@ -9433,6 +9435,8 @@ function mapFiltersFromScope(scope) {
     locality: { category: "locality", evidence: "all" },
     territorial: { category: "opportunity", evidence: "all" },
     documented: { category: "opportunity", evidence: "documented" },
+    "third-party": { category: "opportunity", evidence: "third-party" },
+    unverified: { category: "opportunity", evidence: "unverified" },
     hypothesis: { category: "opportunity", evidence: "hypothesis" },
     published: { category: "published", evidence: "published-source" }
   };
@@ -9964,9 +9968,10 @@ function referenceSearchFields(item){
     ? [publishedOfferText(item, item.activity), item && item.kind, kindLabel[item && item.kind], publishedOfferText(item, item.recordType)]
     : [item && item.activity, item && item.kind, kindLabel[item && item.kind], item && item.business, item && item.recordType];
   const nextSearchValues = isPublished ? publishedNextStepSearchValues(item) : [item && item.next];
+  const evidenceMeta = evidenceMetadata(item);
   const evidenceSearchValues = isPublished
-    ? [publishedOfferText(item, item.observations), item && item.evidenceType, item && item.confidence, publishedOfferStatus(item)]
-    : [item && item.evidence, item && item.evidenceType, item && item.confidence, item && item.status];
+    ? [publishedOfferText(item, item.observations), item && item.evidenceType, item && item.confidence, publishedOfferStatus(item), evidenceMeta.label, evidenceMeta.classification]
+    : [item && item.evidence, item && item.evidenceType, item && item.confidence, item && item.status, evidenceMeta.label, evidenceMeta.classification];
   const priceSurfaceSearchValues = isPublished
     ? [publishedOfferText(item, item.price), publishedOfferText(item, item.currency), item && item.landSurfaceM2, item && item.coveredSurfaceM2, publishedOfferText(item, item.surfaceNote)]
     : [item && item.price, item && item.currency, item && item.landSurfaceM2, item && item.coveredSurfaceM2, item && item.surfaceNote];
@@ -10113,11 +10118,29 @@ function referenceMatchesNextStep(item,key){
   const index=referenceFilterIndex(item);
   return (NEXT_STEP_FILTER_TOKEN_TERMS[key]||[]).some(terms=>containsFilterTermTokens(index.nextStepTokens,terms));
 }
+const INSTITUTIONAL_EVIDENCE_TYPES = new Set([
+  "Ordenanza municipal publicada en SIBOM",
+  "Nota oficial del Ministerio de Infraestructura de la Provincia",
+  "Fuente institucional municipal · IDUAR",
+  "Nota institucional municipal · IDUAR",
+  "Ficha institucional municipal · IDUAR",
+  "Ficha institucional municipal · IDUAR/PROMEBA",
+  "Política pública municipal · IDUAR",
+  "Ficha oficial de licitación provincial",
+  "Información institucional municipal · Dirección de Catastro"
+]);
+
 function evidenceMetadata(item){
-  if(!item)return {classification:"Sin clasificar",evidenceType:"No clasificada",confidence:"No asignada",sourceDate:"",consultedAt:""};
-  if(item.type==="published")return {classification:"Publicación de tercero; el contenido comercial no acredita disponibilidad ni precio final.",evidenceType:"Aviso inmobiliario de tercero",confidence:"Baja para disponibilidad, dominio y precio final; se conserva únicamente la información descriptiva de la oferta.",sourceDate:publishedPublicationDate(item)||"No informada",consultedAt:""};
-  if(item.type==="locality")return {classification:"Referencia cartográfica orientativa; no representa una parcela.",evidenceType:"Referencia cartográfica orientativa",confidence:"No aplicable a una parcela ni a una oportunidad inmobiliaria.",sourceDate:"",consultedAt:""};
-  return {classification:item.stage==="hypothesis"?"Hipótesis de prospección; no es un hecho comprobado.":"Contexto documentado; los hechos se atribuyen a la fuente citada.",evidenceType:item.evidenceType||"Fuente pública no clasificada",confidence:item.confidence||"No asignada; requiere revisión de la fuente y su alcance.",sourceDate:item.sourceDate||"No informada",consultedAt:item.lastCheckedAt||"No informada"};
+  if(!item)return {classKey:"unverified-claim",label:"Afirmación no corroborada",classification:"Sin registro suficiente para clasificar la evidencia.",evidenceType:"No clasificada",confidence:"No asignada",sourceDate:"",consultedAt:""};
+  if(item.type==="published")return {classKey:"third-party-listing",label:"Publicación comercial de tercero",classification:"Aviso de un tercero; su contenido no acredita disponibilidad, dominio, precio final ni factibilidad.",evidenceType:"Aviso inmobiliario de tercero",confidence:"Baja para disponibilidad, dominio y precio final; se conserva únicamente la información descriptiva de la oferta.",sourceDate:publishedPublicationDate(item)||"No informada",consultedAt:""};
+  if(item.type==="locality")return {classKey:"cartographic-reference",label:"Referencia cartográfica orientativa",classification:"Referencia de localidad; no representa una parcela ni una oportunidad inmobiliaria.",evidenceType:"Referencia cartográfica orientativa",confidence:"No aplicable a una parcela ni a una oportunidad inmobiliaria.",sourceDate:"",consultedAt:""};
+  const evidenceType=String(item.evidenceType||"").trim();
+  const base={evidenceType:evidenceType||"No clasificada",confidence:item.confidence||"No asignada; requiere revisión de la fuente y su alcance.",sourceDate:item.sourceDate||"No informada",consultedAt:item.lastCheckedAt||"No informada"};
+  if(item.stage==="hypothesis")return {...base,classKey:"analytical-hypothesis",label:"Hipótesis analítica",classification:"Hipótesis de prospección; no es un hecho comprobado y debe validarse antes de orientar una negociación."};
+  if(item.stage==="unverified")return {...base,classKey:"unverified-claim",label:"Afirmación no corroborada",classification:"Afirmación registrada sin corroboración documental independiente; no debe tratarse como hecho."};
+  if(evidenceType==="Sitio oficial del operador")return {...base,classKey:"third-party-statement",label:"Declaración pública de tercero",classification:"Información declarada por el operador; es una fuente primaria de su propia comunicación, no una corroboración independiente."};
+  if(INSTITUTIONAL_EVIDENCE_TYPES.has(evidenceType))return {...base,classKey:"institutional-evidence",label:"Evidencia pública institucional",classification:"Hechos atribuidos a una fuente institucional; el documento acredita solo su contenido y alcance, no la situación de una parcela salvo identificación expresa."};
+  return {...base,classKey:"unverified-claim",label:"Afirmación no corroborada",classification:"La fuente no está clasificada como institucional ni como declaración de un tercero identificable; requiere corroboración independiente antes de tratarse como hecho."};
 }
 function filterReferences(items,options){
  const s=options||{},q=String(s.query||"").trim(),normalizedQuery=normalizeSearchText(q),queryTokens=normalizedQuery?normalizedQuery.split(" ").filter(Boolean):[],category=s.category||"all",kind=s.kind||"all";
@@ -10136,7 +10159,13 @@ function filterReferences(items,options){
   if(!activityMatches)return;
   const nextStepMatches=referenceMatchesNextStep(item,nextStep);
   if(!nextStepMatches)return;
-  const evidenceMatches=evidence==="all"||(evidence==="published-source"&&item.type==="published")||(item.type==="opportunity"&&evidence===item.stage);
+  const evidenceClass=evidenceMetadata(item).classKey;
+  const evidenceMatches=evidence==="all"||
+    (evidence==="published-source"&&evidenceClass==="third-party-listing")||
+    (evidence==="documented"&&evidenceClass==="institutional-evidence")||
+    (evidence==="third-party"&&evidenceClass==="third-party-statement")||
+    (evidence==="unverified"&&evidenceClass==="unverified-claim")||
+    (evidence==="hypothesis"&&evidenceClass==="analytical-hypothesis");
   if(!evidenceMatches)return;
   const availabilityMatches=availability==="all"||(item.type==="published"&&availabilityFilterKey(item.availabilityStatus)===availability);
   if(!availabilityMatches)return;
@@ -10161,12 +10190,16 @@ function countInventory(items) {
   const list = Array.isArray(items) ? items : [];
   return list.reduce((counts, item) => {
     if (item.type === "locality") counts.localities += 1;
-    else if (item.type === "opportunity" && item.stage === "documented") counts.documented += 1;
-    else if (item.type === "opportunity" && item.stage === "hypothesis") counts.hypotheses += 1;
-    else if (item.type === "published") counts.published += 1;
+    else if (item.type === "opportunity") {
+      const evidenceClass = evidenceMetadata(item).classKey;
+      if (evidenceClass === "institutional-evidence") counts.documented += 1;
+      else if (evidenceClass === "third-party-statement") counts.thirdParty += 1;
+      else if (evidenceClass === "unverified-claim") counts.unverified += 1;
+      else if (evidenceClass === "analytical-hypothesis") counts.hypotheses += 1;
+    } else if (item.type === "published") counts.published += 1;
     counts.total += 1;
     return counts;
-  }, { localities: 0, documented: 0, hypotheses: 0, published: 0, total: 0 });
+  }, { localities: 0, documented: 0, thirdParty: 0, unverified: 0, hypotheses: 0, published: 0, total: 0 });
 }
 
 function csvCell(value) {
@@ -10236,7 +10269,7 @@ function summarizeVisibleReferences(items, options) {
     opportunities: [],
     published: [],
     unlocated: 0,
-    counts: { localities: 0, documented: 0, hypotheses: 0, published: 0, total: 0 }
+    counts: { localities: 0, documented: 0, thirdParty: 0, unverified: 0, hypotheses: 0, published: 0, total: 0 }
   };
   const list = Array.isArray(items) ? items : [];
   list.forEach(item => {
@@ -10248,8 +10281,11 @@ function summarizeVisibleReferences(items, options) {
       summary.counts.localities += 1;
     } else if (item.type === "opportunity") {
       summary.opportunities.push(item);
-      if (item.stage === "documented") summary.counts.documented += 1;
-      else if (item.stage === "hypothesis") summary.counts.hypotheses += 1;
+      const evidenceClass = evidenceMetadata(item).classKey;
+      if (evidenceClass === "institutional-evidence") summary.counts.documented += 1;
+      else if (evidenceClass === "third-party-statement") summary.counts.thirdParty += 1;
+      else if (evidenceClass === "unverified-claim") summary.counts.unverified += 1;
+      else if (evidenceClass === "analytical-hypothesis") summary.counts.hypotheses += 1;
     } else if (item.type === "published") {
       summary.published.push(item);
       summary.counts.published += 1;
@@ -10592,7 +10628,7 @@ function buildCsv(items, referenceDate) {
     "alcance_de_coordenada", "fuente_de_coordenada", "fecha_de_georreferenciacion", "localidad", "ubicacion_publicada", "direccion_publicada",
     "precio_publicado", "moneda", "superficie_terreno_m2", "superficie_cubierta_m2",
     "nota_de_superficie", "fecha_aviso", "geolocalizacion", "disponibilidad",
-    "actividad", "tipo_de_evidencia", "nivel_de_confianza", "fecha_de_fuente", "fecha_de_consulta",
+    "actividad", "tipo_de_evidencia", "clase_de_evidencia", "criterio_de_clasificacion", "nivel_de_confianza", "fecha_de_fuente", "fecha_de_consulta",
     "estado_vigencia_publicacion", "detalle_vigencia_publicacion", "revalidacion_requerida",
     "dias_desde_ultima_revision", "umbral_revalidacion_dias", "codigo_http_fuente"
   ];
@@ -10605,12 +10641,13 @@ function buildCsv(items, referenceDate) {
       : (item.coordinatePrecision || (isPublished ? "Coincidencia inequívoca de dirección por Georef; no parcelaria." : "Punto de referencia con fuente cartográfica identificada; no parcelario."));
     const coordinateSourceUrl = isPublished ? "" : item.coordinateSource;
     const coordinateCheckedAt = isPublished ? "" : item.coordinateCheckedAt;
+    const metadata = evidenceMetadata(item);
     const base = [
       isLocality ? "localidad" : (isPublished ? publishedOfferText(item, item.recordType) : "tesis"),
       isPublished ? publishedOfferText(item, item.name) : item.name,
       coordinatesAvailable ? item.lat : "", coordinatesAvailable ? item.lng : "",
       isLocality ? "localidad" : (isPublished ? "Propiedades y desarrollos publicados" : (kindLabel[item.kind] || item.kind)),
-      isLocality ? "referencia territorial" : (isPublished ? "publicación comercial" : (item.stage === "hypothesis" ? "hipotesis de prospeccion" : "contexto con fuente publica")),
+      metadata.label,
       isLocality ? item.info : (isPublished ? [item.recordType, item.locality, item.address].map(value => publishedOfferText(item, value)).filter(Boolean).join(" · ") : item.business),
       isLocality ? "Localidad de referencia; no es una evaluación parcelaria." : (isPublished ? publishedOfferText(item, item.observations) : item.evidence),
       isLocality ? "Centro aproximado de localidad; no parcelario." : (isPublished ? publishedOfferStatus(item) : item.status),
@@ -10629,11 +10666,12 @@ function buildCsv(items, referenceDate) {
       publishedOfferText(item, item.geolocationStatus),
       publishedOfferStatus(item)
     ] : ["","","","","","","","","","",""];
-    const metadata = evidenceMetadata(item);
     const publicationReview = isPublished ? publishedRevalidationState(item, referenceDate) : null;
     const traceability = [
       isPublished ? publishedOfferText(item, item.activity || "Actividad inmobiliaria publicada") : (item.activity || (isLocality ? "" : (kindLabel[item.kind] || ""))),
       metadata.evidenceType,
+      metadata.classKey,
+      metadata.classification,
       metadata.confidence,
       isPublished ? publishedPublicationDate(item) : metadata.sourceDate,
       isPublished ? (item.lastCheckedAt || "") : metadata.consultedAt,
@@ -10653,14 +10691,14 @@ function buildGeoJson(items, referenceDate) {
   const features = items.map(item => {
     const isLocality = item.type === "locality";
     const isPublished = item.type === "published";
-    const evidenceLevel = isLocality ? "referencia territorial" : (isPublished ? "publicación comercial" : (item.stage === "hypothesis" ? "hipotesis de prospeccion" : "contexto con fuente publica"));
+    const metadata = evidenceMetadata(item);
+    const evidenceLevel = metadata.label;
     const coordinatesAvailable = hasCoordinates(item);
     const coordinateScope = !coordinatesAvailable
       ? (isPublished ? "Geolocalización pendiente; no se asignó coordenada." : "Sin coordenada trazable; la ficha permanece en el índice.")
       : (item.coordinatePrecision || (isPublished ? "Coincidencia inequívoca de dirección por Georef; no representa parcela." : "Punto de referencia con fuente cartográfica identificada; no parcelario."));
     const coordinateSourceUrl = isPublished ? null : item.coordinateSource;
     const coordinateCheckedAt = isPublished ? null : item.coordinateCheckedAt;
-    const metadata = evidenceMetadata(item);
     const publicationReview = isPublished ? publishedRevalidationState(item, referenceDate) : null;
     const geometry = hasCoordinates(item) ? { type: "Point", coordinates: [Number(item.lng), Number(item.lat)] } : null;
     return {
@@ -10672,6 +10710,8 @@ function buildGeoJson(items, referenceDate) {
         name: isPublished ? publishedOfferText(item, item.name) : item.name,
         category: isLocality ? "Localidad" : (isPublished ? "Propiedades y desarrollos publicados" : (kindLabel[item.kind] || item.kind)),
         evidence_level: evidenceLevel,
+        evidence_class: metadata.classKey,
+        evidence_classification: metadata.classification,
         line_to_investigate: isLocality ? item.info : (isPublished ? [item.recordType, item.locality, item.address].map(value => publishedOfferText(item, value)).filter(Boolean).join(" · ") : item.business),
         public_evidence: isLocality ? null : (isPublished ? publishedOfferText(item, item.observations) : item.evidence),
         verification_status: isLocality ? "Referencia geográfica de localidad; no es una evaluación parcelaria." : (isPublished ? publishedOfferStatus(item) : item.status),
@@ -10763,7 +10803,7 @@ function safeTerritorialAlternateSources(item) {
 
 function buildTerritorialBrief(item, generatedAt) {
   if (!item || item.type !== "opportunity" ||
-      !["documented", "hypothesis"].includes(item.stage)) return null;
+      !["documented", "unverified", "hypothesis"].includes(item.stage)) return null;
   const coordinatesAvailable = hasCoordinates(item);
   const latitude = coordinatesAvailable ? Number(item.lat) : null;
   const longitude = coordinatesAvailable ? Number(item.lng) : null;
@@ -10773,9 +10813,7 @@ function buildTerritorialBrief(item, generatedAt) {
   const localityScope = coordinatesAvailable
     ? (item.coordinatePrecision || "Punto de referencia con fuente cartográfica identificada; no parcelario.")
     : "Sin coordenada trazable; la ficha se conserva para investigación documental y no identifica una parcela.";
-  const stageLabel = item.stage === "hypothesis"
-    ? "Hipótesis de prospección"
-    : "Contexto con fuente pública";
+  const stageLabel = evidenceMetadata(item).label;
   return {
     schema: "moreno.territorial-brief",
     schemaVersion: 1,
@@ -10941,7 +10979,7 @@ function buildTerritorialDossier(items, filters, generatedAt) {
 
   const state = normalizeMapViewState(filters, all);
   const categoryLabels = { all: "Todas las capas", locality: "Localidades", opportunity: "Tesis de oportunidad", published: "Propiedades y desarrollos publicados" };
-  const evidenceLabels = { all: "Todos los niveles", documented: "Contextos con fuente pública", hypothesis: "Hipótesis de prospección", "published-source": "Avisos de terceros" };
+  const evidenceLabels = { all: "Todos los niveles", documented: "Evidencia pública institucional", "third-party": "Declaraciones públicas de terceros", unverified: "Afirmaciones sin corroborar", hypothesis: "Hipótesis analíticas", "published-source": "Publicaciones comerciales de terceros" };
   const filterLabels = [];
   if (state.query) filterLabels.push("Búsqueda: " + state.query);
   if (state.category !== "all") filterLabels.push("Tipo: " + categoryLabels[state.category]);
@@ -10969,7 +11007,7 @@ function buildTerritorialDossier(items, filters, generatedAt) {
         ? { value: "locality", label: "Localidad · referencia territorial" }
         : (isPublished ? { value: "published", label: "Publicación inmobiliaria · vigencia no confirmada" } : {
             value: item.stage,
-            label: item.stage === "hypothesis" ? "Hipótesis de prospección" : "Contexto con fuente pública"
+            label: evidenceMetadata(item).label
           }),
       category: isLocality ? "Localidad" : (isPublished ? "Propiedades y desarrollos publicados" : (kindLabel[item.kind] || "Tesis territorial")),
       coordinates: {
@@ -11350,13 +11388,16 @@ function initMapPage(doc) {
       const x = 64 + ((Number(item.lng) - minLng) / lngRange) * 832;
       const y = 42 + ((maxLat - Number(item.lat)) / latRange) * 330;
       const group = doc.createElementNS(svgNamespace, "g");
+      const evidenceClass = evidenceMetadata(item).classKey;
       const markerClass = item.type === "locality"
         ? "map-static-marker map-static-marker-locality"
         : (item.type === "published"
           ? "map-static-marker map-static-marker-published"
-          : (item.stage === "hypothesis"
-            ? "map-static-marker map-static-marker-hypothesis"
-            : "map-static-marker map-static-marker-documented"));
+          : (evidenceClass === "third-party-statement"
+            ? "map-static-marker map-static-marker-third-party"
+            : (evidenceClass === "analytical-hypothesis"
+              ? "map-static-marker map-static-marker-hypothesis"
+              : "map-static-marker map-static-marker-documented")));
       group.setAttribute("class", markerClass);
       group.setAttribute("data-static-map-reference", item.id);
       group.classList.toggle("is-selected", selectedReferenceId === item.id);
@@ -11377,7 +11418,11 @@ function initMapPage(doc) {
         const shape = doc.createElementNS(svgNamespace, "path");
         shape.setAttribute("d", "M " + x + " " + (y - 13) + " L " + (x + 12) + " " + (y - 6) + " L " + (x + 12) + " " + (y + 6) + " L " + x + " " + (y + 13) + " L " + (x - 12) + " " + (y + 6) + " L " + (x - 12) + " " + (y - 6) + " Z");
         group.append(shape);
-      } else if (item.stage === "hypothesis") {
+      } else if (evidenceClass === "third-party-statement") {
+        const shape = doc.createElementNS(svgNamespace, "path");
+        shape.setAttribute("d", "M " + x + " " + (y - 14) + " L " + (x + 14) + " " + (y + 12) + " L " + (x - 14) + " " + (y + 12) + " Z");
+        group.append(shape);
+      } else if (evidenceClass === "analytical-hypothesis") {
         const shape = doc.createElementNS(svgNamespace, "path");
         shape.setAttribute("d", "M " + x + " " + (y - 14) + " L " + (x + 14) + " " + y + " L " + x + " " + (y + 14) + " L " + (x - 14) + " " + y + " Z");
         group.append(shape);
@@ -11432,12 +11477,8 @@ function initMapPage(doc) {
       const name = doc.createElement("strong");
       name.textContent = referenceDisplayName(item);
       const meta = doc.createElement("small");
-      meta.textContent = item.type === "locality"
-        ? "Localidad · referencia territorial"
-        : (item.type === "published"
-          ? publishedOfferText(item, item.recordType) + " · " + (hasCoordinates(item) ? "Georreferenciada por Georef" : "Geolocalización pendiente")
-          : ((item.stage === "hypothesis" ? "Hipótesis de prospección" : "Contexto con fuente pública") +
-            " · " + (kindLabel[item.kind] || "Tesis territorial")));
+      const evidenceMeta = evidenceMetadata(item);
+      meta.textContent = evidenceMeta.label + (item.type === "opportunity" ? " · " + (kindLabel[item.kind] || "Tesis territorial") : "");
       button.append(number, name, meta);
       button.setAttribute("aria-label", "Seleccionar referencia " + (referenceDisplayName(item)));
       button.addEventListener("click", () => setActiveReference(item, { reveal: true, scroll: true }));
@@ -11536,9 +11577,7 @@ function initMapPage(doc) {
       return box;
     }
     const stage = doc.createElement("small");
-    stage.textContent =
-      (item.stage === "hypothesis" ? "Hipótesis de prospección" : "Contexto con fuente pública") +
-      " · " + (kindLabel[item.kind] || "Tesis territorial");
+    stage.textContent = evidenceMetadata(item).label + " · " + (kindLabel[item.kind] || "Tesis territorial");
     box.prepend(stage);
     addLine("Línea a investigar:", item.business);
     addLine("Qué sabemos:", item.evidence);
@@ -11599,10 +11638,12 @@ function initMapPage(doc) {
     if (!map || !hasCoordinates(item) || markers.has(item.id)) return null;
     const element = doc.createElement("button");
     element.type = "button";
+    const evidenceClass = evidenceMetadata(item).classKey;
     element.className = "map-pin " + (item.type === "locality"
       ? "map-pin-locality"
       : (item.type === "published" ? "map-pin-published" :
-        (item.stage === "hypothesis" ? "map-pin-hypothesis" : "map-pin-documented")));
+        (evidenceClass === "third-party-statement" ? "map-pin-third-party" :
+          (evidenceClass === "analytical-hypothesis" ? "map-pin-hypothesis" : "map-pin-documented"))));
     const markerName = referenceDisplayName(item);
     element.setAttribute("aria-label", "Ver " + markerName + " en el mapa");
     element.dataset.mapReference = item.id;
@@ -11965,10 +12006,11 @@ function initMapPage(doc) {
       const title = doc.createElement("strong");
       title.textContent = item.name;
       const meta = doc.createElement("span");
+      const traceability = evidenceMetadata(item);
+      meta.className = "map-item-evidence map-item-evidence--" + traceability.classKey;
       meta.textContent = item.type === "locality"
-        ? "Localidad · referencia territorial"
-        : ((item.stage === "hypothesis" ? "Hipótesis de prospección" : "Contexto con fuente pública") +
-          " · " + (kindLabel[item.kind] || "Tesis territorial"));
+        ? traceability.label
+        : (traceability.label + " · " + (kindLabel[item.kind] || "Tesis territorial"));
       summary.append(title, meta);
       card.append(summary);
 
@@ -12096,8 +12138,8 @@ function initMapPage(doc) {
       const title = doc.createElement("strong");
       title.textContent = publishedOfferText(item, item.name);
       const meta = doc.createElement("span");
-      meta.className = "map-published-meta";
-      meta.textContent = publishedOfferText(item, item.recordType + " · " + item.locality);
+      meta.className = "map-published-meta map-item-evidence map-item-evidence--third-party-listing";
+      meta.textContent = publishedOfferText(item, item.recordType + " · " + item.locality) + " · Publicación comercial de tercero";
       const availability = doc.createElement("span");
       availability.className = "map-published-status map-published-status--" + availabilityFilterKey(item.availabilityStatus);
       availability.textContent = publishedOfferStatus(item);
@@ -12266,14 +12308,16 @@ function initMapPage(doc) {
     if (atlasCounts.status) {
       atlasCounts.status.textContent = counts.total + " de " + all.length +
         " referencias visibles · " + counts.localities + " localidades, " +
-        counts.documented + " contextos con fuente, " + counts.hypotheses +
-        " hipótesis y " + counts.published + " publicaciones.";
+        counts.documented + " evidencias institucionales, " + counts.thirdParty +
+        " declaraciones de terceros, " + counts.unverified + " afirmaciones sin corroborar, " +
+        counts.hypotheses + " hipótesis y " + counts.published + " publicaciones.";
     }
     if (atlasCounts.summary) {
       atlasCounts.summary.textContent = counts.total + " referencias · " +
         counts.localities + " localidades · " + counts.documented +
-        " contextos con fuente · " + counts.hypotheses + " hipótesis · " +
-        counts.published + " avisos y proyectos";
+        " evidencias institucionales · " + counts.thirdParty + " declaraciones de terceros · " +
+        counts.unverified + " afirmaciones sin corroborar · " + counts.hypotheses +
+        " hipótesis · " + counts.published + " avisos y proyectos";
     }
   }
 
@@ -12727,7 +12771,7 @@ function initMapPage(doc) {
 
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
-    localities, opportunities, publishedProperties, all, countInventory, summarizeVisibleReferences, countUnlocatedReferences, referenceDisplayName, filterReferences, searchMatchFieldLabels, invalidateReferenceSearchIndex, safePublishedSourceUrl, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches,
+    localities, opportunities, publishedProperties, all, countInventory, summarizeVisibleReferences, countUnlocatedReferences, referenceDisplayName, filterReferences, searchMatchFieldLabels, invalidateReferenceSearchIndex, safePublishedSourceUrl, evidenceMetadata, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches,
     mapScopeFromFilters, mapFiltersFromScope,
     availabilityFilterKey, formatSourceReviewDate, publishedRevalidationState, PUBLISHED_REVALIDATION_MAX_AGE_DAYS, publishedDiligenceSummary, publishedOfferText, publishedPublicationDate, collectPotentialDuplicatePairs,
     paginatePublishedCards, PUBLISHED_CARD_PAGE_SIZE,
