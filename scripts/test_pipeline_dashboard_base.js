@@ -134,6 +134,7 @@ assert.match(dashboard.parsePipelineCsv(duplicateCsv).error, /duplicado/);
 assert.equal(dashboard.parsePipelineCsv(headers.join(";") + ";nombre;telefono\n").ok, false);
 const personalDataCases = [
   {name:"correo electrónico",field:"observaciones_no_sensibles",value:"Contacto: eri@example.com",kind:"correo electrónico",secret:"eri@example.com"},
+  {name:"correo electrónico en identificación catastral",field:"identificacion_catastral",value:"contacto@ejemplo.org",kind:"correo electrónico",secret:"contacto@ejemplo.org"},
   {name:"teléfono argentino internacional",field:"proxima_accion",value:"Llamar al +54 9 11 2345-6789",kind:"teléfono argentino",secret:"2345-6789"},
   {name:"teléfono argentino local",field:"observaciones_no_sensibles",value:"WhatsApp 11 2345-6789",kind:"teléfono argentino",secret:"2345-6789"},
   {name:"teléfono con característica 221",field:"fuente_origen",value:"Contacto telefónico 221 123-4567",kind:"teléfono argentino",secret:"123-4567"},
