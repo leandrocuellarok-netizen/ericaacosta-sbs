@@ -14,6 +14,13 @@
     "honorarios_cobrados", "moneda", "fecha_ultima_actualizacion", "observaciones_no_sensibles"
   ];
   const AMOUNT_FIELDS = ["honorarios_propuestos", "honorarios_acordados", "honorarios_facturados", "honorarios_cobrados"];
+  const PRIVACY_TEXT_FIELDS = new Set([
+    "referencia_origen", "localidad", "tipo_activo", "fuente_origen", "tipo_contraparte",
+    "tipo_operacion", "etapa_comercial", "estado_documental", "proxima_accion", "observaciones_no_sensibles"
+  ]);
+  const EMAIL_PATTERN = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i;
+  const DOCUMENT_PATTERN = /\b(?:dni|documento(?:\s+de\s+identidad)?|cuit|cuil)\s*(?:n(?:ro|um(?:ero)?)?\.?|n[º°])?\s*[:#-]?\s*\d(?:[\d.\s-]{5,14}\d)\b/i;
+  const PHONE_PATTERN = /(?:^|[^\d])(?:\+?54[\s.-]?(?:9[\s.-]?)?)?(?:0?11|0?[2368]\d{1,3})[\s.-]?(?:15[\s.-]?)?\d{3,4}[\s.-]?\d{4}(?!\d)|(?:^|[^\d])15[\s.-]?\d{4}[\s.-]?\d{4}(?!\d)/;
   const CLOSED_STAGES = new Set(["ganada", "no concretada", "pausada"]);
 
   function parseDelimited(text, delimiter) {
@@ -74,6 +81,20 @@
     return amount;
   }
 
+  function findSensitiveData(fields) {
+    for (const fieldName of HEADERS) {
+      const value = String(fields[fieldName] || "");
+      if (!value) continue;
+      if (EMAIL_PATTERN.test(value)) return { fieldName: fieldName, kind: "un correo electrónico" };
+      if (DOCUMENT_PATTERN.test(value)) return { fieldName: fieldName, kind: "un número de documento o identificación" };
+      if (PRIVACY_TEXT_FIELDS.has(fieldName)) {
+        const withoutUrls = value.replace(/\bhttps?:\/\/[^\s]+/gi, " ");
+        if (PHONE_PATTERN.test(withoutUrls)) return { fieldName: fieldName, kind: "un posible número telefónico" };
+      }
+    }
+    return null;
+  }
+
   function parsePipelineCsv(rawText) {
     if (typeof rawText !== "string" || !rawText.trim()) return { ok: false, error: "El archivo está vacío." };
     if (rawText.length > MAX_FILE_CHARS) return { ok: false, error: "El CSV supera el límite de 2 MB." };
@@ -111,6 +132,13 @@
           if (value.length > 2000) throw new Error("Fila " + rowNumber + ": el campo " + header + " supera los 2.000 caracteres.");
           fields[header] = value;
         });
+        const sensitive = findSensitiveData(fields);
+        if (sensitive) {
+          return {
+            ok: false,
+            error: "Fila " + rowNumber + ": el campo " + sensitive.fieldName + " parece contener " + sensitive.kind + ". Quitá ese dato antes de importar. No se procesó ninguna fila."
+          };
+        }
         const id = fields.id_oportunidad;
         if (!id) return { ok: false, error: "Fila " + rowNumber + ": falta el identificador interno de oportunidad." };
         if (id.length > 80) return { ok: false, error: "Fila " + rowNumber + ": el identificador supera los 80 caracteres." };

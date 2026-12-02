@@ -22,6 +22,27 @@ assert.equal(parsed.ok, true);
 assert.equal(parsed.records.length, 3);
 assert.equal(parsed.records[0].fields.observaciones_no_sensibles, "Observación con; separador");
 assert.equal(parsed.records[0].amounts.honorarios_propuestos, 1000.5);
+
+const privacyCases = [
+  {field:"observaciones_no_sensibles",value:"Contacto: erica@example.com",kind:"un correo electrónico"},
+  {field:"proxima_accion",value:"Llamar al 11 1234-5678",kind:"un posible número telefónico"},
+  {field:"observaciones_no_sensibles",value:"DNI: 30.123.456",kind:"un número de documento o identificación"},
+  {field:"fuente_origen",value:"CUIT 30-12345678-9",kind:"un número de documento o identificación"}
+];
+privacyCases.forEach((entry,index) => {
+  const privacyCsv = [headers.join(";"),makeRow({id_oportunidad:"M-PRIVACY-"+index,[entry.field]:entry.value})].join("\n");
+  const rejected = dashboard.parsePipelineCsv(privacyCsv);
+  assert.equal(rejected.ok, false, "se debe bloquear "+entry.kind+" en "+entry.field);
+  assert.match(rejected.error, /Fila 2/);
+  assert.ok(rejected.error.includes(entry.field));
+  assert.ok(rejected.error.includes(entry.kind));
+  assert.doesNotMatch(rejected.error, /erica@example|11 1234|30\.123\.456|30-12345678-9/, "el mensaje no debe repetir el dato sensible");
+});
+const safeReferenceCsv = [
+  headers.join(";"),
+  makeRow({id_oportunidad:"M-CADASTRAL-SAFE",identificacion_catastral:"11 1234-5678",fuente_origen:"https://example.com/11-1234-5678"})
+].join("\n");
+assert.equal(dashboard.parsePipelineCsv(safeReferenceCsv).ok, true, "los identificadores catastrales y números dentro de URLs no deben disparar el filtro telefónico");
 const summary = dashboard.summarizePipeline(parsed.records, "2026-11-25");
 assert.equal(summary.total, 3);
 assert.equal(summary.active, 2);
