@@ -7,7 +7,7 @@ const modulePath = path.join(__dirname, "../assets/js/mapa-ia.js");
 const source = fs.readFileSync(modulePath, "utf8");
 const stylePath = path.join(__dirname, "../assets/css/mapa-ia.css");
 const styles = fs.readFileSync(stylePath, "utf8");
-const { localities, opportunities, publishedProperties, all, countInventory, summarizeVisibleReferences, countUnlocatedReferences, referenceDisplayName, filterReferences, searchMatchFieldLabels, invalidateReferenceSearchIndex, safePublishedSourceUrl, evidenceMetadata, evidenceMarkerKind, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches, resolvePublishedGeoreferences, resolvePublishedGeoreferencesCached, GEOREF_CACHE_KEY, GEOREF_CACHE_TTL_MS, GEOREF_MAX_CONCURRENCY, buildTerritorialBrief, buildTerritorialBriefHtml, MAX_TERRITORIAL_DOSSIER_REFERENCES, buildTerritorialDossier, buildTerritorialDossierDiagram, buildTerritorialDossierHtml, getSharedReferenceId, referenceContactLabel, normalizeMapViewState, parseMapViewState, buildMapViewUrl, mapScopeFromFilters, mapFiltersFromScope, buildReferenceUrl, buildOpportunityContactUrl, availabilityFilterKey, formatSourceReviewDate, publishedRevalidationState, PUBLISHED_REVALIDATION_MAX_AGE_DAYS, publishedDiligenceSummary, publishedOfferText, publishedPublicationDate, collectPotentialDuplicatePairs, paginatePublishedCards, PUBLISHED_CARD_PAGE_SIZE, shouldFitMunicipalBounds, prefersReducedMotion, reviewTasks, REVIEW_STORAGE_KEY, normalizeReviewState, readReviewState, writeReviewState, clearReviewState, updateReviewState, getReviewSummary, buildReviewExport, parseReviewImport, mergeReviewStates, isValidReviewDate, LEGACY_REVIEW_STORAGE_KEY } = require(modulePath);
+const { localities, opportunities, publishedProperties, all, countInventory, summarizeVisibleReferences, countUnlocatedReferences, referenceDisplayName, filterReferences, searchMatchFieldLabels, invalidateReferenceSearchIndex, safePublishedSourceUrl, evidenceMetadata, evidenceMarkerKind, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches, resolvePublishedGeoreferences, resolvePublishedGeoreferencesCached, GEOREF_CACHE_KEY, GEOREF_CACHE_TTL_MS, GEOREF_MAX_CONCURRENCY, buildTerritorialBrief, buildTerritorialBriefHtml, MAX_TERRITORIAL_DOSSIER_REFERENCES, buildTerritorialDossier, buildTerritorialDossierDiagram, buildTerritorialDossierHtml, getSharedReferenceId, referenceContactLabel, normalizeMapViewState, parseMapViewState, buildMapViewUrl, mapScopeFromFilters, mapFiltersFromScope, buildReferenceUrl, buildOpportunityContactUrl, availabilityFilterKey, formatSourceReviewDate, publishedRevalidationState, PUBLISHED_REVALIDATION_MAX_AGE_DAYS, publishedDiligenceSummary, publishedOfferText, publishedPublicationDate, collectPotentialDuplicatePairs, paginatePublishedCards, PUBLISHED_CARD_PAGE_SIZE, shouldFitMunicipalBounds, prefersReducedMotion, reviewTasks, REVIEW_STORAGE_KEY, normalizeReviewState, readReviewState, writeReviewState, clearReviewState, updateReviewState, getReviewSummary, getNextReviewTask, buildReviewExport, parseReviewImport, mergeReviewStates, isValidReviewDate, LEGACY_REVIEW_STORAGE_KEY } = require(modulePath);
 assert.ok(source.indexOf("mapElement.replaceChildren();") < source.indexOf("new maplibregl.Map("), "el contenedor se vacía antes de crear el mapa");
 assert.ok(source.includes("maplibregl.Marker"), "los puntos usan marcadores MapLibre");
 assert.ok(source.includes("https://tile.openstreetmap.org/{z}/{x}/{y}.png"), "la capa base usa teselas OSM");
@@ -1636,19 +1636,27 @@ assert.equal(
 );
 
 
-assert.equal(reviewTasks.length, 5, "cada referencia territorial conserva cinco controles internos de diligencia");
+assert.equal(reviewTasks.length, 6, "cada referencia territorial conserva seis controles internos de diligencia, incluido mercado y demanda");
 assert.equal(isValidReviewDate("2026-11-25"), true);
 assert.equal(isValidReviewDate("2026-02-29"), false, "se rechazan fechas inexistentes");
 assert.equal(isValidReviewDate("25/11/2026"), false, "la fecha usa el formato ISO del control date");
-assert.deepEqual(getReviewSummary({}, "rp25"), { completed: 0, total: 5, percent: 0 });
+assert.deepEqual(getReviewSummary({}, "rp25"), { completed: 0, total: 6, percent: 0 });
+assert.equal(getNextReviewTask({}, "rp25").id, "cadastral", "la primera acción pendiente es la individualización catastral");
 const firstReviewState = updateReviewState({}, "rp25", "cadastral", true, opportunities, {
   source_document: "Ordenanza municipal 7443/25 · SIBOM",
   consulted_at: "2026-11-25",
   note: "La rezonificación documentada corresponde a polígonos individualizados."
 });
 assert.equal(getReviewSummary(firstReviewState, "rp25").completed, 1);
-assert.equal(getReviewSummary(firstReviewState, "rp25").percent, 20);
+assert.equal(getReviewSummary(firstReviewState, "rp25").percent, 17);
+assert.equal(getNextReviewTask(firstReviewState, "rp25").id, "planning", "la siguiente acción avanza al control urbanístico");
 assert.equal(getReviewSummary(firstReviewState, "norte").completed, 0);
+const allReviewState = reviewTasks.reduce((state, task) => updateReviewState(state, "rp25", task.id, true, opportunities, {
+  source_document: "Documento de prueba · " + task.id,
+  consulted_at: "2026-11-25"
+}), {});
+assert.equal(getReviewSummary(allReviewState, "rp25").completed, 6);
+assert.equal(getNextReviewTask(allReviewState, "rp25"), null, "no queda una próxima tarea cuando todos los controles tienen fuente y fecha");
 const incompleteReview = updateReviewState({}, "rp25", "planning", true, opportunities, {
   source_document: "Certificado municipal",
   consulted_at: "",
@@ -1704,7 +1712,11 @@ assert.equal(reviewExport.generated_at, "2026-11-25T06:00:00.000Z");
 assert.equal(reviewExport.references.length, 14, "la exportación excluye localidades y conserva las catorce referencias territoriales");
 const exportedRp25 = reviewExport.references.find(reference => reference.id === "rp25");
 assert.equal(exportedRp25.completed_tasks, 1);
-assert.equal(exportedRp25.total_tasks, 5);
+assert.equal(exportedRp25.total_tasks, 6);
+assert.equal(exportedRp25.next_task.id, "planning");
+assert.equal(exportedRp25.pending_tasks.length, 5);
+assert.equal(exportedRp25.pending_tasks[0].id, "planning");
+assert.equal(exportedRp25.tasks.find(task => task.id === "market").review_recorded, false);
 assert.equal(exportedRp25.tasks.find(task => task.id === "cadastral").review_recorded, true);
 assert.equal(exportedRp25.tasks.find(task => task.id === "cadastral").source_document, "Ordenanza municipal 7443/25 · SIBOM");
 assert.equal(exportedRp25.tasks.find(task => task.id === "cadastral").consulted_at, "2026-11-25");
@@ -1718,6 +1730,8 @@ assert.ok(source.includes("consulted_at"));
 assert.ok(source.includes("function exportVisibleReview()"));
 assert.ok(source.includes('link.download = "moreno-mapa-ia-bitacora.json"'));
 assert.ok(source.includes("Para marcar una revisión como registrada, completá una fuente o documento y la fecha de consulta."));
+assert.ok(source.includes("Próximo control pendiente:"), "la bitácora muestra la siguiente acción pendiente");
+assert.ok(source.includes("Mercado, demanda, comparables y condiciones económicas"), "la bitácora incluye el frente comercial");
 assert.ok(styles.includes(".map-review-panel"));
 assert.ok(styles.includes(".map-review-toolbar"));
 assert.ok(styles.includes(".map-review-fields"));
