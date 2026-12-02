@@ -401,3 +401,10 @@ El VILANOVA AI MAP permite descargar un dossier HTML autónomo a partir de las r
 - El menú móvil se cierra con Escape, al seleccionar un enlace, al hacer clic fuera o al mover el foco fuera del control; al cerrarlo con Escape, el foco vuelve al botón.
 - El workflow instala Chromium y ejecuta una auditoría de navegador en las rutas públicas y la Mesa Operativa. Comprueba carga HTTP, un H1 por página, errores JavaScript, imágenes, desbordamiento horizontal en anchos de 320, 360, 390, 768, 1024 y 1440 px, y el comportamiento del menú.
 - Cada ejecución conserva capturas de escritorio y móvil como artefactos de GitHub Actions durante siete días. Las capturas permiten revisar el resultado real del navegador; no sustituyen una aprobación visual humana.
+
+## Conciliación operativa de honorarios
+
+- El tablero local de la Mesa Operativa muestra por moneda una diferencia registrada entre honorarios facturados y cobrados únicamente para filas que contienen ambos importes y donde lo cobrado no supera lo facturado.
+- Los registros sin alguno de esos dos importes se cuentan como base incompleta; los importes cobrados superiores a los facturados se excluyen y permanecen sujetos a revisión. No se convierten celdas vacías en cero.
+- La diferencia es una señal de revisión operativa, no una cuenta por cobrar conciliada ni una certificación contable: el CSV no identifica facturas, vencimientos, notas de crédito, retenciones, imputación de anticipos ni pagos por documento. No se mezclan monedas ni se calculan conversiones.
+- El resumen CSV agrega la diferencia conciliable y los conteos de registros conciliables, incompletos e inconsistentes excluidos. La lectura sigue siendo local en memoria; no se almacenan ni transmiten datos.
