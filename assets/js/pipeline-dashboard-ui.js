@@ -106,7 +106,7 @@
     const table = node("table", "pipeline-table");
     const head = node("thead");
     const headerRow = node("tr");
-    ["Moneda", "Propuestos", "Acordados", "Facturados", "Cobrados"].forEach(label => appendCell(headerRow, label, "th"));
+    ["Moneda", "Propuestos", "Acordados", "Facturados", "Cobrados", "Diferencia facturado–cobrado*"].forEach(label => appendCell(headerRow, label, "th"));
     head.append(headerRow);
     const body = node("tbody");
     currencies.forEach(currency => {
@@ -117,10 +117,23 @@
       appendCell(row, displayAmount(values.honorarios_acordados, currency, values.counts.honorarios_acordados));
       appendCell(row, displayAmount(values.honorarios_facturados, currency, values.counts.honorarios_facturados));
       appendCell(row, displayAmount(values.honorarios_cobrados, currency, values.counts.honorarios_cobrados));
+      const reconciliation = values.reconciliation || { difference: 0, comparable: 0, incomplete: 0, inconsistent: 0 };
+      appendCell(row, reconciliation.comparable
+        ? displayAmount(reconciliation.difference, currency, reconciliation.comparable)
+        : "Sin base suficiente");
       body.append(row);
     });
     table.append(head, body);
     financeTable.append(table);
+    const coverage = currencies.map(currency => {
+      const reconciliation = finance[currency].reconciliation || { comparable: 0, incomplete: 0, inconsistent: 0 };
+      return currency + ": " + reconciliation.comparable + " conciliables, " +
+        reconciliation.incomplete + " sin ambos datos y " + reconciliation.inconsistent + " inconsistentes excluidos";
+    }).join(" · ");
+    financeTable.append(node("p", "pipeline-report-note",
+      "Diferencia registrada entre facturado y cobrado, solo cuando ambos importes están cargados y son consistentes. " +
+      "No equivale a una cuenta por cobrar conciliada ni contempla vencimientos, notas de crédito o imputación de anticipos. " + coverage + "."
+    ));
   }
   function renderStages(stageCounts) {
     stageTable.replaceChildren();

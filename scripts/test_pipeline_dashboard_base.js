@@ -30,7 +30,9 @@ assert.equal(summary.dueSoon, 1);
 assert.equal(summary.finance.ARS.honorarios_cobrados, 550);
 assert.equal(summary.finance.ARS.counts.honorarios_cobrados, 2);
 assert.equal(summary.finance.ARS.counts.honorarios_propuestos, 2);
+assert.deepEqual(summary.finance.ARS.reconciliation, {difference:250,comparable:2,incomplete:0,inconsistent:0});
 assert.equal(summary.finance.USD.honorarios_acordados, 200);
+assert.deepEqual(summary.finance.USD.reconciliation, {difference:0,comparable:0,incomplete:1,inconsistent:0});
 assert.equal(summary.nextActions[0].id, "M-001");
 const counterparties = Object.fromEntries(summary.counterpartyCounts.map(entry => [entry.type, entry]));
 assert.deepEqual(counterparties["Propietario/a"], {type:"Propietario/a",total:1,active:1,won:0,notCompleted:0,paused:0});
@@ -39,6 +41,8 @@ assert.deepEqual(counterparties["Inversor/a"], {type:"Inversor/a",total:1,active
 const summaryCsv = dashboard.buildSummaryCsv(summary);
 assert.match(summaryCsv, /fecha_corte;tipo;indicador;moneda;valor/);
 assert.match(summaryCsv, /honorarios;honorarios_cobrados;ARS;550,00/);
+assert.match(summaryCsv, /conciliacion_honorarios;diferencia_facturado_cobrado_conciliable;ARS;250,00/);
+assert.match(summaryCsv, /conciliacion_honorarios;registros_conciliables;ARS;2/);
 assert.match(summaryCsv, /pipeline;seguimientos_vencidos;;1/);
 assert.match(summaryCsv, /contraparte;Desarrollador\/a · activas;;1/);
 assert.doesNotMatch(summaryCsv, /M-001|Solicitar plano/);
@@ -150,4 +154,7 @@ assert.ok(financialWarnings.some(warning => warning.includes("M-FIN-01") && warn
 assert.ok(financialWarnings.some(warning => warning.includes("M-FIN-02") && warning.includes("sin importe facturado")));
 assert.ok(financialWarnings.some(warning => warning.includes("M-FIN-03") && warning.includes("sin importe acordado")));
 assert.ok(!financialWarnings.some(warning => warning.includes("M-FIN-04")), "una secuencia de importes decreciente y completa no debe generar alertas");
+const financialReconciliation = dashboard.summarizePipeline(financialReview.records, "2026-11-25").finance.ARS.reconciliation;
+assert.deepEqual(financialReconciliation, {difference:250,comparable:1,incomplete:2,inconsistent:1},
+  "solo los registros con ambos importes presentes y coherentes entran en la diferencia conciliable");
 console.log("OK: importación CSV estricta, privacidad de columnas, fechas, importes, duplicados, resumen por moneda y seguimiento.");

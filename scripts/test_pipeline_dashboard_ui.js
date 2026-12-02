@@ -187,6 +187,14 @@ class Element {
   assert.match(renderedWarnings, /M-UI-FIN/);
   assert.match(renderedWarnings, /cobrados superan los facturados/);
   assert.match(renderedWarnings, /facturados superan los acordados/);
+  const renderedFinance = elements["pipeline-finance-summary"].children;
+  const financeTable = renderedFinance[0];
+  assert.equal(financeTable.children[0].children[0].children.length, 6,
+    "la tabla financiera debe distinguir la diferencia conciliable");
+  assert.equal(financeTable.children[1].children[0].children[5].textContent, "Sin base suficiente",
+    "los cobros superiores a lo facturado no deben producir una diferencia negativa o ficticia");
+  assert.match(renderedFinance[1].textContent, /1 inconsistentes excluidos/,
+    "la interfaz debe explicar cuántos registros quedaron fuera de la conciliación");
 
   let resolveSlowImport;
   const slowCsv = headers.join(";") + "\n" + makeRow({
