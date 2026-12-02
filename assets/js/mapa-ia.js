@@ -10615,7 +10615,7 @@ function buildCsv(items, referenceDate) {
       isLocality ? "Localidad de referencia; no es una evaluación parcelaria." : (isPublished ? publishedOfferText(item, item.observations) : item.evidence),
       isLocality ? "Centro aproximado de localidad; no parcelario." : (isPublished ? publishedOfferStatus(item) : item.status),
       isLocality ? "Definir zona y recopilar información catastral y normativa." : (isPublished ? "Revalidar vigencia, precio, condiciones y documentación antes de evaluar la oportunidad." : item.next),
-      isPublished ? "" : (item.source || ""), coordinateScope, coordinateSourceUrl || "", coordinateCheckedAt || ""
+      isPublished ? safePublishedSourceUrl(item) : (item.source || ""), coordinateScope, coordinateSourceUrl || "", coordinateCheckedAt || ""
     ];
     const details = isPublished ? [
       publishedOfferText(item, item.locality),
@@ -10676,7 +10676,7 @@ function buildGeoJson(items, referenceDate) {
         public_evidence: isLocality ? null : (isPublished ? publishedOfferText(item, item.observations) : item.evidence),
         verification_status: isLocality ? "Referencia geográfica de localidad; no es una evaluación parcelaria." : (isPublished ? publishedOfferStatus(item) : item.status),
         next_step: isLocality ? "Definir zona y recopilar información catastral y normativa." : (isPublished ? "Revalidar vigencia, precio, condiciones y documentación antes de evaluar la oportunidad." : item.next),
-        source_url: isPublished ? null : (item.source || null),
+        source_url: isPublished ? (safePublishedSourceUrl(item) || null) : (item.source || null),
         coordinate_scope: coordinateScope,
         coordinate_source_url: coordinateSourceUrl || null,
         coordinate_checked_at: coordinateCheckedAt || null,
@@ -10734,10 +10734,16 @@ function escapeTerritorialHtml(value) {
 function safeTerritorialSource(value) {
   try {
     const url = new URL(String(value || ""));
-    return url.protocol === "https:" ? url.toString() : "";
+    return url.protocol === "https:" && url.hostname && !url.username && !url.password && (!url.port || url.port === "443")
+      ? url.toString()
+      : "";
   } catch (error) {
     return "";
   }
+}
+
+function safePublishedSourceUrl(item) {
+  return safeTerritorialSource(item && item.source);
 }
 
 function safeTerritorialAlternateSources(item) {
@@ -12128,6 +12134,17 @@ function initMapPage(doc) {
         pending.textContent = "Ubicación textual · geolocalización pendiente";
         actions.append(pending);
       }
+      const originalSourceUrl = safePublishedSourceUrl(item);
+      if (originalSourceUrl) {
+        const sourceLink = doc.createElement("a");
+        sourceLink.className = "map-source-link map-published-source-link";
+        sourceLink.href = originalSourceUrl;
+        sourceLink.target = "_blank";
+        sourceLink.rel = "noopener noreferrer";
+        sourceLink.textContent = "Consultar publicación original ↗";
+        sourceLink.setAttribute("aria-label", "Abrir la publicación original de " + publishedOfferText(item, item.name));
+        actions.append(sourceLink);
+      }
       body.append(actions);
       const diligence = publishedDiligenceSummary(item);
       if (diligence) {
@@ -12710,7 +12727,7 @@ function initMapPage(doc) {
 
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
-    localities, opportunities, publishedProperties, all, countInventory, summarizeVisibleReferences, countUnlocatedReferences, referenceDisplayName, filterReferences, searchMatchFieldLabels, invalidateReferenceSearchIndex, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches,
+    localities, opportunities, publishedProperties, all, countInventory, summarizeVisibleReferences, countUnlocatedReferences, referenceDisplayName, filterReferences, searchMatchFieldLabels, invalidateReferenceSearchIndex, safePublishedSourceUrl, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches,
     mapScopeFromFilters, mapFiltersFromScope,
     availabilityFilterKey, formatSourceReviewDate, publishedRevalidationState, PUBLISHED_REVALIDATION_MAX_AGE_DAYS, publishedDiligenceSummary, publishedOfferText, publishedPublicationDate, collectPotentialDuplicatePairs,
     paginatePublishedCards, PUBLISHED_CARD_PAGE_SIZE,

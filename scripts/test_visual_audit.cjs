@@ -6,7 +6,7 @@ const { spawn } = require("node:child_process");
 const { chromium } = require("playwright");
 
 const ROOT = path.resolve(__dirname, "..");
-const { all: mapInventory, filterReferences, publishedDiligenceSummary, publishedRevalidationState, countUnlocatedReferences, hasCoordinates } = require("../assets/js/mapa-ia.js");
+const { all: mapInventory, filterReferences, publishedDiligenceSummary, publishedRevalidationState, countUnlocatedReferences, hasCoordinates, safePublishedSourceUrl } = require("../assets/js/mapa-ia.js");
 const firstPublishedRecord = mapInventory.find(record => record && record.type === "published");
 const expectedDiligenceTotal = firstPublishedRecord ? publishedDiligenceSummary(firstPublishedRecord).total : 0;
 const expectedDiligenceCounts = {
@@ -40,6 +40,7 @@ check(publishedRecords.length > 0, "mapa-ia: la capa de propiedades y desarrollo
 check(new Set(publishedIds).size === publishedIds.length, "mapa-ia: los identificadores de publicaciones son únicos");
 check(new Set(publishedSources).size === publishedSources.length, "mapa-ia: los enlaces primarios de publicaciones son únicos");
 check(publishedRecords.every(record => record.id && record.recordType && record.name && record.address && record.source && record.availabilityStatus && record.verificationStatus && record.geolocationStatus), "mapa-ia: cada publicación conserva identificación, fuente y estados de verificación/geolocalización");
+check(publishedRecords.every(record => safePublishedSourceUrl(record)), "mapa-ia: cada publicación conserva una fuente HTTPS segura y trazable");
 check(publishedRecords.every(record => record.availabilityStatus !== "Confirmada"), "mapa-ia: ningún aviso publicado se presenta como disponibilidad comercial confirmada");
 check(publishedRecords.every(record => (record.lat == null) === (record.lng == null) && !(record.geocodeDisabled === true && (record.lat != null || record.lng != null))), "mapa-ia: las coordenadas no están incompletas ni asignadas a registros con geolocalización deshabilitada");
 
@@ -437,7 +438,11 @@ async function auditRoute(browser, route) {
       check(streetCardText.includes("Av. Derqui 5890"), "mapa-ia: la búsqueda encuentra una calle y dirección publicadas");
       check(!/Pablo Aquino|inmobiliaria|anunciante|7001-7411|ventas@/i.test(streetCardText), "mapa-ia: la ficha publicada muestra el activo sin identidad ni datos del oferente");
       check(!/https?:\/\/|revisión de fuente|última consulta registrada|fecha de georreferencia/i.test(streetCardText), "mapa-ia: la ficha no muestra URL ni fecha de consulta");
-      check(await streetCard.locator('a[href^="tel:"], a[href^="mailto:"], a[href*="pabloaquinoinmobiliaria.com.ar"]').count() === 0, "mapa-ia: la ficha no crea enlaces de contacto ni al aviso original");
+      check(await streetCard.locator('a[href^="tel:"], a[href^="mailto:"]').count() === 0, "mapa-ia: la ficha no crea enlaces directos de contacto");
+      const originalSourceLink = streetCard.locator("a.map-published-source-link");
+      check(await originalSourceLink.count() === 1, "mapa-ia: la ficha conserva un enlace genérico a la publicación original");
+      check(await originalSourceLink.getAttribute("href") === safePublishedSourceUrl(firstPublishedRecord), "mapa-ia: el enlace original coincide con la fuente HTTPS registrada");
+      check(await originalSourceLink.getAttribute("rel") === "noopener noreferrer", "mapa-ia: el enlace externo impide acceso a window.opener");
       const streetMatchFields = await streetCard.locator(".map-search-match-fields").innerText();
       check(streetMatchFields.includes("Identificación / ubicación"), "mapa-ia: la ficha explica que la consulta de calle coincidió con la identificación/ubicación");
 
