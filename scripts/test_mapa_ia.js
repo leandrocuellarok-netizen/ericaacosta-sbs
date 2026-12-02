@@ -7,7 +7,7 @@ const modulePath = path.join(__dirname, "../assets/js/mapa-ia.js");
 const source = fs.readFileSync(modulePath, "utf8");
 const stylePath = path.join(__dirname, "../assets/css/mapa-ia.css");
 const styles = fs.readFileSync(stylePath, "utf8");
-const { localities, opportunities, publishedProperties, all, countInventory, summarizeVisibleReferences, countUnlocatedReferences, referenceDisplayName, filterReferences, searchMatchFieldLabels, invalidateReferenceSearchIndex, safePublishedSourceUrl, evidenceMetadata, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches, resolvePublishedGeoreferences, resolvePublishedGeoreferencesCached, GEOREF_CACHE_KEY, GEOREF_CACHE_TTL_MS, GEOREF_MAX_CONCURRENCY, buildTerritorialBrief, buildTerritorialBriefHtml, MAX_TERRITORIAL_DOSSIER_REFERENCES, buildTerritorialDossier, buildTerritorialDossierDiagram, buildTerritorialDossierHtml, getSharedReferenceId, referenceContactLabel, normalizeMapViewState, parseMapViewState, buildMapViewUrl, mapScopeFromFilters, mapFiltersFromScope, buildReferenceUrl, buildOpportunityContactUrl, availabilityFilterKey, formatSourceReviewDate, publishedRevalidationState, PUBLISHED_REVALIDATION_MAX_AGE_DAYS, publishedDiligenceSummary, publishedOfferText, publishedPublicationDate, collectPotentialDuplicatePairs, paginatePublishedCards, PUBLISHED_CARD_PAGE_SIZE, shouldFitMunicipalBounds, prefersReducedMotion, reviewTasks, REVIEW_STORAGE_KEY, normalizeReviewState, readReviewState, writeReviewState, clearReviewState, updateReviewState, getReviewSummary, buildReviewExport, parseReviewImport, mergeReviewStates, isValidReviewDate, LEGACY_REVIEW_STORAGE_KEY } = require(modulePath);
+const { localities, opportunities, publishedProperties, all, countInventory, summarizeVisibleReferences, countUnlocatedReferences, referenceDisplayName, filterReferences, searchMatchFieldLabels, invalidateReferenceSearchIndex, safePublishedSourceUrl, evidenceMetadata, evidenceMarkerKind, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches, resolvePublishedGeoreferences, resolvePublishedGeoreferencesCached, GEOREF_CACHE_KEY, GEOREF_CACHE_TTL_MS, GEOREF_MAX_CONCURRENCY, buildTerritorialBrief, buildTerritorialBriefHtml, MAX_TERRITORIAL_DOSSIER_REFERENCES, buildTerritorialDossier, buildTerritorialDossierDiagram, buildTerritorialDossierHtml, getSharedReferenceId, referenceContactLabel, normalizeMapViewState, parseMapViewState, buildMapViewUrl, mapScopeFromFilters, mapFiltersFromScope, buildReferenceUrl, buildOpportunityContactUrl, availabilityFilterKey, formatSourceReviewDate, publishedRevalidationState, PUBLISHED_REVALIDATION_MAX_AGE_DAYS, publishedDiligenceSummary, publishedOfferText, publishedPublicationDate, collectPotentialDuplicatePairs, paginatePublishedCards, PUBLISHED_CARD_PAGE_SIZE, shouldFitMunicipalBounds, prefersReducedMotion, reviewTasks, REVIEW_STORAGE_KEY, normalizeReviewState, readReviewState, writeReviewState, clearReviewState, updateReviewState, getReviewSummary, buildReviewExport, parseReviewImport, mergeReviewStates, isValidReviewDate, LEGACY_REVIEW_STORAGE_KEY } = require(modulePath);
 assert.ok(source.indexOf("mapElement.replaceChildren();") < source.indexOf("new maplibregl.Map("), "el contenedor se vacía antes de crear el mapa");
 assert.ok(source.includes("maplibregl.Marker"), "los puntos usan marcadores MapLibre");
 assert.ok(source.includes("https://tile.openstreetmap.org/{z}/{x}/{y}.png"), "la capa base usa teselas OSM");
@@ -810,6 +810,10 @@ const unverifiedFixture = {
   next: "Localizar una fuente primaria."
 };
 assert.equal(evidenceMetadata(unverifiedFixture).classKey, "unverified-claim");
+assert.equal(evidenceMarkerKind(unverifiedFixture), "unverified", "las afirmaciones no corroboradas nunca usan el marcador institucional");
+assert.equal(evidenceMarkerKind(opportunities.find(item => item.id === "ecoparque")), "third-party", "las declaraciones de operadores usan un marcador distinto");
+assert.equal(evidenceMarkerKind(opportunities.find(item => item.id === "rp25")), "documented");
+assert.equal(evidenceMarkerKind(opportunities.find(item => item.stage === "hypothesis")), "hypothesis");
 assert.equal(filterReferences([unverifiedFixture], { evidence: "unverified" }).length, 1);
 assert.equal(filterReferences([unverifiedFixture], { evidence: "documented" }).length, 0);
 assert.equal(countInventory([unverifiedFixture]).unverified, 1);
@@ -848,6 +852,7 @@ assert.ok(source.includes("renderedPublishedCardIds.has(item.id)"));
 assert.ok(mapPage.includes("las fichas se muestran en tramos de 24"));
 assert.ok(styles.includes(".map-published-pagination"));
 assert.ok(styles.includes(".map-pin-third-party") && styles.includes(".third-party-dot"), "la declaración de tercero tiene símbolo propio en el mapa");
+assert.ok(styles.includes(".map-pin-unverified") && styles.includes(".unverified-dot") && styles.includes(".map-static-marker-unverified rect"), "las afirmaciones sin corroborar usan un cuadrado abierto discontinuo");
 assert.ok(styles.includes(".map-item-evidence--third-party-statement"), "las fichas distinguen visualmente la declaración de tercero");
 assert.ok(styles.includes(".map-published-more:focus-visible"));
 assert.deepEqual(
