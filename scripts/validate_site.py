@@ -210,24 +210,26 @@ def main() -> None:
                 else:
                     localities = re.findall(r'\{\s*id:"([^"]+)",\s*name:"([^"]+)",\s*lat:', locality_body)
                     opportunities = re.findall(r'\{\s*id:"([^"]+)",\s*stage:"([^"]+)",\s*name:"([^"]+)",\s*lat:', opportunity_body)
-                    mapped_opportunities = re.findall(r'\{\s*id:"([^"]+)",\s*stage:"([^"]+)",\s*name:"([^"]+)",\s*lat:(-?\d+(?:\.\d+)?),', opportunity_body)
+                    mapped_opportunities = re.findall(r'\{\s*id:"([^"]+)",\s*stage:"([^"]+)",\s*name:"([^"]+)",\s*lat:(-?\d+(?:\.\d+)?),.*?evidenceType:"([^"]+)"', opportunity_body)
                     svg_match = re.search(r'<svg\b(?=[^>]*\bclass="territory-diagram")[^>]*>(.*?)</svg>', page_source, re.DOTALL)
                     if not svg_match:
                         errors.append("Inicio: falta el esquema SVG de referencias territoriales")
                     else:
                         svg_source = svg_match.group(1)
                         locality_marks = len(re.findall(r'<g\b[^>]*class="territory-marker locality-mark"', svg_source))
-                        thesis_marks = len(re.findall(r'<g\b[^>]*class="territory-marker (?:documented-mark|hypothesis-mark)"', svg_source))
+                        thesis_marks = len(re.findall(r'<g\b[^>]*class="territory-marker (?:documented-mark|third-party-mark|hypothesis-mark)"', svg_source))
                         documented_marks = len(re.findall(r'<g\b[^>]*class="territory-marker documented-mark"', svg_source))
+                        third_party_marks = len(re.findall(r'<g\b[^>]*class="territory-marker third-party-mark"', svg_source))
                         hypothesis_marks = len(re.findall(r'<g\b[^>]*class="territory-marker hypothesis-mark"', svg_source))
-                        expected_documented = sum(stage == "documented" for _, stage, _, _ in mapped_opportunities)
-                        expected_hypothesis = sum(stage == "hypothesis" for _, stage, _, _ in mapped_opportunities)
+                        expected_documented = sum(stage == "documented" and evidence_type != "Sitio oficial del operador" for _, stage, _, _, evidence_type in mapped_opportunities)
+                        expected_third_party = sum(evidence_type == "Sitio oficial del operador" for _, _, _, _, evidence_type in mapped_opportunities)
+                        expected_hypothesis = sum(stage == "hypothesis" for _, stage, _, _, _ in mapped_opportunities)
                         if locality_marks != len(localities):
                             errors.append(f"Inicio: el esquema muestra {locality_marks} localidades, pero VILANOVA AI MAP contiene {len(localities)}")
                         if thesis_marks != len(mapped_opportunities):
                             errors.append(f"Inicio: el esquema muestra {thesis_marks} puntos, pero VILANOVA AI MAP tiene {len(mapped_opportunities)} referencias con coordenadas precisas y {len(opportunities)} tesis en total")
-                        if documented_marks != expected_documented or hypothesis_marks != expected_hypothesis:
-                            errors.append("Inicio: la leyenda visual de evidencia no coincide con las etapas de las tesis del VILANOVA AI MAP")
+                        if documented_marks != expected_documented or third_party_marks != expected_third_party or hypothesis_marks != expected_hypothesis:
+                            errors.append("Inicio: la leyenda visual de evidencia no coincide con la clasificación de las referencias del VILANOVA AI MAP")
                         for _, locality_name in localities:
                             if locality_name.upper() not in svg_source:
                                 errors.append(f"Inicio: falta la localidad {locality_name} en el esquema territorial")
@@ -241,7 +243,7 @@ def main() -> None:
                 errors.append("Falta assets/css/erica.css para el esquema territorial")
             else:
                 css_source = css_path.read_text(encoding="utf-8")
-                for required_style in (".territory-diagram", ".map-art-legend", ".territory-marker.documented-mark", ".territory-marker.hypothesis-mark", ".map-plate-head", ".map-art{min-height:0}"):
+                for required_style in (".territory-diagram", ".map-art-legend", ".territory-marker.documented-mark", ".territory-marker.third-party-mark", ".territory-marker.hypothesis-mark", ".map-plate-head", ".map-art{min-height:0}"):
                     if required_style not in css_source:
                         errors.append(f"assets/css/erica.css: falta estilo del esquema territorial: {required_style}")
 
@@ -268,6 +270,9 @@ def main() -> None:
                 'option value="no-confirmada"',
                 'option value="pendiente-revalidacion"',
                 'option value="no-vigente"',
+                'option value="third-party"',
+                'option value="unverified"',
+                "Declaración de tercero",
                 "Círculo: localidad",
                 "El índice cuenta fichas del inventario",
                 'id="export-dossier"',
@@ -576,10 +581,13 @@ def main() -> None:
                     ".map-atlas-stat",
                     ".map-pin-hypothesis.is-selected",
                     ".documented-dot",
+                    ".third-party-dot",
                     ".hypothesis-dot",
                     ".map-pin-locality",
                     ".map-pin-documented",
+                    ".map-pin-third-party",
                     ".map-pin-hypothesis",
+                    ".map-static-marker-third-party path",
                     ".map-published-status",
                     ".map-published-review-date",
                     ".map-published-diligence",
