@@ -445,7 +445,7 @@ def main() -> None:
                     "landSurfaceM2",
                     "coveredSurfaceM2",
                     "const surfaceSearch=",
-                    "Contexto documentado; los hechos se atribuyen a la fuente citada.",
+                    "Hechos atribuidos a una fuente institucional; el documento acredita solo su contenido y alcance, no la situación de una parcela salvo identificación expresa.",
                     "function currentMapViewState(referenceId)",
                     "function shareCurrentView()",
                     "shareViewButton.addEventListener(\"click\", shareCurrentView)",
