@@ -12568,7 +12568,10 @@ function initMapPage(doc) {
       });
       map.addControl(new maplibregl.NavigationControl({ showCompass: true }), "top-right");
       // Add traceable reference markers as soon as the map instance exists; do not wait for external raster tiles.
-      all.forEach(addMapMarker);
+      const traceableMapReferences = all.filter(hasCoordinates);
+      traceableMapReferences.forEach(addMapMarker);
+      mapElement.dataset.traceableReferenceCount = String(traceableMapReferences.length);
+      mapElement.dataset.mapMarkerCount = String(markers.size);
       const markUserNavigation = () => {
         userHasNavigated = true;
       };
