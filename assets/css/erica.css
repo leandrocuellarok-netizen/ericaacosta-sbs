@@ -310,6 +310,7 @@ body{background:var(--paper);color:var(--ink)}
 .locality-mark .locality-halo{fill:none;stroke:#65736b;stroke-width:.8;opacity:.55}
 .locality-mark text{fill:#343a33;font:600 10px var(--sans);letter-spacing:.75px}
 .documented-mark{fill:#68766d;stroke:#ece9df;stroke-width:2}
+.third-party-mark{fill:#a95d3c;stroke:#ece9df;stroke-width:2}
 .hypothesis-mark{fill:#ece9df;stroke:#a95d3c;stroke-width:2;stroke-dasharray:2 1}
 .map-art-legend{
   display:flex;
@@ -322,6 +323,7 @@ body{background:var(--paper);color:var(--ink)}
 .map-key{display:inline-block;width:8px;height:8px;flex:0 0 8px}
 .locality-key{border-radius:50%;background:#303a34}
 .documented-key{background:#68766d}
+.third-party-key{width:0;height:0;flex-basis:0;border-top:0;border-right:5px solid transparent;border-bottom:9px solid #a95d3c;border-left:5px solid transparent}
 .hypothesis-key{width:9px;height:9px;border:1px dashed #a95d3c;transform:rotate(45deg)}
 .map-art figcaption{padding:0 16px 15px;font:10px/1.65 var(--sans);color:#77796f}
 .map-copy-note{margin-top:17px;padding-left:14px;border-left:2px solid var(--rust);font:11px/1.75 var(--sans)!important;color:#77796f!important}
@@ -1001,6 +1003,7 @@ main#main-content:focus {
 .territory-marker .locality-halo{fill:none;stroke:#898d82;stroke-width:1}
 .territory-marker .locality-point{fill:#f4f1e8;stroke:#3f4940;stroke-width:2.1}
 .territory-marker.documented-mark rect{fill:#555f56;stroke:#eeece4;stroke-width:1.6}
+.territory-marker.third-party-mark polygon{fill:#a95d3c;stroke:#eeece4;stroke-width:1.8}
 .territory-marker.hypothesis-mark path{fill:#a95d3c;stroke:#eeece4;stroke-width:1.8}
 .territory-labels text{fill:#3f463e;font:16px var(--sans);font-weight:600;letter-spacing:1.15px}
 .territory-labels .territory-reference-label{fill:#8b5a40;font-size:14px;letter-spacing:1px}
