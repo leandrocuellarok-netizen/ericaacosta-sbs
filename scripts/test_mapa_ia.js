@@ -7,7 +7,7 @@ const modulePath = path.join(__dirname, "../assets/js/mapa-ia.js");
 const source = fs.readFileSync(modulePath, "utf8");
 const stylePath = path.join(__dirname, "../assets/css/mapa-ia.css");
 const styles = fs.readFileSync(stylePath, "utf8");
-const { localities, opportunities, publishedProperties, all, countInventory, summarizeVisibleReferences, countUnlocatedReferences, referenceDisplayName, filterReferences, searchMatchFieldLabels, invalidateReferenceSearchIndex, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches, resolvePublishedGeoreferences, resolvePublishedGeoreferencesCached, GEOREF_CACHE_KEY, GEOREF_CACHE_TTL_MS, GEOREF_MAX_CONCURRENCY, buildTerritorialBrief, buildTerritorialBriefHtml, MAX_TERRITORIAL_DOSSIER_REFERENCES, buildTerritorialDossier, buildTerritorialDossierDiagram, buildTerritorialDossierHtml, getSharedReferenceId, referenceContactLabel, normalizeMapViewState, parseMapViewState, buildMapViewUrl, mapScopeFromFilters, mapFiltersFromScope, buildReferenceUrl, buildOpportunityContactUrl, availabilityFilterKey, formatSourceReviewDate, publishedRevalidationState, PUBLISHED_REVALIDATION_MAX_AGE_DAYS, publishedDiligenceSummary, publishedOfferText, publishedPublicationDate, collectPotentialDuplicatePairs, paginatePublishedCards, PUBLISHED_CARD_PAGE_SIZE, shouldFitMunicipalBounds, prefersReducedMotion, reviewTasks, REVIEW_STORAGE_KEY, normalizeReviewState, readReviewState, writeReviewState, clearReviewState, updateReviewState, getReviewSummary, buildReviewExport, parseReviewImport, mergeReviewStates, isValidReviewDate, LEGACY_REVIEW_STORAGE_KEY } = require(modulePath);
+const { localities, opportunities, publishedProperties, all, countInventory, summarizeVisibleReferences, countUnlocatedReferences, referenceDisplayName, filterReferences, searchMatchFieldLabels, invalidateReferenceSearchIndex, safePublishedSourceUrl, buildCsv, buildGeoJson, hasCoordinates, georefAddressMatches, resolvePublishedGeoreferences, resolvePublishedGeoreferencesCached, GEOREF_CACHE_KEY, GEOREF_CACHE_TTL_MS, GEOREF_MAX_CONCURRENCY, buildTerritorialBrief, buildTerritorialBriefHtml, MAX_TERRITORIAL_DOSSIER_REFERENCES, buildTerritorialDossier, buildTerritorialDossierDiagram, buildTerritorialDossierHtml, getSharedReferenceId, referenceContactLabel, normalizeMapViewState, parseMapViewState, buildMapViewUrl, mapScopeFromFilters, mapFiltersFromScope, buildReferenceUrl, buildOpportunityContactUrl, availabilityFilterKey, formatSourceReviewDate, publishedRevalidationState, PUBLISHED_REVALIDATION_MAX_AGE_DAYS, publishedDiligenceSummary, publishedOfferText, publishedPublicationDate, collectPotentialDuplicatePairs, paginatePublishedCards, PUBLISHED_CARD_PAGE_SIZE, shouldFitMunicipalBounds, prefersReducedMotion, reviewTasks, REVIEW_STORAGE_KEY, normalizeReviewState, readReviewState, writeReviewState, clearReviewState, updateReviewState, getReviewSummary, buildReviewExport, parseReviewImport, mergeReviewStates, isValidReviewDate, LEGACY_REVIEW_STORAGE_KEY } = require(modulePath);
 assert.ok(source.indexOf("mapElement.replaceChildren();") < source.indexOf("new maplibregl.Map("), "el contenedor se vacía antes de crear el mapa");
 assert.ok(source.includes("maplibregl.Marker"), "los puntos usan marcadores MapLibre");
 assert.ok(source.includes("https://tile.openstreetmap.org/{z}/{x}/{y}.png"), "la capa base usa teselas OSM");
@@ -60,8 +60,8 @@ assert.ok(mapPage.includes('id="diligence-filter"'), "el atlas permite filtrar l
 assert.ok(mapPage.includes('id="duplicate-review-disclosure"') && mapPage.includes('id="duplicate-review-summary"') && mapPage.includes('id="duplicate-review-list"'), "el atlas ofrece una bandeja accesible para revisar posibles duplicados");
 assert.ok(mapPage.includes("no duplicados confirmados") && mapPage.includes("no se fusiona ni elimina ninguna publicación"), "la bandeja explica que las coincidencias requieren revisión humana y no fusiona fichas");
 assert.ok(mapPage.includes("El recuento mide la presencia de cinco campos descriptivos"), "el filtro mide solo datos descriptivos de la oportunidad, no datos del oferente");
-assert.ok(mapPage.includes("No se muestran inmobiliarias, anunciantes, contactos ni enlaces directos a los avisos"), "la interfaz declara el criterio de publicación centrado en el activo");
-assert.ok(!mapPage.includes("contacto público") && !mapPage.includes("enlace original"), "la introducción de oportunidades no promete exponer contactos ni enlaces de avisos");
+assert.ok(mapPage.includes("No se reproducen inmobiliarias, anunciantes ni datos de contacto") && mapPage.includes("publicación original"), "la interfaz conserva la fuente original sin reproducir identidad ni datos de contacto");
+assert.ok(!mapPage.includes("contacto público"), "la introducción de oportunidades no promete exponer contactos de anunciantes");
 assert.ok(!source.includes('addLine("Anunciante:"') && !source.includes('addLine("Contacto público:"'), "los popups de publicaciones no muestran oferentes ni contactos");
 assert.ok(!source.includes('addDetail("Inmobiliaria / desarrolladora:"') && !source.includes('addDetail("Contacto público:"'), "las fichas laterales no muestran inmobiliarias ni contactos");
 assert.ok(!source.includes("publicChannels.phones") && !source.includes("publicChannels.emails"), "las fichas no crean enlaces telefónicos ni de correo de anunciantes");
@@ -418,7 +418,7 @@ assert.ok(styles.includes(".map-advanced-filter-grid") && styles.includes("#open
 assert.ok(styles.includes(".map-filter-field"), "los controles muestran etiquetas y foco visible");
 assert.ok(styles.includes(".map-published-status"), "las fichas distinguen visualmente el estado comercial registrado");
 assert.ok(styles.includes(".map-public-contact-link"), "los teléfonos y emails públicos tienen accesos directos con estilo propio");
-assert.ok(mapPage.includes("No se publican inmobiliarias, anunciantes, contactos ni enlaces directos a avisos") && mapPage.includes("fecha de última revisión interna") && mapPage.includes("umbral operativo de 14 días") && mapPage.includes("no confirma disponibilidad"), "la página explica privacidad, fecha de revisión interna y alcance de la revalidación");
+assert.ok(mapPage.includes("No se reproducen inmobiliarias, anunciantes ni datos de contacto") && mapPage.includes("fuente pública original") && mapPage.includes("fecha de última revisión interna") && mapPage.includes("umbral operativo de 14 días") && mapPage.includes("no confirma disponibilidad"), "la página explica privacidad, fuente original, fecha de revisión interna y alcance de la revalidación");
 assert.ok(styles.includes(".map-published-review-date") && styles.includes(".map-published-review-date--stale") && styles.includes(".map-published-review-date--inaccessible"), "las fichas distinguen revisión reciente, vencida y fuente inaccesible");
 assert.ok(styles.includes(".map-toolbar-actions"), "las acciones del mapa se agrupan fuera de los filtros");
 assert.equal(getSharedReferenceId("?ref=rp25", all), "rp25", "se reconoce una referencia válida desde la URL");
@@ -1439,6 +1439,11 @@ assert.ok(csv.includes("tipo_de_evidencia") && csv.includes("nivel_de_confianza"
 assert.ok(csv.includes("no identifica una parcela"), "CSV conserva la advertencia parcelaria");
 const firstPublishedRecord = publishedProperties.find(item => item.id === "moreno-lote-tres-de-febrero-7800");
 assert.ok(firstPublishedRecord && firstPublishedRecord.source && firstPublishedRecord.agency && firstPublishedRecord.contact, "el inventario conserva trazabilidad de origen en el registro de prueba");
+assert.ok(safePublishedSourceUrl(firstPublishedRecord), "la publicación conserva una fuente HTTPS segura");
+assert.equal(safePublishedSourceUrl({ source: "http://example.com/listing" }), "", "la fuente HTTP no se publica como enlace");
+assert.equal(safePublishedSourceUrl({ source: "https://seller:secret@example.com/listing" }), "", "la fuente con credenciales embebidas se rechaza");
+assert.equal(safePublishedSourceUrl({ source: "https://example.com:8443/listing" }), "", "un puerto HTTPS no estándar se rechaza");
+assert.equal(safePublishedSourceUrl({ source: "javascript:alert(1)" }), "", "un esquema ejecutable no se publica como fuente");
 const firstPublishedReference = all.find(item => item.id === firstPublishedRecord.id);
 const publishedCsv = buildCsv([firstPublishedReference], "2026-12-01");
 assert.ok(publishedCsv.includes("precio_publicado"), "CSV incluye el campo de precio de los avisos");
@@ -1448,7 +1453,7 @@ assert.ok(publishedCsv.includes("estado_vigencia_publicacion") && publishedCsv.i
 assert.ok(publishedCsv.includes(firstPublishedRecord.lastCheckedAt), "CSV conserva la fecha de última consulta registrada de la publicación");
 assert.ok(publishedCsv.includes('"recent"') && publishedCsv.includes('"No"'), "CSV distingue una revisión reciente que no requiere revalidación");
 assert.ok(publishedCsv.includes('"14"'), "CSV documenta el umbral operativo de revalidación");
-assert.ok(!publishedCsv.includes(firstPublishedRecord.source), "CSV no expone la URL del aviso");
+assert.ok(publishedCsv.includes(safePublishedSourceUrl(firstPublishedRecord)), "CSV conserva el enlace HTTPS de la publicación original para revalidación");
 assert.ok(!publishedCsv.includes(firstPublishedRecord.agency) && !publishedCsv.includes(firstPublishedRecord.contact), "CSV no expone inmobiliaria ni contacto");
 assert.ok(!/anunciante|contacto_publico|fecha_revision/i.test(publishedCsv), "CSV conserva la protección de oferentes y contactos y no agrega una columna interna fecha_revision");
 
@@ -1522,7 +1527,7 @@ assert.ok(
   "GeoJSON conserva el enlace a la fuente pública de las referencias territoriales"
 );
 const publishedGeoFeature = buildGeoJson([firstPublishedReference], "2026-12-01").features[0];
-assert.equal(publishedGeoFeature.properties.source_url, null, "GeoJSON omite la URL del aviso inmobiliario");
+assert.equal(publishedGeoFeature.properties.source_url, safePublishedSourceUrl(firstPublishedRecord), "GeoJSON conserva el enlace HTTPS de la publicación original");
 assert.equal(publishedGeoFeature.properties.coordinate_source_url, null, "GeoJSON omite la URL de georreferencia de la oportunidad publicada");
 assert.equal(publishedGeoFeature.properties.coordinate_checked_at, null, "GeoJSON no publica fecha de consulta de la oportunidad");
 assert.equal(publishedGeoFeature.properties.source_consulted_at, firstPublishedRecord.lastCheckedAt, "GeoJSON conserva la fecha de última consulta registrada de la publicación");
@@ -1557,10 +1562,10 @@ for (const reviewCase of exportReviewCases) {
   assert.equal(properties.publication_review_age_days, reviewCase.age, "GeoJSON exporta la antigüedad de revisión para " + reviewCase.key);
   assert.equal(properties.publication_http_status, reviewCase.http, "GeoJSON exporta el HTTP registrado para " + reviewCase.key);
   assert.equal(properties.source_consulted_at, reviewCase.item.lastCheckedAt || null, "GeoJSON conserva la fecha de consulta para " + reviewCase.key);
-  assert.equal(properties.source_url, null, "GeoJSON no expone la URL directa del aviso para " + reviewCase.key);
+  assert.equal(properties.source_url, safePublishedSourceUrl(reviewCase.item) || null, "GeoJSON conserva solo una URL HTTPS segura para " + reviewCase.key);
   assert.equal(properties.agency, undefined, "GeoJSON no expone la inmobiliaria para " + reviewCase.key);
   assert.equal(properties.public_contact, undefined, "GeoJSON no expone el contacto para " + reviewCase.key);
-  assert.ok(!csvExport.includes(reviewCase.item.source), "CSV no expone la URL directa del aviso para " + reviewCase.key);
+  assert.ok(csvExport.includes(safePublishedSourceUrl(reviewCase.item)), "CSV conserva la fuente original segura para " + reviewCase.key);
   assert.ok(!csvExport.includes(reviewCase.item.agency) && !csvExport.includes(reviewCase.item.contact), "CSV no expone inmobiliaria ni contacto para " + reviewCase.key);
 }
 

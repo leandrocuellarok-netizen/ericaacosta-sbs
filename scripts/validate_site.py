@@ -298,7 +298,8 @@ def main() -> None:
             if "no comparte la bitácora local" not in page_source:
                 errors.append("mapa-ia/index.html: debe aclarar que la vista compartida no incluye la bitácora local")
             if (
-                "no se publican inmobiliarias, anunciantes, contactos ni enlaces directos a avisos" not in page_source.lower()
+                "no se reproducen inmobiliarias, anunciantes ni datos de contacto" not in page_source.lower()
+                or "enlace a la fuente pública original" not in page_source.lower()
                 or "fecha de última revisión interna" not in page_source.lower()
                 or "umbral operativo de 14 días" not in page_source.lower()
                 or "no confirma disponibilidad" not in page_source.lower()

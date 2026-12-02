@@ -6,7 +6,7 @@ const { spawn } = require("node:child_process");
 const { chromium } = require("playwright");
 
 const ROOT = path.resolve(__dirname, "..");
-const { all: mapInventory, filterReferences, publishedDiligenceSummary, publishedRevalidationState, countUnlocatedReferences, hasCoordinates } = require("../assets/js/mapa-ia.js");
+const { all: mapInventory, filterReferences, publishedDiligenceSummary, publishedRevalidationState, countUnlocatedReferences, hasCoordinates, safePublishedSourceUrl } = require("../assets/js/mapa-ia.js");
 const firstPublishedRecord = mapInventory.find(record => record && record.type === "published");
 const expectedDiligenceTotal = firstPublishedRecord ? publishedDiligenceSummary(firstPublishedRecord).total : 0;
 const expectedDiligenceCounts = {
@@ -40,6 +40,7 @@ check(publishedRecords.length > 0, "mapa-ia: la capa de propiedades y desarrollo
 check(new Set(publishedIds).size === publishedIds.length, "mapa-ia: los identificadores de publicaciones son únicos");
 check(new Set(publishedSources).size === publishedSources.length, "mapa-ia: los enlaces primarios de publicaciones son únicos");
 check(publishedRecords.every(record => record.id && record.recordType && record.name && record.address && record.source && record.availabilityStatus && record.verificationStatus && record.geolocationStatus), "mapa-ia: cada publicación conserva identificación, fuente y estados de verificación/geolocalización");
+check(publishedRecords.every(record => safePublishedSourceUrl(record)), "mapa-ia: cada publicación conserva una fuente HTTPS segura y trazable");
 check(publishedRecords.every(record => record.availabilityStatus !== "Confirmada"), "mapa-ia: ningún aviso publicado se presenta como disponibilidad comercial confirmada");
 check(publishedRecords.every(record => (record.lat == null) === (record.lng == null) && !(record.geocodeDisabled === true && (record.lat != null || record.lng != null))), "mapa-ia: las coordenadas no están incompletas ni asignadas a registros con geolocalización deshabilitada");
 
@@ -437,7 +438,11 @@ async function auditRoute(browser, route) {
       check(streetCardText.includes("Av. Derqui 5890"), "mapa-ia: la búsqueda encuentra una calle y dirección publicadas");
       check(!/Pablo Aquino|inmobiliaria|anunciante|7001-7411|ventas@/i.test(streetCardText), "mapa-ia: la ficha publicada muestra el activo sin identidad ni datos del oferente");
       check(!/https?:\/\/|revisión de fuente|última consulta registrada|fecha de georreferencia/i.test(streetCardText), "mapa-ia: la ficha no muestra URL ni fecha de consulta");
-      check(await streetCard.locator('a[href^="tel:"], a[href^="mailto:"], a[href*="pabloaquinoinmobiliaria.com.ar"]').count() === 0, "mapa-ia: la ficha no crea enlaces de contacto ni al aviso original");
+      check(await streetCard.locator('a[href^="tel:"], a[href^="mailto:"]').count() === 0, "mapa-ia: la ficha no crea enlaces directos de contacto");
+      const originalSourceLink = streetCard.locator("a.map-published-source-link");
+      check(await originalSourceLink.count() === 1, "mapa-ia: la ficha conserva un enlace genérico a la publicación original");
+      check(await originalSourceLink.getAttribute("href") === safePublishedSourceUrl(firstPublishedRecord), "mapa-ia: el enlace original coincide con la fuente HTTPS registrada");
+      check(await originalSourceLink.getAttribute("rel") === "noopener noreferrer", "mapa-ia: el enlace externo impide acceso a window.opener");
       const streetMatchFields = await streetCard.locator(".map-search-match-fields").innerText();
       check(streetMatchFields.includes("Identificación / ubicación"), "mapa-ia: la ficha explica que la consulta de calle coincidió con la identificación/ubicación");
 
@@ -664,7 +669,11 @@ await page.locator("#reset-map").click();
       const mobileOpportunityText = await mobileOpportunityCard.innerText();
       check(!/Pablo Aquino|inmobiliaria|anunciante|7001-7411|ventas@/i.test(mobileOpportunityText), "mapa-ia: la ficha móvil muestra la oportunidad sin datos del oferente");
       check(!/https?:\/\/|revisión de fuente|última consulta registrada|fecha de georreferencia/i.test(mobileOpportunityText), "mapa-ia: la ficha móvil no muestra URL ni fecha de consulta");
-      check(await mobileOpportunityCard.locator('a[href^="tel:"], a[href^="mailto:"], a[href*="pabloaquinoinmobiliaria.com.ar"]').count() === 0, "mapa-ia: la ficha móvil no crea enlaces de contacto ni al aviso original");
+      check(await mobileOpportunityCard.locator('a[href^="tel:"], a[href^="mailto:"]').count() === 0, "mapa-ia: la ficha móvil no crea enlaces directos de contacto");
+      const mobileSourceLink = mobileOpportunityCard.locator("a.map-published-source-link");
+      check(await mobileSourceLink.count() === 1, "mapa-ia: la ficha móvil conserva el enlace a la publicación original");
+      check(await mobileSourceLink.getAttribute("href") === safePublishedSourceUrl(firstPublishedRecord), "mapa-ia: el enlace móvil coincide con la fuente HTTPS registrada");
+      check(await mobileSourceLink.getAttribute("rel") === "noopener noreferrer", "mapa-ia: el enlace móvil aplica protección noopener noreferrer");
       check(await page.locator(".map-sidebar").isVisible(), "mapa-ia: el panel lateral permanece disponible en móvil");
       await searchFor("SIBOM 7443/25", "opportunity");
       if (!(await selectedThesisCard.evaluate(element => element.open))) await selectedThesisCard.locator("summary").click();
@@ -736,8 +745,16 @@ await page.locator("#reset-map").click();
       check(!/Torres Propiedades|inmobiliaria|anunciante|inmobiliaria@|7600-4000|7187-7878/i.test(offerOnlyText), "mapa-ia: la ficha móvil muestra el activo sin inmobiliaria ni contacto");
       check(!/https?:\/\/|fecha de consulta|revisión de fuente|última consulta registrada/i.test(offerOnlyText), "mapa-ia: la ficha móvil omite URL y fecha de consulta");
       check(await offerOnlyCard.locator('.map-public-contact-link, a[href^="tel:"], a[href^="mailto:"]').count() === 0, "mapa-ia: la ficha móvil no ofrece teléfonos ni correos de terceros");
+      const offerOnlyRecord = mapInventory.find(item => item.id === "desarrollo-pir25-ruta25-donbosco");
+      const offerOnlySourceUrl = safePublishedSourceUrl(offerOnlyRecord);
       const externalListingLinks = await offerOnlyCard.locator("a").evaluateAll(links => links.filter(link => new URL(link.href).origin !== window.location.origin).length);
-      check(externalListingLinks === 0, "mapa-ia: la ficha móvil no enlaza a avisos externos");
+      check(externalListingLinks === (offerOnlySourceUrl ? 1 : 0), "mapa-ia: la ficha móvil enlaza únicamente a la fuente HTTPS segura registrada");
+      const offerOnlySourceLink = offerOnlyCard.locator("a.map-published-source-link");
+      check(await offerOnlySourceLink.count() === (offerOnlySourceUrl ? 1 : 0), "mapa-ia: la ficha móvil conserva el enlace genérico solo cuando hay fuente segura");
+      if (offerOnlySourceUrl) {
+        check(await offerOnlySourceLink.getAttribute("href") === offerOnlySourceUrl, "mapa-ia: el enlace móvil coincide con la fuente original registrada");
+        check(await offerOnlySourceLink.getAttribute("rel") === "noopener noreferrer", "mapa-ia: el enlace móvil aplica protección noopener noreferrer");
+      }
       check(/USD|m²/.test(offerOnlyText), "mapa-ia: la ficha móvil conserva precio o superficie de la oportunidad");
       await offerOnlyPage.close();
 
@@ -766,7 +783,13 @@ await page.locator("#reset-map").click();
       check(reviewBadgeText === expectedReviewLabel, "mapa-ia: el estado visible coincide con la regla determinista de revalidación");
       check(reviewBadgeText.includes("HTTP 410") && /27\/11\/2026/.test(reviewBadgeText) && /revalidar/i.test(reviewBadgeText), "mapa-ia: una fuente reportada como HTTP 410 queda marcada para revalidación con su fecha registrada");
       check(await inaccessibleReviewCard.getAttribute("data-revalidation") === "inaccessible", "mapa-ia: la ficha conserva un estado de revisión accesible para auditoría");
-      check(await inaccessibleReviewCard.locator('a[href*="zonaprop"], a[href*="proppies"]').count() === 0, "mapa-ia: la etiqueta de revalidación no expone enlaces directos de avisos");
+      const inaccessibleSourceUrl = safePublishedSourceUrl(inaccessibleRecord);
+      const inaccessibleSourceLink = inaccessibleReviewCard.locator("a.map-published-source-link");
+      check(await inaccessibleSourceLink.count() === (inaccessibleSourceUrl ? 1 : 0), "mapa-ia: la ficha inaccesible conserva solo el enlace original seguro si está registrado");
+      if (inaccessibleSourceUrl) {
+        check(await inaccessibleSourceLink.getAttribute("href") === inaccessibleSourceUrl, "mapa-ia: la fuente de la ficha inaccesible coincide con el registro original");
+        check(await inaccessibleSourceLink.getAttribute("rel") === "noopener noreferrer", "mapa-ia: la fuente de la ficha inaccesible aplica protección noopener noreferrer");
+      }
       await inaccessibleReviewPage.locator("#next-step-filter").selectOption("publication");
       await inaccessibleReviewCard.waitFor({ state: "attached", timeout: 5000 });
       check((await inaccessibleReviewPage.locator("#search-results-status").innerText()).includes("coincidencia"), "mapa-ia: una fuente inaccesible permanece accesible mediante el filtro Revalidar publicación");
