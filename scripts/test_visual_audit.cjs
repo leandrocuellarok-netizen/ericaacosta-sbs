@@ -13,6 +13,7 @@ const expectedDiligenceCounts = {
   complete: filterReferences(mapInventory, { diligence: "complete" }).length,
   pending: filterReferences(mapInventory, { diligence: "pending" }).length
 };
+const expectedRevalidationIds = filterReferences(mapInventory, { revalidationOnly: true }).map(record => record.id);
 const PORT = 4173;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 const ROUTES = [
@@ -348,6 +349,25 @@ async function auditRoute(browser, route) {
       check(Boolean(initialUnlocatedMatch), "mapa-ia: el buscador informa cuántas fichas carecen de coordenadas trazables y confirma que siguen en el índice");
       check(Boolean(initialUnlocatedMatch) && Number(initialUnlocatedMatch[1]) <= mapInventory.length, "mapa-ia: el recuento inicial de fichas sin coordenadas permanece dentro del inventario total");
       check(Boolean(initialUnlocatedMatch) && Number(initialUnlocatedMatch[1]) <= countUnlocatedReferences(mapInventory), "mapa-ia: el recuento visible no supera las referencias sin coordenadas del inventario de origen");
+
+      const revalidationButton = page.locator("#show-revalidation-items");
+      check(await revalidationButton.isVisible(), "mapa-ia: el contador ofrece una acción visible para abrir la cola de revalidación");
+      if (expectedRevalidationIds.length) {
+        check(!(await revalidationButton.isDisabled()), "mapa-ia: la acción se habilita cuando hay fuentes pendientes");
+        await revalidationButton.click();
+        await page.waitForFunction(expected => {
+          const button = document.getElementById("show-revalidation-items");
+          const count = document.getElementById("atlas-total-count");
+          return button?.getAttribute("aria-pressed") === "true" && count?.textContent.trim().startsWith(expected + " /");
+        }, expectedRevalidationIds.length, { timeout: 5000 });
+        check((await page.locator("#atlas-total-count").innerText()).startsWith(expectedRevalidationIds.length + " /"), "mapa-ia: la acción aísla exactamente las publicaciones que requieren revalidación");
+        check(new URL(page.url()).searchParams.get("revalidar") === "1", "mapa-ia: el enlace compartido conserva la cola de revalidación");
+        await revalidationButton.click();
+        await page.waitForFunction(() => document.getElementById("show-revalidation-items")?.getAttribute("aria-pressed") === "false", null, { timeout: 5000 });
+        check((await page.locator("#atlas-total-count").innerText()).startsWith(mapInventory.length + " /"), "mapa-ia: quitar el filtro restaura el inventario completo");
+      } else {
+        check(await revalidationButton.isDisabled(), "mapa-ia: la acción permanece deshabilitada cuando no hay fuentes pendientes");
+      }
 
       const searchFor = async (query, category) => {
         if (category) await page.locator("#scope-filter").selectOption(({ locality: "locality", opportunity: "territorial", published: "published" })[category] || "all");
