@@ -293,8 +293,11 @@ assert.equal(importedDossier.internalData.fees.proposed, "1200000");
 
 const invalidDecisionHorizon = JSON.parse(JSON.stringify(dossierExport));
 invalidDecisionHorizon.sourceData.fields.horizonte_decision = "Mañana mismo";
-assert.equal(tools.parseOpportunityDossierImport(invalidDecisionHorizon).ok, false,
-  "la importación rechaza horizontes de decisión fuera de las opciones permitidas");
+const sanitizedDecisionHorizon = tools.parseOpportunityDossierImport(invalidDecisionHorizon);
+assert.equal(sanitizedDecisionHorizon.ok, true);
+assert.equal(sanitizedDecisionHorizon.fields.horizonte_decision, undefined,
+  "la importación omite un horizonte de decisión que no pertenece a las opciones permitidas");
+assert.ok(sanitizedDecisionHorizon.warnings.some(warning => warning.includes("horizonte de decisión")));
 
 const invalidContactEmail = JSON.parse(JSON.stringify(dossierExport));
 invalidContactEmail.sourceData.fields.email_contacto = "no-es-un-email";
