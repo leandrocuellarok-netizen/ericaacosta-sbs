@@ -616,6 +616,16 @@
   border-radius: 1px;
   background: #41463f;
 }
+.third-party-dot {
+  width: 0;
+  height: 0;
+  border: 0;
+  border-right: 6px solid transparent;
+  border-bottom: 11px solid #a95d3c;
+  border-left: 6px solid transparent;
+  border-radius: 0;
+  background: transparent;
+}
 .hypothesis-dot {
   border: 1.5px dashed #41463f;
   border-radius: 0;
@@ -641,6 +651,15 @@
   background: #41463f;
   box-shadow: 0 0 0 2px #f1efe5, 0 0 0 3px #41463f, 0 1px 6px #1d292b55;
 }
+.map-pin-third-party {
+  width: 17px;
+  height: 17px;
+  border: 0;
+  border-radius: 0;
+  background: #a95d3c;
+  clip-path: polygon(50% 0, 0 100%, 100% 100%);
+  box-shadow: 0 0 0 2px #f1efe5, 0 0 0 3px #a95d3c;
+}
 .map-pin-hypothesis {
   width: 15px;
   height: 15px;
@@ -665,6 +684,12 @@
 .map-item.is-active > summary {
   color: #242622;
 }
+.map-item-evidence { font-weight: 700; }
+.map-item-evidence--institutional-evidence { color: #414f46; }
+.map-item-evidence--third-party-statement,
+.map-item-evidence--third-party-listing { color: #8a5b43; }
+.map-item-evidence--unverified-claim { color: #8a5b43; text-decoration: underline dashed; text-underline-offset: 3px; }
+.map-item-evidence--analytical-hypothesis { color: #8a5b43; }
 .map-canvas {
   box-shadow: inset 0 0 0 1px #f1efe5aa;
 }
@@ -1122,6 +1147,11 @@
 .map-static-marker-hypothesis path {
   stroke: #8a5b43;
   stroke-dasharray: 4 3;
+}
+.map-static-marker-third-party path {
+  fill: #a95d3c;
+  stroke: #f8f6ee;
+  stroke-width: 2.2;
 }
 .map-static-marker text {
   fill: #343a33;
