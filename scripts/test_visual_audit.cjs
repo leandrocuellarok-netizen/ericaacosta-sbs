@@ -877,6 +877,7 @@ async function auditOriginacionFlow(browser) {
     check(await page.locator("#contact-preview").isVisible(), "originación: se genera una vista previa antes de abrir WhatsApp");
     const draft = await page.locator("#contact-message-preview").inputValue();
     check(draft.includes("RP25") && draft.includes("La Reja"), "originación: el borrador contiene la referencia y la zona declarada");
+    check(draft.includes("Horizonte de decisión declarado: Entre 1 y 3 meses"), "originación: el borrador transfiere el horizonte elegido para ordenar el seguimiento");
     const whatsapp = new URL(await page.locator("#open-whatsapp").getAttribute("href"));
     check(whatsapp.hostname === "wa.me" && whatsapp.pathname === "/5491141671674", "originación: el destino final es el WhatsApp público verificado");
     check(whatsapp.searchParams.get("text") === draft, "originación: el mensaje revisable coincide con el borrador de WhatsApp");
