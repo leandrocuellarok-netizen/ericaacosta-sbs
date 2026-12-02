@@ -74,6 +74,42 @@
     return amount;
   }
 
+  const PERSONAL_TEXT_FIELDS = Object.freeze(HEADERS.filter(function (fieldName) {
+    return ![
+      "identificacion_catastral", "fecha_alta", "fecha_proximo_seguimiento", "fecha_ultima_actualizacion",
+      "honorarios_propuestos", "honorarios_acordados", "honorarios_facturados", "honorarios_cobrados", "moneda"
+    ].includes(fieldName);
+  }));
+  const EMAIL_PATTERN = /[A-Z0-9.!#$%&'*+/=?^_{}|~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+/i;
+  const CUIT_CUIL_PATTERN = /\b(?:cuit|cuil)\s*(?:n(?:ro)?\.?|n[°º])?\s*[:#-]?\s*\d{2}(?:[\s.-]?\d{8})[\s.-]?\d\b/i;
+  const DNI_PATTERN = /\b(?:dni|documento(?:\s+nacional\s+de\s+identidad)?)\s*(?:n(?:ro)?\.?|n[°º])?\s*[:#-]?\s*\d{7,8}\b/i;
+  const PHONE_CONTEXT_PATTERN = /\b(?:tel(?:[ée]fono)?|cel(?:ular)?|m[oó]vil|whats(?:app)?|contacto|llamar|comunicarse)\b/i;
+  const ARGENTINA_PHONE_PATTERN = /(?<!\d)(?:\+?54[\s().-]*9?[\s().-]*)?(?:0[\s().-]*)?(?:11|2\d{2,3}|3\d{2,3})[\s().-]+(?:15[\s().-]+)?\d{3,4}[\s.-]?\d{4}(?!\d)/i;
+
+  function hasArgentinaPhone(value) {
+    if (ARGENTINA_PHONE_PATTERN.test(value)) return true;
+    const hasPhoneContext = PHONE_CONTEXT_PATTERN.test(value);
+    const hasCountryPrefix = /(?:\+|00)\s*54\b/.test(value);
+    if (!hasPhoneContext && !hasCountryPrefix) return false;
+    const candidates = value.match(/(?:\+?\d[\d\s().-]{6,}\d)/g) || [];
+    return candidates.some(function (candidate) {
+      const digits = candidate.replace(/\D/g, "");
+      return digits.length >= 10 && digits.length <= 13;
+    });
+  }
+
+  function findSensitivePersonalData(fields) {
+    for (let i = 0; i < PERSONAL_TEXT_FIELDS.length; i += 1) {
+      const fieldName = PERSONAL_TEXT_FIELDS[i];
+      const value = String(fields[fieldName] || "");
+      if (EMAIL_PATTERN.test(value)) return { field: fieldName, kind: "correo electrónico" };
+      if (CUIT_CUIL_PATTERN.test(value)) return { field: fieldName, kind: "CUIT/CUIL" };
+      if (DNI_PATTERN.test(value)) return { field: fieldName, kind: "DNI" };
+      if (hasArgentinaPhone(value)) return { field: fieldName, kind: "teléfono argentino" };
+    }
+    return null;
+  }
+
   function parsePipelineCsv(rawText) {
     if (typeof rawText !== "string" || !rawText.trim()) return { ok: false, error: "El archivo está vacío." };
     if (rawText.length > MAX_FILE_CHARS) return { ok: false, error: "El CSV supera el límite de 2 MB." };
@@ -111,6 +147,14 @@
           if (value.length > 2000) throw new Error("Fila " + rowNumber + ": el campo " + header + " supera los 2.000 caracteres.");
           fields[header] = value;
         });
+        const sensitiveData = findSensitivePersonalData(fields);
+        if (sensitiveData) {
+          return {
+            ok: false,
+            error: "Fila " + rowNumber + ", columna " + sensitiveData.field + ": se detectó un patrón que podría corresponder a " +
+              sensitiveData.kind + ". Eliminá ese dato antes de importar. La detección es preventiva y no exhaustiva; no se importó el archivo."
+          };
+        }
         const id = fields.id_oportunidad;
         if (!id) return { ok: false, error: "Fila " + rowNumber + ": falta el identificador interno de oportunidad." };
         if (id.length > 80) return { ok: false, error: "Fila " + rowNumber + ": el identificador supera los 80 caracteres." };
