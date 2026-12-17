@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-PUBLIC_BASE = "https://leandrocuellarok-netizen.github.io/morenodesarrollos/"
+PUBLIC_BASE = "https://ericaacosta.sbs/"
 SITE_PAGES = (
     Path("index.html"),
     Path("mapa-ia/index.html"),
