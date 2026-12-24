@@ -10158,8 +10158,12 @@ function referenceMatchesActivity(item,key){
 }
 function referenceMatchesNextStep(item,key){
   if(key==="all")return true;
-  // Only unconfirmed or explicitly pending listings receive a generic revalidation action.
-  // Seller-specific notes never become searchable next steps.
+  // Revalidation is actionable only for listings whose availability is unconfirmed or explicitly pending.
+  // Historical listings marked "No vigente" remain searchable, but are not presented as active follow-up.
+  if(key==="publication"&&item&&item.type==="published"){
+    const availability=normalizeSearchText(item.availabilityStatus||"");
+    return availability==="no confirmada"||availability==="pendiente de revalidacion";
+  }
   const index=referenceFilterIndex(item);
   return (NEXT_STEP_FILTER_TOKEN_TERMS[key]||[]).some(terms=>containsFilterTermTokens(index.nextStepTokens,terms));
 }
