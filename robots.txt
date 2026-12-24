@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://ericaacosta.sbs/sitemap.xml
+Sitemap: https://www.ericaacosta.sbs/sitemap.xml
