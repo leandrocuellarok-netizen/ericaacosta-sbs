@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-PUBLIC_BASE = "https://ericaacosta.sbs/"
+PUBLIC_BASE = "https://www.ericaacosta.sbs/"
 SITE_PAGES = (
     Path("index.html"),
     Path("mapa-ia/index.html"),
@@ -960,10 +960,10 @@ def main() -> None:
         for required_markup in (
             'body class="soy-moreno-page"',
             'class="wrap soy-moreno-hero"',
-            "Soy Licenciada en Administración de Empresas, emprendedora y sobre todo, vecina de Moreno.",
-            "Vilanova Group",
-            "Vilanova AI Solutions",
-            "Leandro A. Cuellar",
+            "Soy Erica Marina Acosta, especialista en gestión empresarial y desarrollo organizacional.",
+            "ámbitos textil, inmobiliario y académico",
+            "colaboro en proyectos académicos",
+            "tesis universitarias",
             'href="../mapa-ia/"',
             'href="../oportunidades/"',
         ):
@@ -1056,8 +1056,8 @@ def main() -> None:
     else:
         home_html = home_page.read_text(encoding="utf-8")
         for required_markup in (
-            "LIC. ERICA ACOSTA",
-            "GESTORA Y ARQUITECTA DE VÍNCULOS",
+            "ERICA MARINA ACOSTA",
+            "GESTIÓN EMPRESARIAL Y DESARROLLO ORGANIZACIONAL",
             'href="./mapa-ia/"',
             'href="./erica-acosta/"',
             'href="./oportunidades/"',
