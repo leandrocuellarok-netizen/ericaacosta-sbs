@@ -9524,6 +9524,24 @@ function publishedRevalidationState(item, referenceDate) {
     : null;
   const dateLabel = reviewedOrdinal == null ? "" : formatSourceReviewDate(reviewedAt);
 
+  if (availabilityFilterKey(item && item.availabilityStatus) === "no-vigente") {
+    const historicalKey = inaccessible ? "inaccessible" : reviewedOrdinal == null ? "unknown" : daysSinceReview < 0 ? "future" : daysSinceReview > PUBLISHED_REVALIDATION_MAX_AGE_DAYS ? "stale" : "recent";
+    return {
+      key: historicalKey,
+      needsRevalidation: false,
+      daysSinceReview,
+      reviewedAt,
+      httpStatus: inaccessible ? Number(httpMatch[1]) : null,
+      searchText: inaccessible
+        ? "fuente primaria inaccesible publicacion no vigente antecedente historico"
+        : "publicacion no vigente antecedente historico",
+      label: (inaccessible
+        ? "Fuente primaria reportada como inaccesible (HTTP " + httpMatch[1] + ")" + (dateLabel ? " en la revisión del " + dateLabel : "")
+        : "Publicación registrada como No vigente" + (dateLabel ? " (última revisión: " + dateLabel + ")" : "")) +
+        "; se conserva como antecedente histórico y no se incluye en la revalidación comercial."
+    };
+  }
+
   if (inaccessible) {
     return {
       key: "inaccessible",
