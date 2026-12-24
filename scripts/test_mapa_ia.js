@@ -294,9 +294,9 @@ const inaccessibleReviewRecord = all.find(item => item.id === "casa-ecuador-2300
 assert.ok(inaccessibleReviewRecord, "se conserva la referencia histórica con fuente primaria reportada como inaccesible");
 const inaccessibleReviewState = publishedRevalidationState(inaccessibleReviewRecord, "2026-12-01");
 assert.equal(inaccessibleReviewState.key, "inaccessible");
-assert.equal(inaccessibleReviewState.needsRevalidation, true);
+assert.equal(inaccessibleReviewState.needsRevalidation, false, "una ficha No vigente no vuelve a la cola de revalidación aunque la fuente responda HTTP 410");
 assert.equal(inaccessibleReviewState.httpStatus, 410);
-assert.match(inaccessibleReviewState.label, /HTTP 410.*27\/11\/2026.*revalidar/i);
+assert.match(inaccessibleReviewState.label, /HTTP 410.*27\/11\/2026.*antecedente histórico/i);
 assert.ok(searchMatchFieldLabels("fuente inaccesible", inaccessibleReviewRecord).includes("Estado / última revisión"), "la fuente inaccesible se puede encontrar por búsqueda sin exponer su URL");
 assert.equal(filterReferences([inaccessibleReviewRecord], { nextStep: "publication" }).length, 0, "una publicación marcada No vigente no vuelve a la bandeja de revalidación");
 assert.ok(filterReferences([inaccessibleReviewRecord], { query: "fuente inaccesible" }).includes(inaccessibleReviewRecord), "la búsqueda encuentra la fuente inaccesible por su estado registrado");
@@ -305,7 +305,7 @@ const recentReviewState = publishedRevalidationState({ ...inaccessibleReviewReco
 assert.equal(recentReviewState.key, "recent");
 assert.equal(recentReviewState.daysSinceReview, 4);
 assert.equal(recentReviewState.needsRevalidation, false);
-const staleReviewRecord = { ...inaccessibleReviewRecord, id: "fixture-stale-review", lastCheckedAt: "2026-10-01", verificationStatus: "Fuente primaria accesible en la revisión registrada.", availabilityStatus: "No vigente" };
+const staleReviewRecord = { ...inaccessibleReviewRecord, id: "fixture-stale-review", lastCheckedAt: "2026-10-01", verificationStatus: "Fuente primaria accesible en la revisión registrada.", availabilityStatus: "No confirmada" };
 const staleReviewState = publishedRevalidationState(staleReviewRecord, "2026-12-01");
 assert.equal(staleReviewState.key, "stale");
 assert.equal(staleReviewState.daysSinceReview, 61);
